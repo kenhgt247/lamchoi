@@ -186,6 +186,7 @@ export default {
     showcase: 'Gian trưng bày',
   },
   terms: {
+    privacyText: 'Làm Chơi chỉ lấy tên, email và ảnh đại diện từ tài khoản Google của bạn để tạo hồ sơ. Email không hiển thị công khai và không chia sẻ cho bên thứ ba. Dự án, góp ý và lượt thích bạn đăng là công khai. Muốn xoá tài khoản và toàn bộ dữ liệu, hãy liên hệ quản trị viên qua trang này.',
     title: 'Quy định & điều khoản',
     intro: 'Bản nháp. Bản chính thức sẽ được rà soát pháp lý trước khi mở cửa.',
     items: [

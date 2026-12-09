@@ -402,7 +402,7 @@ export function terms(ctx) {
 <section class="wrap page-head narrow"><h1>${t('terms.title')}</h1><p class="lead">${t('terms.intro')}</p></section>
 <section class="wrap narrow terms">
   ${items.map(([h, p], i) => `<div class="panel" ${i === 4 ? 'id="report"' : ''}><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('')}
-  <div class="panel" id="privacy"><h3>${t('footer.privacy')}</h3><p class="muted">${t('common.soon')}</p></div>
+  <div class="panel" id="privacy"><h3>${t('footer.privacy')}</h3><p>${t('terms.privacyText')}</p></div>
 </section>`;
 }
 
