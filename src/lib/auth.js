@@ -60,7 +60,10 @@ export async function finishGoogle(request, env) {
   if (!res.ok) return redirect('/?login=failed');
   const tok = await res.json();
   // id_token nhận trực tiếp từ Google qua HTTPS nên đọc phần nội dung là đủ tin cậy
-  const payload = JSON.parse(atob(tok.id_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+  // Giải mã base64url rồi đọc theo UTF-8 để giữ đúng dấu tiếng Việt (atob chỉ trả về byte)
+  const b64 = tok.id_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+  const bytes = Uint8Array.from(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)), (c) => c.charCodeAt(0));
+  const payload = JSON.parse(new TextDecoder().decode(bytes));
   if (!payload.sub || payload.aud !== env.GOOGLE_CLIENT_ID) return redirect('/?login=failed');
   const user = await upsertUser(env, {
     sub: payload.sub,
@@ -74,7 +77,8 @@ export async function finishGoogle(request, env) {
 export async function upsertUser(env, { sub, email, name, picture }) {
   const existing = await env.DB.prepare('SELECT * FROM users WHERE google_sub = ?').bind(sub).first();
   if (existing) {
-    await env.DB.prepare('UPDATE users SET email = ?, avatar_url = ? WHERE id = ?').bind(email, picture, existing.id).run();
+    // Chưa có chức năng đổi tên trong hồ sơ nên lấy lại tên mới nhất từ Google mỗi lần đăng nhập
+    await env.DB.prepare('UPDATE users SET email = ?, avatar_url = ?, name = ? WHERE id = ?').bind(email, picture, name.slice(0, 60), existing.id).run();
     return existing;
   }
   let base = slugify(email.split('@')[0] || name, 20).replace(/-/g, '.') || 'ban';
