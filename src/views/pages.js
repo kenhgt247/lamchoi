@@ -28,7 +28,7 @@ export function card(p, { lang, t }, rank = 0) {
 }
 
 /* ---------- Trang chủ ---------- */
-export function home(ctx, { trending, newest, stats: s, topWeek = [], challenge = null }) {
+export function home(ctx, { trending, newest, stats: s, topWeek = [], challenge = null, playNow = [] }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const prompts = t('home.prompts');
@@ -68,6 +68,13 @@ export function home(ctx, { trending, newest, stats: s, topWeek = [], challenge 
     <script type="application/json" id="prompts-data">${JSON.stringify(prompts).replace(/</g, '\\u003c')}</script>
   </div>
 </section>
+
+${playNow.length >= 3 ? `<section class="wrap play-now" aria-labelledby="play-now-h">
+  <div class="section-head"><h2 id="play-now-h">🎮 ${t('home.playNow')} <small class="muted">${t('home.playNowHint')}</small></h2><a class="see-all" href="${L('/explore')}">${t('home.seeAll')} →</a></div>
+  <div class="strip">${playNow.map((p) => `<a class="play-tile" href="${L('/p/' + p.slug)}#play">
+    <span class="play-tile-media">${cover(p)}<span class="play-tile-btn">${icons.play}<span>${t('home.play')}</span></span></span>
+    <b>${esc(p.name)}</b></a>`).join('')}</div>
+</section>` : ''}
 
 ${challenge ? `<section class="wrap section">${challengeBanner(ctx, challenge)}</section>` : ''}
 
@@ -638,7 +645,15 @@ export function guide(ctx) {
 <section class="wrap narrow guide">
   <div class="panel">
     <h3>${t('guide.pick')}</h3>
-    <table class="tbl pick">${t('guide.pickRows').map(([a, b], i) => `<tr><td>${a}</td><td><a href="#${['upload', 'github', 'github-auto', 'link'][i]}"><b>${b}</b></a></td></tr>`).join('')}</table>
+    <table class="tbl pick">${t('guide.pickRows').map(([a, b], i) => `<tr><td>${a}</td><td><a href="#${['paste', 'upload', 'github', 'github-auto', 'link'][i]}"><b>${b}</b></a></td></tr>`).join('')}</table>
+  </div>
+
+  <div class="panel" id="paste">
+    <h2>${icons.code} ${t('guide.s0Title')}</h2>
+    <p class="muted">${t('guide.s0Lead')}</p>
+    ${steps(t('guide.s0Steps'))}
+    <p class="tip">${t('guide.s0Tips')}</p>
+    <a class="btn btn-primary" href="${L('/submit')}">${icons.spark}<span>${t('submit.modePaste')}</span></a>
   </div>
 
   <div class="panel" id="upload">
@@ -646,7 +661,7 @@ export function guide(ctx) {
     <p class="muted">${t('guide.s1Lead')}</p>
     ${steps(t('guide.s1Steps'))}
     <p class="tip">${t('guide.s1Tips')}</p>
-    <a class="btn btn-primary" href="${L('/submit')}">${icons.spark}<span>${t('nav.submit')}</span></a>
+    <a class="btn btn-primary" href="${L('/submit?mode=upload')}">${icons.spark}<span>${t('nav.submit')}</span></a>
   </div>
 
   <div class="panel" id="github">

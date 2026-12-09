@@ -44,15 +44,18 @@ async function page(request, env, url, user) {
   const render = (o, status = 200) => html(layout({ lang, t, path, user, notifs, showSampleBanner: sampleBanner, origin: url.origin, beacon: env.CF_BEACON_TOKEN || '', ...o }), status);
 
   if (path === '/') {
-    const [trending, newest, stats, topWeek, active, forumLatest] = await Promise.all([
+    const [trending, newest, stats, topWeek, active, forumLatest, hot] = await Promise.all([
       R.listProjects(env, { sort: 'trending', limit: 4 }),
       R.listProjects(env, { sort: 'new', limit: 4 }),
       R.siteStats(env),
       R.topWeek(env, 4),
       R.activeChallenges(env, lang),
       F.listPosts(env, { sort: 'active', limit: 5 }),
+      R.listProjects(env, { sort: 'trending', limit: 18 }),
     ]);
-    return render({ active: 'home', canonical: url.origin + L('/'), jsonld: siteJsonLd(url.origin), body: P.home(ctx, { trending, newest, stats, topWeek, challenge: active[0] || null }) + FV.forumHomeSection(ctx, forumLatest.posts) });
+    // "Chơi ngay": dự án chạy ngay trên Làm Chơi (không phải link ra ngoài)
+    const playNow = hot.filter((p) => p.hosted).slice(0, 6);
+    return render({ active: 'home', canonical: url.origin + L('/'), jsonld: siteJsonLd(url.origin), body: P.home(ctx, { trending, newest, stats, topWeek, challenge: active[0] || null, playNow }) + FV.forumHomeSection(ctx, forumLatest.posts) });
   }
   if (path === '/forum') {
     const cat = F.FORUM_CATS.includes(url.searchParams.get('cat')) ? url.searchParams.get('cat') : null;
