@@ -3,6 +3,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const LC = window.LC || {};
+  const E = (code) => (LC.errors && LC.errors[code]) || (LC.errors && LC.errors.generic) || 'Error';
 
   /* Toast */
   const toastEl = $('#toast');
@@ -12,7 +13,18 @@
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+  }
+
+  async function post(url, body) {
+    const opt = { method: 'POST', headers: {} };
+    if (body !== undefined) { opt.headers['content-type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    const res = await fetch(url, opt);
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (res.status === 401) { location.href = LC.login; throw new Error('login'); }
+    if (!data.ok) { toast(E(data.error)); throw new Error(data.error || 'error'); }
+    return data;
   }
 
   /* Nhớ ngôn ngữ người dùng chọn */
@@ -35,17 +47,24 @@
     panel.addEventListener('click', (e) => e.stopPropagation());
     document.addEventListener('click', close);
     document.addEventListener('keydown', (e) => e.key === 'Escape' && close());
-    $('#notif-read').addEventListener('click', () => {
+    const read = $('#notif-read');
+    if (read) read.addEventListener('click', async () => {
+      await post('/api/notifications/read');
       $$('.notif-list li.unread').forEach((li) => li.classList.remove('unread'));
       const b = $('#bell-badge'); if (b) b.remove();
+      read.remove();
     });
   }
 
   /* Nút chưa làm xong */
   $$('[data-soon]').forEach((b) =>
-    b.addEventListener('click', (e) => {
-      e.preventDefault();
-      toast(LC.soon + ' ✦');
+    b.addEventListener('click', (e) => { e.preventDefault(); toast(LC.soon + ' ✦'); })
+  );
+
+  /* Chép link */
+  $$('[data-copy]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); toast(LC.copied); } catch (e) { toast(b.dataset.copy); }
     })
   );
 
@@ -105,76 +124,114 @@
     cycle();
   }
 
-  /* Khám phá: lọc theo loại + tìm kiếm ngay trên trang */
+
+  /* Khám phá: tìm nhanh trong danh sách đang hiện */
   const grid = $('#grid');
-  if (grid) {
-    const q = $('#q');
+  const q = $('#q');
+  if (grid && q) {
     const empty = $('#empty');
-    let cat = ($('#cats .on') || {}).dataset?.cat || 'all';
-    function apply() {
-      const term = (q.value || '').trim().toLowerCase();
+    q.addEventListener('input', () => {
+      const term = q.value.trim().toLowerCase();
       let shown = 0;
       $$('.card', grid).forEach((c) => {
-        const ok = (cat === 'all' || c.dataset.cat === cat) && (!term || c.dataset.name.includes(term));
+        const ok = !term || c.dataset.name.includes(term);
         c.hidden = !ok;
         if (ok) shown++;
       });
       empty.hidden = shown > 0;
-    }
-    $$('#cats .cat-pill').forEach((b) =>
-      b.addEventListener('click', () => {
-        $$('#cats .cat-pill').forEach((x) => x.classList.remove('on'));
-        b.classList.add('on');
-        cat = b.dataset.cat;
-        const u = new URL(location.href);
-        cat === 'all' ? u.searchParams.delete('cat') : u.searchParams.set('cat', cat);
-        history.replaceState(null, '', u);
-        apply();
-      })
-    );
-    q.addEventListener('input', apply);
-    apply();
+    });
   }
 
-  /* Trang dự án: chạy thử trong khung cách ly (sandbox) */
+  /* Trang dự án */
+  const proj = $('.project[data-slug]');
+  const slug = proj && proj.dataset.slug;
+  const isSample = proj && proj.dataset.sample === '1';
+  const api = (a) => '/api/projects/' + slug + '/' + a;
+
   const runBtn = $('[data-run]');
   if (runBtn) {
     runBtn.addEventListener('click', () => {
       const f = document.createElement('iframe');
       f.src = runBtn.dataset.run;
       f.title = document.title;
-      f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-popups');
-      f.setAttribute('allow', 'fullscreen; autoplay; gamepad');
-      f.loading = 'lazy';
+      f.setAttribute('sandbox', runBtn.dataset.sandbox || 'allow-scripts');
+      f.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-write');
       $('#stage').appendChild(f);
       $('#poster').remove();
+      if (!isSample) fetch(api('play'), { method: 'POST' }).catch(() => {});
     });
   }
   const fsBtn = $('[data-fullscreen]');
   if (fsBtn) fsBtn.addEventListener('click', () => {
-    const s = $('.stage-frame');
     if (runBtn && document.body.contains(runBtn)) runBtn.click();
-    s.requestFullscreen?.();
+    const s = $('.stage-frame');
+    s.requestFullscreen && s.requestFullscreen();
   });
 
   const like = $('[data-like]');
-  if (like) like.addEventListener('click', () => {
-    const b = like.querySelector('b');
-    const on = like.classList.toggle('liked');
-    const n = parseInt(b.textContent.replace(/\D/g, ''), 10) || 0;
-    b.textContent = new Intl.NumberFormat(LC.lang === 'en' ? 'en-US' : 'vi-VN').format(n + (on ? 1 : -1));
+  if (like) like.addEventListener('click', async () => {
+    if (isSample) return toast(E('sample'));
+    if (!LC.loggedIn) { location.href = LC.login; return; }
+    const r = await post(api('like'));
+    like.classList.toggle('liked', r.liked);
+    like.querySelector('b').textContent = new Intl.NumberFormat(LC.lang === 'en' ? 'en-US' : 'vi-VN').format(r.likes);
   });
 
   const share = $('[data-share]');
   if (share) share.addEventListener('click', async () => {
     const url = location.href;
     if (navigator.share) {
-      try { await navigator.share({ title: document.title, url }); return; } catch (e) { /* người dùng huỷ */ }
+      try { await navigator.share({ title: document.title, url }); return; } catch (e) {}
     }
     try { await navigator.clipboard.writeText(url); toast(LC.copied); } catch (e) { toast(url); }
   });
 
-  /* Đăng dự án: đổi chế độ Dán link / Tải file */
+  const cform = $('#comment-form');
+  if (cform) cform.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = cform.querySelector('button');
+    btn.disabled = true;
+    try {
+      await post(api('comments'), { text: cform.text.value });
+      location.hash = 'comments';
+      location.reload();
+    } catch (err) { btn.disabled = false; }
+  });
+
+  const rdlg = $('#report-dialog');
+  const rbtn = $('[data-report]');
+  if (rbtn && rdlg) {
+    rbtn.addEventListener('click', () => (isSample ? toast(E('sample')) : rdlg.showModal()));
+    rdlg.addEventListener('close', async () => {
+      if (rdlg.returnValue !== 'send') return;
+      const f = $('#report-form');
+      await post(api('report'), { reason: f.reason.value, note: f.note.value });
+      toast(LC.msg.reportSent);
+      f.reset();
+    });
+  }
+
+  const ddlg = $('#delete-dialog');
+  const dbtn = $('[data-delete]');
+  if (dbtn && ddlg) {
+    dbtn.addEventListener('click', () => ddlg.showModal());
+    ddlg.addEventListener('close', async () => {
+      if (ddlg.returnValue !== 'delete') return;
+      await post(api('delete'));
+      toast(LC.msg.deleted);
+      setTimeout(() => (location.href = LC.lang === 'en' ? '/en/me' : '/me'), 800);
+    });
+  }
+
+  /* Quản trị */
+  $$('[data-admin]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await post(b.dataset.admin); location.reload(); } catch (e) { b.disabled = false; }
+    })
+  );
+
+  /* Đăng dự án */
   const form = $('#submit-form');
   if (form) {
     const sync = () => {
@@ -186,11 +243,59 @@
     const drop = $('#drop');
     const file = $('#file');
     const nameEl = $('#file-name');
-    const show = (f) => { if (f) nameEl.textContent = '✓ ' + f.name; };
+    const show = (f) => { nameEl.textContent = f ? '✓ ' + f.name + ' · ' + (f.size / 1048576).toFixed(1) + ' MB' : ''; };
     ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
     ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
-    drop.addEventListener('drop', (e) => show(e.dataTransfer.files[0]));
-    file.addEventListener('change', () => show(file.files[0]));
-    form.addEventListener('submit', (e) => e.preventDefault());
+    drop.addEventListener('drop', (e) => {
+      const f = e.dataTransfer.files[0];
+      if (!f) return;
+      const dt = new DataTransfer();
+      dt.items.add(f);
+      file.files = dt.files;
+      show(f);
+      if (!form.name.value) form.name.value = f.name.replace(/\.(zip|html?)$/i, '').replace(/[-_]+/g, ' ');
+    });
+    file.addEventListener('change', () => {
+      show(file.files[0]);
+      if (file.files[0] && !form.name.value) form.name.value = file.files[0].name.replace(/\.(zip|html?)$/i, '').replace(/[-_]+/g, ' ');
+    });
+
+    const errEl = $('#form-error');
+    const prog = $('#progress');
+    const progText = $('#progress-text');
+    const btn = $('#publish');
+    const tpl = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      errEl.textContent = '';
+      const fd = new FormData(form);
+      if (fd.get('mode') !== 'upload') fd.delete('file');
+      if (fd.get('cover') && !fd.get('cover').size) fd.delete('cover');
+      btn.disabled = true;
+      prog.hidden = false;
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/projects');
+      xhr.upload.onprogress = (ev) => {
+        if (!ev.lengthComputable) return;
+        const p = Math.round((ev.loaded / ev.total) * 100);
+        prog.style.setProperty('--p', p + '%');
+        progText.textContent = p < 100 ? tpl(LC.msg.uploading, { p }) : LC.msg.processing;
+      };
+      xhr.onload = () => {
+        let r = {};
+        try { r = JSON.parse(xhr.responseText); } catch (err) {}
+        if (r.ok) {
+          if (r.skipped) toast(tpl(LC.msg.skipped, { n: r.skipped }));
+          location.href = (LC.lang === 'en' ? '/en' : '') + '/p/' + r.slug + '?new=1';
+        } else {
+          if (xhr.status === 401) { location.href = LC.login; return; }
+          errEl.textContent = E(r.error);
+          btn.disabled = false;
+          prog.hidden = true;
+        }
+      };
+      xhr.onerror = () => { errEl.textContent = E('generic'); btn.disabled = false; prog.hidden = true; };
+      xhr.send(fd);
+    });
   }
 })();

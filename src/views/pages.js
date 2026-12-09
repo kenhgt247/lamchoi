@@ -1,15 +1,16 @@
-import { esc, fmt, ago, cover, avatar, icons } from './util.js';
+import { esc, fmt, ago, cover, avatar, icons, timeAgo } from './util.js';
 import { href } from '../i18n/index.js';
-import { projects, users, getUser, stats, AI_TOOLS, CATEGORIES, LICENSES } from '../data/sample.js';
+import { AI_TOOLS, CATEGORIES, LICENSES } from '../data/sample.js';
 
 /* ---------- Thẻ dự án dùng chung ---------- */
 export function card(p, { lang, t }) {
-  const u = getUser(p.author);
+  const u = p.author;
   const L = (x) => href(lang, x);
   return `<article class="card" data-cat="${p.category}" data-name="${esc((p.name + ' ' + p.tagline).toLowerCase())}">
   <a href="${L('/p/' + p.slug)}" class="card-link" aria-label="${esc(p.name)}"></a>
   <div class="card-media">
-    ${cover(p.cover)}
+    ${cover(p)}
+    ${p.sample ? `<span class="chip chip-sample">${t('card.sample')}</span>` : ''}
     <span class="chip chip-float ${p.hosted ? 'chip-live' : ''}">${p.hosted ? '<i class="dot"></i>' + t('card.runsHere') : icons.external + t('card.external')}</span>
     <span class="card-play">${icons.play}</span>
   </div>
@@ -26,12 +27,9 @@ export function card(p, { lang, t }) {
 }
 
 /* ---------- Trang chủ ---------- */
-export function home(ctx) {
+export function home(ctx, { trending, newest, stats: s }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
-  const s = stats();
-  const trending = [...projects].sort((a, b) => b.likes - a.likes).slice(0, 4);
-  const newest = [...projects].sort((a, b) => a.days - b.days).slice(0, 4);
   const prompts = t('home.prompts');
 
   return `
@@ -48,11 +46,11 @@ export function home(ctx) {
       <a href="${L('/submit')}" class="btn btn-primary btn-lg">${icons.spark}<span>${t('home.ctaSubmit')}</span></a>
       <a href="${L('/explore')}" class="btn btn-ghost btn-lg">${t('home.ctaExplore')} →</a>
     </div>
-    <dl class="stats">
+    ${s.projects >= 50 ? `<dl class="stats">
       <div><dt>${fmt(s.projects, lang)}</dt><dd>${t('home.statProjects')}</dd></div>
       <div><dt>${fmt(s.makers, lang)}</dt><dd>${t('home.statMakers')}</dd></div>
       <div><dt>${fmt(s.plays, lang)}</dt><dd>${t('home.statPlays')}</dd></div>
-    </dl>
+    </dl>` : ''}
   </div>
 
   <div class="hero-demo" aria-hidden="true">
@@ -107,15 +105,8 @@ export function home(ctx) {
 }
 
 /* ---------- Khám phá ---------- */
-export function explore(ctx, query) {
-  const { lang, t } = ctx;
-  const cat = CATEGORIES.includes(query.get('cat')) ? query.get('cat') : 'all';
-  const sort = ['new', 'likes'].includes(query.get('sort')) ? query.get('sort') : 'trending';
-  let list = [...projects];
-  if (sort === 'new') list.sort((a, b) => a.days - b.days);
-  else if (sort === 'likes') list.sort((a, b) => b.likes - a.likes);
-  else list.sort((a, b) => b.plays / (a.days + 2) - a.plays / (b.days + 2));
-
+export function explore(ctx, { list, cat, sort }) {
+  const { t } = ctx;
   return `
 <section class="wrap page-head">
   <h1>${t('explore.title')}</h1>
@@ -130,72 +121,75 @@ export function explore(ctx, query) {
   </div>
   <div class="cat-row" id="cats">
     ${['all', ...CATEGORIES]
-      .map((c) => `<button class="cat-pill${cat === c ? ' on' : ''}" data-cat="${c}">${t('categories.' + c)}</button>`)
+      .map((c) => `<a class="cat-pill${cat === c ? ' on' : ''}" href="?${c !== 'all' ? 'cat=' + c + '&' : ''}sort=${sort}">${t('categories.' + c)}</a>`)
       .join('')}
   </div>
 </section>
 <section class="wrap section-tight">
   <div class="grid" id="grid">${list.map((p) => card(p, ctx)).join('')}</div>
-  <p class="empty muted" id="empty" hidden>${t('explore.empty')}</p>
+  <p class="empty muted" id="empty" ${list.length ? 'hidden' : ''}>${t('explore.empty')}</p>
 </section>`;
 }
 
 /* ---------- Trang dự án ---------- */
-export function project(ctx, p) {
+export function project(ctx, { p, comments, liked, user, more }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
-  const u = getUser(p.author);
-  const canEmbed = p.hosted || p.embeddable;
-  const more = projects.filter((x) => x.author === p.author && x.slug !== p.slug).slice(0, 3);
-  const others = more.length ? more : projects.filter((x) => x.slug !== p.slug).slice(0, 3);
+  const u = p.author;
+  const canEmbed = p.embeddable;
+  const isOwner = user && p.userId && user.id === p.userId;
+  const canDelete = isOwner || user?.isAdmin;
+  const shownUrl = p.hosted && !p.sample ? p.url.replace(/^https:\/\//, '').replace(/\/$/, '') : p.hosted ? `${p.slug}.lamchoi.app` : p.url;
 
   return `
-<section class="wrap project">
+<section class="wrap project" data-slug="${esc(p.slug)}" data-sample="${p.sample ? 1 : 0}">
   <a href="${L('/explore')}" class="back muted">← ${t('common.back')}</a>
+  ${p.status !== 'live' ? `<p class="warn">${t('project.hiddenNote')}</p>` : ''}
   <div class="project-grid">
     <div class="project-main">
       <div class="stage glass">
         <div class="stage-bar">
           <span class="dots"><i></i><i></i><i></i></span>
-          <span class="mono stage-url">${p.hosted ? `<i class="dot"></i>${esc(p.slug)}.lamchoi.app` : esc(p.url)}</span>
+          <span class="mono stage-url">${p.hosted ? '<i class="dot"></i>' : ''}${esc(shownUrl)}</span>
           <span class="stage-actions">
             ${canEmbed ? `<button class="icon-btn" data-fullscreen title="${t('project.fullscreen')}">${icons.expand}</button>` : ''}
-            <a class="icon-btn" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer nofollow" title="${t('project.openNew')}">${icons.external}</a>
+            <a class="icon-btn" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer${p.hosted ? '' : ' nofollow ugc'}" title="${t('project.openNew')}">${icons.external}</a>
           </span>
         </div>
         ${
           canEmbed
             ? `<div class="stage-frame" id="stage">
-                 <div class="stage-poster" id="poster">${cover(p.cover, 'cover-xl')}<button class="btn btn-primary btn-lg run-btn" data-run="${esc(p.url)}">${icons.play}<span>${t('project.run')}</span></button></div>
+                 <div class="stage-poster" id="poster">${cover(p, 'cover-xl')}<button class="btn btn-primary btn-lg run-btn" data-run="${esc(p.url)}" data-sandbox="${esc(p.sandbox)}">${icons.play}<span>${t('project.run')}</span></button></div>
                </div>`
-            : `<div class="stage-frame"><div class="stage-poster">${cover(p.cover, 'cover-xl')}
+            : `<div class="stage-frame"><div class="stage-poster">${cover(p, 'cover-xl')}
                  <div class="poster-note"><p>${t('project.noPreview')}</p>
-                 <a class="btn btn-primary btn-lg" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer nofollow">${icons.external}<span>${t('project.openProject')}</span></a></div></div></div>`
+                 <a class="btn btn-primary btn-lg" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer nofollow ugc">${icons.external}<span>${t('project.openProject')}</span></a></div></div></div>`
         }
       </div>
       ${p.hosted ? '' : `<p class="warn">${icons.external}${t('project.externalWarn')}</p>`}
-
     </div>
 
     <aside class="project-side">
       <div class="panel">
         <span class="chip ${p.hosted ? 'chip-live' : ''}">${p.hosted ? '<i class="dot"></i>' + t('project.hostedHere') : icons.external + t('project.hostedExternal')}</span>
+        ${p.sample ? `<span class="chip chip-sample-inline">${t('card.sample')}</span>` : ''}
+        ${isOwner ? `<span class="chip chip-own">${t('project.yours')}</span>` : ''}
         <h1 class="project-title">${esc(p.name)}</h1>
         <p class="lead-sm">${esc(p.tagline)}</p>
         <a href="${L('/u/' + u.handle)}" class="author">${avatar(u, 'sm')}<span><b>${esc(u.name)}</b><small class="muted">@${esc(u.handle)} · ${t('project.published')} ${ago(p.days, t)}</small></span></a>
         <div class="actions">
-          <button class="btn btn-ghost" data-like>${icons.heart}<span>${t('project.like')}</span><b>${fmt(p.likes, lang)}</b></button>
+          <button class="btn btn-ghost${liked ? ' liked' : ''}" data-like>${icons.heart}<span>${t('project.like')}</span><b>${fmt(p.likes, lang)}</b></button>
           <button class="btn btn-ghost" data-share>${icons.share}<span>${t('project.share')}</span></button>
-          <button class="btn btn-ghost btn-icon" data-soon title="${t('project.report')}">${icons.flag}</button>
+          <button class="btn btn-ghost btn-icon" data-report title="${t('project.report')}">${icons.flag}</button>
         </div>
         <div class="kv"><span>${icons.play}${fmt(p.plays, lang)} ${t('card.plays')}</span><span>${t('categories.' + p.category)}</span></div>
+        ${p.hosted && !p.sample ? `<div class="live-link"><span class="mono">${esc(shownUrl)}</span><button class="link-btn" data-copy="${esc(p.url)}">${t('project.copyLink')}</button></div>` : ''}
       </div>
 
       <div class="panel">
         <h3>${t('project.about')}</h3>
-        <p>${esc(p.description)}</p>
-        <h3>${t('project.builtWith')}</h3>
-        <div class="tools">${p.tools.map((x) => `<span class="tool">${esc(x)}</span>`).join('')}</div>
+        <p class="pre">${esc(p.description || p.tagline)}</p>
+        ${p.tools.length ? `<h3>${t('project.builtWith')}</h3><div class="tools">${p.tools.map((x) => `<span class="tool">${esc(x)}</span>`).join('')}</div>` : ''}
       </div>
 
       <div class="panel license lic-${p.license}">
@@ -205,33 +199,78 @@ export function project(ctx, p) {
         <h3>${t('project.source')}</h3>
         ${
           p.github
-            ? `<a class="btn btn-ghost btn-sm" href="${esc(p.github)}" target="_blank" rel="noopener noreferrer nofollow">${icons.code}<span>${t('project.sourceOpen')}</span></a>`
+            ? `<a class="btn btn-ghost btn-sm" href="${esc(p.github)}" target="_blank" rel="noopener noreferrer nofollow ugc">${icons.code}<span>${t('project.sourceOpen')}</span></a>`
             : `<p class="muted">${t('project.sourceClosed')}</p>`
         }
       </div>
+      ${canDelete ? `<button class="btn btn-ghost btn-danger" data-delete>${t('project.delete')}</button>` : ''}
     </aside>
-    <div class="project-comments">
+
+    <div class="project-comments" id="comments">
       <div class="panel">
-        <h2>${t('project.comments')}</h2>
-        <div class="comment-box">
-          ${avatar({ name: '?', hue: 260 }, 'sm')}
-          <textarea placeholder="${esc(t('project.commentPlaceholder'))}" rows="2"></textarea>
-          <button class="btn btn-primary btn-sm" data-soon>${t('project.commentLogin')}</button>
-        </div>
+        <h2>${t('project.comments')} <small class="muted">${comments.length || ''}</small></h2>
+        ${
+          p.sample
+            ? `<p class="muted">${t('project.sampleNote')}</p>`
+            : user
+            ? `<form class="comment-box" id="comment-form">
+                 ${avatar({ name: user.name, hue: user.hue, avatar: user.avatar_url }, 'sm')}
+                 <textarea name="text" placeholder="${esc(t('project.commentPlaceholder'))}" rows="2" maxlength="1000" required></textarea>
+                 <button class="btn btn-primary btn-sm" type="submit">${t('project.commentSend')}</button>
+               </form>`
+            : `<div class="comment-box">${avatar({ name: '?', hue: 260 }, 'sm')}<a class="btn btn-primary btn-sm" href="${esc(ctx.loginHref)}">${t('project.commentLogin')}</a></div>`
+        }
+        <ul class="comment-list">
+          ${
+            comments.length
+              ? comments
+                  .map(
+                    (c) => `<li>${avatar(c.author, 'sm')}<div><a href="${L('/u/' + c.author.handle)}"><b>${esc(c.author.name)}</b></a> <small class="muted">${timeAgo(c.at, t)}</small><p class="pre">${esc(c.body)}</p></div></li>`
+                  )
+                  .join('')
+              : p.sample ? '' : `<li class="muted">${t('project.noComments')}</li>`
+          }
+        </ul>
       </div>
     </div>
   </div>
 
-  <div class="section">
+  ${more.length ? `<div class="section">
     <div class="section-head"><h2>${t('project.more')} ${esc(u.name)}</h2></div>
-    <div class="grid grid-3">${others.map((x) => card(x, ctx)).join('')}</div>
-  </div>
-</section>`;
+    <div class="grid grid-3">${more.map((x) => card(x, ctx)).join('')}</div>
+  </div>` : ''}
+</section>
+
+<dialog class="modal" id="report-dialog">
+  <form method="dialog" id="report-form">
+    <h3>${t('project.reportTitle')}</h3>
+    ${['scam', 'malware', 'adult', 'copyright', 'other'].map((r, i) => `<label class="radio"><input type="radio" name="reason" value="${r}" ${i === 0 ? 'checked' : ''}> ${t('project.reasons.' + r)}</label>`).join('')}
+    <textarea name="note" rows="2" maxlength="500" placeholder="${esc(t('project.reportNote'))}"></textarea>
+    <div class="modal-foot"><button class="btn btn-ghost" value="cancel" formnovalidate>${t('common.cancel')}</button><button class="btn btn-primary" value="send">${t('project.reportSend')}</button></div>
+  </form>
+</dialog>
+<dialog class="modal" id="delete-dialog">
+  <form method="dialog">
+    <h3>${t('project.delete')}</h3>
+    <p class="muted">${t('project.deleteConfirm')}</p>
+    <div class="modal-foot"><button class="btn btn-ghost" value="cancel">${t('common.cancel')}</button><button class="btn btn-primary btn-danger-solid" value="delete">${t('project.delete')}</button></div>
+  </form>
+</dialog>`;
 }
 
 /* ---------- Đăng dự án ---------- */
-export function submit(ctx) {
+export function submit(ctx, { user }) {
   const { t } = ctx;
+  if (!user) {
+    return `
+<section class="wrap page-head narrow"><h1>${t('submit.title')}</h1><p class="lead">${t('submit.subtitle')}</p></section>
+<section class="wrap narrow"><div class="panel login-card">
+  <span class="logo-mark big">${icons.spark}</span>
+  <h2>${t('submit.loginTitle')}</h2>
+  <p class="muted">${t('submit.loginText')}</p>
+  <a class="btn btn-light btn-lg" href="${esc(ctx.loginHref)}">${GOOGLE}<span>${t('submit.loginButton')}</span></a>
+</div></section>`;
+  }
   return `
 <section class="wrap page-head narrow">
   <h1>${t('submit.title')}</h1>
@@ -248,30 +287,30 @@ export function submit(ctx) {
 
     <div class="field" data-show="link">
       <label for="url">${t('submit.url')}</label>
-      <input id="url" type="url" placeholder="${esc(t('submit.urlPlaceholder'))}">
+      <input id="url" name="url" type="url" placeholder="${esc(t('submit.urlPlaceholder'))}">
     </div>
     <div class="field" data-show="upload" hidden>
       <div class="drop" id="drop">
         ${icons.upload}
         <b>${t('submit.dropTitle')}</b>
         <span class="muted">${t('submit.dropText')}</span>
-        <label class="btn btn-ghost btn-sm">${t('submit.dropButton')}<input type="file" accept=".html,.htm,.zip" hidden id="file"></label>
+        <label class="btn btn-ghost btn-sm">${t('submit.dropButton')}<input type="file" accept=".html,.htm,.zip" hidden id="file" name="file"></label>
         <span class="mono file-name" id="file-name"></span>
       </div>
       <p class="hint">${t('submit.noExe')}</p>
     </div>
 
     <div class="field-row">
-      <div class="field"><label for="name">${t('submit.name')}</label><input id="name" maxlength="60" placeholder="${esc(t('submit.namePlaceholder'))}"></div>
+      <div class="field"><label for="name">${t('submit.name')}</label><input id="name" name="name" maxlength="60" required placeholder="${esc(t('submit.namePlaceholder'))}"></div>
       <div class="field"><label for="cat">${t('submit.category')}</label>
-        <select id="cat">${CATEGORIES.map((c) => `<option value="${c}">${t('categories.' + c)}</option>`).join('')}</select></div>
+        <select id="cat" name="category">${CATEGORIES.map((c) => `<option value="${c}">${t('categories.' + c)}</option>`).join('')}</select></div>
     </div>
-    <div class="field"><label for="tagline">${t('submit.tagline')}</label><input id="tagline" maxlength="120" placeholder="${esc(t('submit.taglinePlaceholder'))}"></div>
-    <div class="field"><label for="desc">${t('submit.description')}</label><textarea id="desc" rows="4" placeholder="${esc(t('submit.descriptionPlaceholder'))}"></textarea></div>
+    <div class="field"><label for="tagline">${t('submit.tagline')}</label><input id="tagline" name="tagline" maxlength="120" placeholder="${esc(t('submit.taglinePlaceholder'))}"></div>
+    <div class="field"><label for="desc">${t('submit.description')}</label><textarea id="desc" name="description" rows="4" maxlength="3000" placeholder="${esc(t('submit.descriptionPlaceholder'))}"></textarea></div>
 
     <div class="field">
       <label>${t('submit.tools')} <small class="muted">${t('submit.toolsHint')}</small></label>
-      <div class="chips-select">${AI_TOOLS.map((x) => `<label class="chip-check"><input type="checkbox" value="${esc(x)}"><span>${esc(x)}</span></label>`).join('')}</div>
+      <div class="chips-select">${AI_TOOLS.map((x) => `<label class="chip-check"><input type="checkbox" name="tools" value="${esc(x)}"><span>${esc(x)}</span></label>`).join('')}</div>
     </div>
 
     <div class="field">
@@ -285,40 +324,73 @@ export function submit(ctx) {
     </div>
 
     <div class="field-row">
-      <div class="field"><label for="gh">${t('submit.github')}</label><input id="gh" type="url" placeholder="https://github.com/…"></div>
-      <div class="field"><label for="cover">${t('submit.cover')}</label><input id="cover" type="file" accept="image/*"><p class="hint">${t('submit.coverHint')}</p></div>
+      <div class="field"><label for="gh">${t('submit.github')}</label><input id="gh" name="github" type="url" placeholder="https://github.com/…"></div>
+      <div class="field"><label for="cover">${t('submit.cover')}</label><input id="cover" name="cover" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><p class="hint">${t('submit.coverHint')}</p></div>
     </div>
 
-    <label class="agree"><input type="checkbox" id="agree"> <span>${t('submit.agree')}</span></label>
+    <label class="agree"><input type="checkbox" id="agree" name="agree"> <span>${t('submit.agree')}</span></label>
     <div class="form-foot">
-      <p class="muted small">${t('submit.soon')}</p>
-      <button class="btn btn-primary btn-lg" type="submit" data-soon>${icons.spark}<span>${t('submit.publish')}</span></button>
+      <div class="progress" id="progress" hidden><i></i><span id="progress-text"></span></div>
+      <p class="form-error" id="form-error" role="alert"></p>
+      <button class="btn btn-primary btn-lg" type="submit" id="publish">${icons.spark}<span>${t('submit.publish')}</span></button>
     </div>
   </form>
 </section>`;
 }
 
 /* ---------- Hồ sơ ---------- */
-export function profile(ctx, u) {
+export function profile(ctx, { u, projects, isMe }) {
   const { lang, t } = ctx;
-  const mine = projects.filter((p) => p.author === u.handle);
+  const L = (x) => href(lang, x);
   return `
 <section class="wrap profile-head">
-  <div class="profile-banner" style="--h:${u.hue}"></div>
+  <div class="profile-banner" style="--h:${+u.hue || 0}"></div>
   <div class="profile-row">
     ${avatar(u, 'xl')}
     <div class="profile-info">
       <h1>${esc(u.name)}</h1>
       <p class="muted">@${esc(u.handle)} · ${t('profile.joined')} ${new Date(u.joined).toLocaleDateString(lang === 'en' ? 'en-US' : 'vi-VN', { month: 'long', year: 'numeric' })}</p>
-      <p>${esc(u.bio)}</p>
-      <div class="kv"><span><b>${mine.length}</b> ${t('profile.projects').toLowerCase()}</span><span><b>${fmt(u.followers, lang)}</b> ${t('profile.followers')}</span></div>
+      ${u.bio ? `<p>${esc(u.bio)}</p>` : ''}
+      <div class="kv"><span><b>${u.projectCount}</b> ${t('profile.projects').toLowerCase()}</span></div>
     </div>
-    <button class="btn btn-primary" data-soon>${t('profile.follow')}</button>
+    ${isMe ? `<a class="btn btn-ghost" href="/auth/logout">${t('nav.logout')}</a>` : ''}
   </div>
 </section>
 <section class="wrap section">
   <div class="section-head"><h2>${t('profile.showcase')}</h2></div>
-  <div class="grid">${mine.map((p) => card(p, ctx)).join('')}</div>
+  ${
+    projects.length
+      ? `<div class="grid">${projects.map((p) => card(p, ctx)).join('')}</div>`
+      : `<div class="panel center"><p class="muted">${t('profile.noProjects')}</p>${isMe ? `<a class="btn btn-primary" href="${L('/submit')}">${icons.spark}<span>${t('profile.firstProject')}</span></a>` : ''}</div>`
+  }
+</section>`;
+}
+
+/* ---------- Quản trị ---------- */
+export function admin(ctx, { reports, projects }) {
+  const { lang, t } = ctx;
+  const L = (x) => href(lang, x);
+  return `
+<section class="wrap page-head"><h1>${t('admin.title')}</h1></section>
+<section class="wrap section-tight admin">
+  <div class="panel">
+    <h2>${t('admin.reports')} <small class="muted">${reports.length}</small></h2>
+    ${reports.length ? `<table class="tbl"><tbody>${reports.map((r) => `<tr>
+      <td><a href="${L('/p/' + r.slug)}"><b>${esc(r.name)}</b></a><br><small class="muted">${esc(r.slug)}</small></td>
+      <td>${t('project.reasons.' + r.reason)}${r.note ? `<br><small class="muted">${esc(r.note)}</small>` : ''}</td>
+      <td><small class="muted">${timeAgo(r.created_at, t)}</small></td>
+      <td class="nowrap"><button class="btn btn-ghost btn-sm" data-admin="/api/admin/projects/${esc(r.slug)}/${r.status === 'live' ? 'hide' : 'show'}">${r.status === 'live' ? t('admin.hide') : t('admin.show')}</button>
+      <button class="btn btn-ghost btn-sm" data-admin="/api/admin/reports/${esc(r.id)}/resolve">${t('admin.resolve')}</button></td></tr>`).join('')}</tbody></table>` : `<p class="muted">${t('admin.noReports')}</p>`}
+  </div>
+  <div class="panel">
+    <h2>${t('admin.projects')}</h2>
+    <table class="tbl"><tbody>${projects.map((p) => `<tr>
+      <td><a href="${L('/p/' + p.slug)}"><b>${esc(p.name)}</b></a><br><small class="muted">${esc(p.slug)} · ${p.mode}</small></td>
+      <td><a href="${L('/u/' + p.handle)}">@${esc(p.handle)}</a><br><small class="muted">${esc(p.email)}</small></td>
+      <td><small class="muted">${timeAgo(p.created_at, t)}</small></td>
+      <td>${p.status === 'live' ? t('admin.live') : `<b class="danger">${t('admin.hidden')}</b>`}</td>
+      <td class="nowrap"><button class="btn btn-ghost btn-sm" data-admin="/api/admin/projects/${esc(p.slug)}/${p.status === 'live' ? 'hide' : 'show'}">${p.status === 'live' ? t('admin.hide') : t('admin.show')}</button></td></tr>`).join('')}</tbody></table>
+  </div>
 </section>`;
 }
 
@@ -339,4 +411,5 @@ export function notFound(ctx) {
   return `<section class="wrap page-head narrow center nf"><div class="nf-code grad mono">404</div><h1>${t('common.notFoundTitle')}</h1><p class="lead">${t('common.notFoundText')}</p><a class="btn btn-primary" href="${href(lang, '/')}">${t('common.home')}</a></section>`;
 }
 
-export { users };
+
+const GOOGLE = '<svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';

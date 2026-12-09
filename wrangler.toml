@@ -3,12 +3,36 @@ name = "lamchoi"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 
-# File tĩnh (CSS, JS, ảnh, demo) trong thư mục public
+# Tên miền
+routes = [
+  { pattern = "lamchoi.com", custom_domain = true },
+  { pattern = "www.lamchoi.com", custom_domain = true },
+  { pattern = "lamchoi.app/*", zone_name = "lamchoi.app" },
+  { pattern = "*.lamchoi.app/*", zone_name = "lamchoi.app" },
+]
+
+[vars]
+SITE_URL = "https://lamchoi.com"
+APP_DOMAIN = "lamchoi.app"
+
+# File tĩnh (CSS, JS, ảnh, demo) trong thư mục public.
+# run_worker_first: Worker xử lý trước để *.lamchoi.app không bị lẫn file của trang chính.
 [assets]
 directory = "./public"
 binding = "ASSETS"
-not_found_handling = "none"
+run_worker_first = true
 
-# Bản sau sẽ thêm:
-# [[d1_databases]]  -> cơ sở dữ liệu dự án, người dùng, bình luận
-# [[r2_buckets]]    -> nơi cất file dự án người dùng tải lên
+# Cơ sở dữ liệu: người dùng, dự án, lượt thích, góp ý, thông báo, báo cáo
+[[d1_databases]]
+binding = "DB"
+database_name = "lamchoi-db"
+database_id = "a6387b2a-010c-46bd-bb3f-2ceba8d9e713"
+migrations_dir = "migrations"
+
+# Kho file dự án người dùng tải lên + ảnh bìa
+[[r2_buckets]]
+binding = "SITES"
+bucket_name = "lamchoi-sites"
+
+# Bí mật (đặt trong Cloudflare → Worker lamchoi → Settings → Variables and Secrets, KHÔNG ghi vào đây):
+#   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_EMAILS

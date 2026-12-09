@@ -1,0 +1,162 @@
+// Lớp đọc/ghi dữ liệu. Trả về dự án và người dùng ở dạng thống nhất cho giao diện.
+import * as S from './sample.js';
+import { now } from '../lib/util.js';
+
+// Khi số dự án thật còn ít hơn ngưỡng này, hiện thêm dự án mẫu (có nhãn "Mẫu") cho trang đỡ trống
+const SAMPLE_UNTIL = 8;
+
+export function appUrl(env, slug) {
+  // APP_ORIGIN_SUFFIX chỉ dùng khi chạy thử trên máy, ví dụ ":8787"
+  return `${env.APP_PROTO || 'https'}://${slug}.${env.APP_DOMAIN || 'lamchoi.app'}${env.APP_ORIGIN_SUFFIX || ''}/`;
+}
+
+function userView(r, prefix = '') {
+  return {
+    id: r[prefix + 'id'] ?? r.user_id,
+    handle: r[prefix + 'handle'],
+    name: r[prefix + 'name'],
+    hue: r[prefix + 'hue'] ?? 280,
+    avatar: r[prefix + 'avatar_url'] || null,
+  };
+}
+
+function projectView(env, r) {
+  return {
+    id: r.id,
+    slug: r.slug,
+    name: r.name,
+    tagline: r.tagline || '',
+    description: r.description || '',
+    category: r.category,
+    tools: JSON.parse(r.tools || '[]'),
+    license: r.license,
+    hosted: r.mode === 'hosted',
+    embeddable: r.mode === 'hosted',
+    sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-pointer-lock allow-downloads',
+    url: r.mode === 'hosted' ? appUrl(env, r.slug) : r.url,
+    github: r.github || null,
+    plays: r.plays || 0,
+    likes: r.likes || 0,
+    comments: r.comments || 0,
+    days: Math.max(0, Math.floor((now() - r.created_at) / 864e5)),
+    cover: { a: r.hue1 ?? 280, b: r.hue2 ?? 330, glyph: r.glyph || '✦' },
+    coverUrl: r.cover_key ? `/cover/${r.id}` : null,
+    status: r.status,
+    userId: r.user_id,
+    author: userView(r, 'u_'),
+    sample: false,
+  };
+}
+
+function sampleView(p) {
+  const u = S.getUser(p.author);
+  return {
+    ...p,
+    id: 'sample-' + p.slug,
+    embeddable: p.hosted,
+    sandbox: 'allow-scripts allow-pointer-lock',
+    comments: 0,
+    coverUrl: null,
+    status: 'live',
+    userId: null,
+    author: { id: null, handle: u.handle, name: u.name, hue: u.hue, avatar: null, sample: true },
+    sample: true,
+  };
+}
+
+const SELECT = `SELECT p.*, u.handle AS u_handle, u.name AS u_name, u.hue AS u_hue, u.avatar_url AS u_avatar_url, u.id AS u_id
+  FROM projects p JOIN users u ON u.id = p.user_id`;
+
+const ORDER = {
+  new: 'p.created_at DESC',
+  likes: 'p.likes DESC, p.created_at DESC',
+  trending: '((p.plays + p.likes * 5 + p.comments * 8) * 1.0 / ((? - p.created_at) / 86400000.0 + 2)) DESC',
+};
+
+export async function listProjects(env, { sort = 'trending', category = null, limit = 60, userId = null, includeSamples = true } = {}) {
+  const where = ["p.status = 'live'"];
+  const binds = [];
+  if (category) { where.push('p.category = ?'); binds.push(category); }
+  if (userId) { where.push('p.user_id = ?'); binds.push(userId); }
+  const sql = `${SELECT} WHERE ${where.join(' AND ')} ORDER BY ${ORDER[sort] || ORDER.trending} LIMIT ?`;
+  if (sort === 'trending' || !ORDER[sort]) binds.push(now());
+  const { results } = await env.DB.prepare(sql).bind(...binds, limit).all();
+  let list = results.map((r) => projectView(env, r));
+  if (includeSamples && !userId && (await realCount(env)) < SAMPLE_UNTIL) {
+    let samples = S.projects.map(sampleView).filter((p) => !category || p.category === category);
+    if (sort === 'new') samples.sort((a, b) => a.days - b.days);
+    else samples.sort((a, b) => b.likes - a.likes);
+    list = list.concat(samples).slice(0, limit);
+  }
+  return list;
+}
+
+let _countCache = { at: 0, n: 0 };
+export async function realCount(env) {
+  if (now() - _countCache.at < 30000) return _countCache.n;
+  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM projects WHERE status = 'live'").first();
+  _countCache = { at: now(), n: r?.n || 0 };
+  return _countCache.n;
+}
+
+export async function siteStats(env) {
+  const p = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(plays),0) AS plays FROM projects WHERE status = 'live'").first();
+  const u = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
+  return { projects: p?.n || 0, plays: p?.plays || 0, makers: u?.n || 0 };
+}
+
+export async function getProject(env, slug, { includeHidden = false } = {}) {
+  const r = await env.DB.prepare(`${SELECT} WHERE p.slug = ?`).bind(slug).first();
+  if (r && (r.status === 'live' || includeHidden)) return projectView(env, r);
+  const s = S.getProject(slug);
+  return s ? sampleView(s) : null;
+}
+
+export async function getUserByHandle(env, handle) {
+  const r = await env.DB.prepare('SELECT * FROM users WHERE handle = ? AND banned = 0').bind(handle).first();
+  if (r) {
+    const c = await env.DB.prepare("SELECT COUNT(*) AS n FROM projects WHERE user_id = ? AND status = 'live'").bind(r.id).first();
+    return { id: r.id, handle: r.handle, name: r.name, hue: r.hue, avatar: r.avatar_url, bio: r.bio || '', joined: r.created_at, projectCount: c?.n || 0, sample: false };
+  }
+  const s = S.getUser(handle);
+  if (!s) return null;
+  return { ...s, id: null, avatar: null, joined: new Date(s.joined).getTime(), projectCount: S.projects.filter((p) => p.author === s.handle).length, sample: true };
+}
+
+export function sampleProjectsOf(handle) {
+  return S.projects.filter((p) => p.author === handle).map(sampleView);
+}
+
+export async function listComments(env, projectId) {
+  const { results } = await env.DB.prepare(
+    `SELECT c.id, c.body, c.created_at, c.user_id, u.handle, u.name, u.hue, u.avatar_url
+     FROM comments c JOIN users u ON u.id = c.user_id WHERE c.project_id = ? ORDER BY c.created_at DESC LIMIT 100`
+  )
+    .bind(projectId)
+    .all();
+  return results.map((c) => ({ id: c.id, body: c.body, at: c.created_at, userId: c.user_id, author: { handle: c.handle, name: c.name, hue: c.hue, avatar: c.avatar_url } }));
+}
+
+export async function hasLiked(env, userId, projectId) {
+  if (!userId) return false;
+  return !!(await env.DB.prepare('SELECT 1 FROM likes WHERE user_id = ? AND project_id = ?').bind(userId, projectId).first());
+}
+
+export async function listNotifications(env, userId) {
+  const { results } = await env.DB.prepare(
+    `SELECT n.*, a.name AS a_name, a.hue AS a_hue, a.avatar_url AS a_avatar, a.handle AS a_handle, p.name AS p_name, p.slug AS p_slug
+     FROM notifications n LEFT JOIN users a ON a.id = n.actor_id LEFT JOIN projects p ON p.id = n.project_id
+     WHERE n.user_id = ? ORDER BY n.created_at DESC LIMIT 20`
+  )
+    .bind(userId)
+    .all();
+  return results.map((n) => ({
+    id: n.id,
+    type: n.type,
+    unread: !n.is_read,
+    at: n.created_at,
+    data: JSON.parse(n.data || '{}'),
+    actor: n.actor_id ? { name: n.a_name, hue: n.a_hue, avatar: n.a_avatar, handle: n.a_handle } : null,
+    project: n.p_slug ? { name: n.p_name, slug: n.p_slug } : null,
+  }));
+}
