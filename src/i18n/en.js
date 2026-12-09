@@ -184,6 +184,18 @@ export default {
     report: 'Report abuse',
     madeIn: 'Made in Vietnam, with AI',
   },
+  notif: {
+    title: 'Notifications',
+    markRead: 'Mark all as read',
+    empty: 'No notifications yet.',
+    seeAll: 'See all',
+    comment: '<b>{name}</b> left feedback on <b>{project}</b>: “{text}”',
+    like: '<b>{name}</b> and {n} others liked <b>{project}</b>',
+    follow: '<b>{name}</b> started following you',
+    top: '<b>{project}</b> made this week’s Top 10 🎉',
+    minutesAgo: '{n} min ago',
+    hoursAgo: '{n} h ago',
+  },
   common: {
     demoBanner: 'Design preview: numbers and projects are sample data.',
     soon: 'Coming soon',

@@ -385,3 +385,27 @@ input[type=file] { padding: 9px; }
 .project-side { grid-row: span 2; }
 .project-comments > .panel { margin-top: 0; }
 @media (max-width: 1024px) { .project-side { grid-row: auto; } }
+
+/* Chuông thông báo */
+.notif { position: relative; }
+.bell { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); position: relative; }
+.bell svg { width: 20px; height: 20px; }
+.bell[aria-expanded="true"] { border-color: rgba(236,72,153,.6); }
+.bell-badge { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--bg); }
+.notif-panel { position: absolute; right: 0; top: calc(100% + 10px); width: 360px; padding: 8px; background: #161327; border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--shadow); z-index: 70; }
+.notif-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 10px; }
+.link-btn { background: none; border: 0; color: #f9a8d4; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.notif-list { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow: auto; }
+.notif-list li { display: flex; gap: 12px; padding: 10px; border-radius: 12px; position: relative; }
+.notif-list li:hover { background: var(--panel-2); }
+.notif-list li.unread { background: rgba(236,72,153,.08); }
+.notif-list li.unread::after { content: ''; position: absolute; right: 10px; top: 16px; width: 8px; height: 8px; border-radius: 50%; background: var(--pink); }
+.notif-list p { margin: 0 14px 2px 0; font-size: 14px; line-height: 1.45; color: #d9d5ee; }
+.notif-list p b { color: var(--text); }
+.notif-list small { font-size: 12px; }
+.notif-star { background: var(--grad-btn); font-size: 16px; }
+@media (max-width: 760px) {
+  .header-submit { display: none; }
+  .notif { position: static; }
+  .notif-panel { position: fixed; left: 10px; right: 10px; top: 76px; width: auto; }
+}

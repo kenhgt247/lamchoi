@@ -1,4 +1,5 @@
-import { esc, icons } from './util.js';
+import { esc, icons, avatar } from './util.js';
+import { getUser } from '../data/sample.js';
 import { href, LANGS } from '../i18n/index.js';
 
 export function layout({ lang, t, path, title, description, body, active = '' }) {
@@ -45,8 +46,15 @@ ${Object.keys(LANGS)
         <a href="${href('vi', path)}" class="${lang === 'vi' ? 'on' : ''}" hreflang="vi" data-lang="vi">VI</a>
         <a href="${href('en', path)}" class="${lang === 'en' ? 'on' : ''}" hreflang="en" data-lang="en">EN</a>
       </div>
+      <div class="notif">
+        <button class="icon-btn bell" id="bell" aria-label="${t('notif.title')}" aria-expanded="false" aria-controls="notif-panel">${icons.bell}<span class="bell-badge" id="bell-badge">3</span></button>
+        <div class="notif-panel" id="notif-panel" hidden>
+          <div class="notif-head"><b>${t('notif.title')}</b><button class="link-btn" id="notif-read">${t('notif.markRead')}</button></div>
+          <ul class="notif-list">${notifItems(t)}</ul>
+        </div>
+      </div>
       <button class="btn btn-ghost btn-sm" data-soon>${t('nav.login')}</button>
-      <a href="${L('/submit')}" class="btn btn-primary btn-sm">${icons.spark}<span>${t('nav.submit')}</span></a>
+      <a href="${L('/submit')}" class="btn btn-primary btn-sm header-submit">${icons.spark}<span>${t('nav.submit')}</span></a>
     </div>
   </div>
 </header>
@@ -90,4 +98,23 @@ ${body}
 <script src="/app.js?v=1" defer></script>
 </body>
 </html>`;
+}
+
+// Thông báo mẫu (bản sau lấy từ cơ sở dữ liệu)
+function notifItems(t) {
+  const list = [
+    { who: 'minhthu', key: 'comment', vars: { project: 'Đếm Ngược Tết 2027', text: 'Pháo hoa đẹp quá, thêm nhạc Tết nữa thì tuyệt!' }, time: t('notif.minutesAgo', { n: 5 }), unread: true },
+    { who: 'tuan.dev0', key: 'like', vars: { project: 'Máy Tính Mái Ngói', n: 12 }, time: t('notif.minutesAgo', { n: 42 }), unread: true },
+    { who: 'linhcat', key: 'follow', vars: {}, time: t('notif.hoursAgo', { n: 2 }), unread: true },
+    { who: null, key: 'top', vars: { project: 'Đếm Ngược Tết 2027' }, time: t('notif.hoursAgo', { n: 9 }), unread: false },
+  ];
+  return list
+    .map((n) => {
+      const u = n.who ? getUser(n.who) : null;
+      const vars = { ...n.vars, name: u ? esc(u.name) : '' };
+      for (const k of ['project', 'text']) if (vars[k]) vars[k] = esc(vars[k]);
+      const pic = u ? avatar(u, 'sm') : `<span class="avatar sm notif-star">★</span>`;
+      return `<li class="${n.unread ? 'unread' : ''}">${pic}<div><p>${t('notif.' + n.key, vars)}</p><small class="muted">${n.time}</small></div></li>`;
+    })
+    .join('');
 }
