@@ -223,6 +223,48 @@
     });
   }
 
+  /* Chép nội dung một ô (mã, file YAML) */
+  $$('[data-copy-from]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const txt = document.getElementById(b.dataset.copyFrom).textContent;
+      try { await navigator.clipboard.writeText(txt); toast(LC.copied); } catch (e) { toast(txt.slice(0, 60)); }
+    })
+  );
+
+  /* Quản lý dự án: cập nhật file, lấy lại từ GitHub, tạo mã tự động */
+  const updErr = $('#update-error');
+  async function sendUpdate(fd, btn) {
+    updErr.textContent = '';
+    if (btn) btn.classList.add('busy');
+    toast(LC.msg.processing);
+    try {
+      const res = await fetch(api('update'), { method: 'POST', body: fd });
+      const r = await res.json().catch(() => ({}));
+      if (!r.ok) { updErr.textContent = E(r.error); return; }
+      toast(LC.msg.updated);
+      setTimeout(() => location.reload(), 900);
+    } finally { if (btn) btn.classList.remove('busy'); }
+  }
+  const updFile = $('#update-file');
+  if (updFile) updFile.addEventListener('change', () => {
+    if (!updFile.files[0]) return;
+    const fd = new FormData();
+    fd.append('file', updFile.files[0]);
+    sendUpdate(fd, updFile.parentElement);
+  });
+  const updGh = $('#update-github');
+  if (updGh) updGh.addEventListener('click', () => {
+    const fd = new FormData();
+    fd.append('source', 'github');
+    sendUpdate(fd, updGh);
+  });
+  const mk = $('#make-token');
+  if (mk) mk.addEventListener('click', async () => {
+    const r = await post(api('token'));
+    $('#token-value').textContent = r.token;
+    $('#token-box').hidden = false;
+  });
+
   /* Quản trị */
   $$('[data-admin]').forEach((b) =>
     b.addEventListener('click', async () => {
@@ -270,6 +312,7 @@
       errEl.textContent = '';
       const fd = new FormData(form);
       if (fd.get('mode') !== 'upload') fd.delete('file');
+      if (fd.get('mode') !== 'github') fd.delete('repo');
       if (fd.get('cover') && !fd.get('cover').size) fd.delete('cover');
       btn.disabled = true;
       prog.hidden = false;
@@ -286,7 +329,7 @@
         try { r = JSON.parse(xhr.responseText); } catch (err) {}
         if (r.ok) {
           if (r.skipped) toast(tpl(LC.msg.skipped, { n: r.skipped }));
-          location.href = (LC.lang === 'en' ? '/en' : '') + '/p/' + r.slug + '?new=1';
+          location.href = (LC.lang === 'en' ? '/en' : '') + '/p/' + r.slug + (r.needsBuild ? '?build=1#auto' : '?new=1');
         } else {
           if (xhr.status === 401) { location.href = LC.login; return; }
           errEl.textContent = E(r.error);

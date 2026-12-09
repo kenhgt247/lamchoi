@@ -43,6 +43,9 @@ function projectView(env, r) {
     coverUrl: r.cover_key ? `/cover/${r.id}` : null,
     status: r.status,
     userId: r.user_id,
+    githubRepo: r.github_repo || null,
+    hasToken: !!r.deploy_token_hash,
+    deployedAt: r.deployed_at || null,
     author: userView(r, 'u_'),
     sample: false,
   };

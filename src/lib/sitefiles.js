@@ -36,37 +36,65 @@ export async function prepareFiles(file) {
   if (!file || typeof file === 'string' || !file.size) throw new UploadError('no_file');
   if (file.size > MAX_UPLOAD) throw new UploadError('too_big');
   const e = ext(file.name);
-  let files;
   if (e === 'html' || e === 'htm') {
-    files = [{ path: 'index.html', data: new Uint8Array(await file.arrayBuffer()) }];
-  } else if (e === 'zip') {
-    try {
-      files = await unzip(await file.arrayBuffer(), { maxEntries: 1000, maxTotal: MAX_TOTAL });
-    } catch (err) {
-      if (err instanceof ZipError) throw new UploadError('zip_' + err.message);
-      throw new UploadError('zip_bad_zip');
+    return finish([{ path: 'index.html', data: new Uint8Array(await file.arrayBuffer()) }]);
+  }
+  if (e === 'zip') return prepareZip(await file.arrayBuffer());
+  throw new UploadError('bad_type');
+}
+
+/** Từ file .zip. fromRepo = zip tải từ GitHub (mã nguồn) */
+export async function prepareZip(buf, { fromRepo = false } = {}) {
+  let files;
+  try {
+    files = await unzip(buf, { maxEntries: fromRepo ? 3000 : 1000, maxTotal: MAX_TOTAL });
+  } catch (err) {
+    if (err instanceof ZipError) throw new UploadError('zip_' + err.message);
+    throw new UploadError('zip_bad_zip');
+  }
+  files = files.map((f) => ({ ...f, path: cleanPath(f.path) })).filter((f) => f.path && !JUNK.test(f.path));
+  files = stripWrapper(files);
+
+  if (fromRepo) {
+    // Repo đã có thư mục build sẵn (dist, build, out, docs) thì lấy thư mục đó
+    for (const d of ['dist', 'build', 'out', 'docs', 'public']) {
+      const sub = files.filter((f) => f.path.startsWith(d + '/'));
+      if (sub.some((f) => f.path === d + '/index.html') && (d !== 'public' || !files.some((f) => f.path === 'package.json'))) {
+        return finish(sub.map((f) => ({ ...f, path: f.path.slice(d.length + 1) })));
+      }
     }
-  } else {
-    throw new UploadError('bad_type');
+    // Dự án React/Vite/Next... chưa build thì báo cần build
+    const pkg = files.find((f) => f.path === 'package.json');
+    if (pkg) {
+      try {
+        const j = JSON.parse(new TextDecoder().decode(pkg.data));
+        if (j.scripts && j.scripts.build) throw new UploadError('needs_build');
+      } catch (e) {
+        if (e instanceof UploadError) throw e;
+      }
+    }
   }
+  return finish(files);
+}
 
-  let skipped = 0;
-  files = files
-    .map((f) => ({ ...f, path: cleanPath(f.path) }))
-    .filter((f) => {
-      if (!f.path || JUNK.test(f.path)) return false;
-      if (!TYPES[ext(f.path)]) { skipped++; return false; }
-      return true;
-    });
-  if (!files.length) throw new UploadError('empty');
-
+function stripWrapper(files) {
   // Bỏ thư mục bọc ngoài: "my-game/index.html" -> "index.html"
-  while (!files.some((f) => f.path.toLowerCase() === 'index.html')) {
+  while (files.length && !files.some((f) => f.path.toLowerCase() === 'index.html' || f.path === 'package.json')) {
     const first = files[0].path.split('/')[0];
-    if (files.every((f) => f.path.startsWith(first + '/'))) {
-      files = files.map((f) => ({ ...f, path: f.path.slice(first.length + 1) }));
-    } else break;
+    if (files.every((f) => f.path.startsWith(first + '/'))) files = files.map((f) => ({ ...f, path: f.path.slice(first.length + 1) }));
+    else break;
   }
+  return files;
+}
+
+function finish(all) {
+  let skipped = 0;
+  let files = all.filter((f) => {
+    if (!TYPES[ext(f.path)]) { skipped++; return false; }
+    return true;
+  });
+  if (!files.length) throw new UploadError('empty');
+  files = stripWrapper(files);
   if (!files.some((f) => f.path === 'index.html')) {
     const idx = files.find((f) => f.path.toLowerCase() === 'index.html');
     const rootHtml = files.filter((f) => !f.path.includes('/') && /\.html?$/i.test(f.path));
@@ -76,6 +104,21 @@ export async function prepareFiles(file) {
   }
   const size = files.reduce((s, f) => s + f.data.length, 0);
   return { files, skipped, size };
+}
+
+/** Tải mã nguồn repo GitHub công khai (nhánh mặc định) */
+export async function fetchGithubZip(repoUrl) {
+  const m = String(repoUrl).match(/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/i);
+  if (!m) throw new UploadError('github_url');
+  const res = await fetch(`https://github.com/${m[1]}/${m[2]}/archive/HEAD.zip`, {
+    headers: { 'user-agent': 'lamchoi.com' },
+    redirect: 'follow',
+  });
+  if (res.status === 404) throw new UploadError('github_not_found');
+  if (!res.ok) throw new UploadError('github_fetch');
+  const buf = await res.arrayBuffer();
+  if (buf.byteLength > 50 * 1024 * 1024) throw new UploadError('too_big');
+  return { buf, repo: `${m[1]}/${m[2]}` };
 }
 
 export async function storeFiles(bucket, slug, files) {

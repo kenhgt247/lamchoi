@@ -233,6 +233,7 @@ export function project(ctx, { p, comments, liked, user, more }) {
         </ul>
       </div>
     </div>
+    ${isOwner ? manage(ctx, p) : ''}
   </div>
 
   ${more.length ? `<div class="section">
@@ -275,6 +276,7 @@ export function submit(ctx, { user }) {
 <section class="wrap page-head narrow">
   <h1>${t('submit.title')}</h1>
   <p class="lead">${t('submit.subtitle')}</p>
+  <p class="guide-note">${t('submit.guideLink', { guide: href(ctx.lang, '/guide') })}</p>
 </section>
 <section class="wrap narrow">
   <form class="submit-form" id="submit-form" novalidate>
@@ -283,11 +285,18 @@ export function submit(ctx, { user }) {
         <span class="mode-icon">${icons.link}</span><b>${t('submit.modeLink')}</b><small>${t('submit.modeLinkHint')}</small></label>
       <label class="mode glass"><input type="radio" name="mode" value="upload">
         <span class="mode-icon">${icons.upload}</span><b>${t('submit.modeUpload')}</b><small>${t('submit.modeUploadHint')}</small></label>
+      <label class="mode glass"><input type="radio" name="mode" value="github">
+        <span class="mode-icon">${icons.github}</span><b>${t('submit.modeGithub')}</b><small>${t('submit.modeGithubHint')}</small></label>
     </div>
 
     <div class="field" data-show="link">
       <label for="url">${t('submit.url')}</label>
       <input id="url" name="url" type="url" placeholder="${esc(t('submit.urlPlaceholder'))}">
+    </div>
+    <div class="field" data-show="github" hidden>
+      <label for="repo">${t('submit.repo')}</label>
+      <input id="repo" name="repo" type="url" placeholder="${esc(t('submit.repoPlaceholder'))}">
+      <p class="hint">${t('submit.repoHint', { guide: href(ctx.lang, '/guide') })}</p>
     </div>
     <div class="field" data-show="upload" hidden>
       <div class="drop" id="drop">
@@ -413,3 +422,123 @@ export function notFound(ctx) {
 
 
 const GOOGLE = '<svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+
+/* ---------- Quản lý dự án (chỉ chủ dự án thấy) ---------- */
+function workflowYaml(slug, siteUrl) {
+  return `name: Lên sóng Làm Chơi
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build (nếu có package.json)
+        run: |
+          if [ -f package.json ]; then
+            npm ci || npm install
+            npm run build --if-present
+          fi
+      - name: Gửi sang Làm Chơi
+        env:
+          LAMCHOI_TOKEN: \${{ secrets.LAMCHOI_TOKEN }}
+        run: |
+          OUT=.
+          for d in dist build out docs; do
+            if [ -f "$d/index.html" ]; then OUT=$d; break; fi
+          done
+          cd "$OUT"
+          zip -qr /tmp/site.zip . -x ".git/*" "node_modules/*" ".github/*"
+          curl -fsS -X POST \\
+            -H "Authorization: Bearer $LAMCHOI_TOKEN" \\
+            -F "file=@/tmp/site.zip" \\
+            ${siteUrl}/api/deploy/${slug}`;
+}
+
+function manage(ctx, p) {
+  const { t, lang } = ctx;
+  const yaml = workflowYaml(p.slug, ctx.siteUrl || 'https://lamchoi.com');
+  return `
+<div class="project-manage panel" id="manage">
+  <h2>${t('project.manage')}</h2>
+  ${p.deployedAt ? `<p class="muted small">${t('project.lastDeploy')}: ${timeAgo(p.deployedAt, t)}</p>` : ''}
+  ${ctx.needsBuild ? `<p class="warn">${t('project.waitingBuild')}</p>` : ''}
+
+  <h3>${t('project.updateTitle')}</h3>
+  <div class="update-row">
+    <label class="btn btn-ghost btn-sm">${icons.upload}<span>${t('project.updateFile')}</span><input type="file" accept=".html,.htm,.zip" hidden id="update-file"></label>
+    ${p.githubRepo ? `<button class="btn btn-ghost btn-sm" id="update-github">${icons.github}<span>${t('project.updateFromGithub')}</span></button><span class="mono small muted">${esc(p.githubRepo)}</span>` : ''}
+  </div>
+  <p class="form-error" id="update-error" role="alert"></p>
+
+  <h3 id="auto">${t('project.autoTitle')}</h3>
+  <p class="muted">${t('project.autoText')}</p>
+  <ol class="auto-steps">
+    <li>${t('project.autoStep1')}
+      <div class="token-row">
+        <button class="btn btn-primary btn-sm" id="make-token">${p.hasToken ? t('project.remakeToken') : t('project.makeToken')}</button>
+        ${p.hasToken ? `<span class="muted small">${t('project.tokenReady')}</span>` : ''}
+      </div>
+      <div class="codebox" id="token-box" hidden><code id="token-value"></code><button class="link-btn" data-copy-from="token-value">${t('project.copy')}</button></div>
+    </li>
+    <li>${t('project.autoStep2')}</li>
+    <li>${t('project.autoStep3')}
+      <div class="codebox"><pre id="yaml">${esc(yaml)}</pre><button class="link-btn" data-copy-from="yaml">${t('project.copy')}</button></div>
+    </li>
+    <li>${t('project.autoStep4')}</li>
+  </ol>
+  <p class="small muted"><a href="${href(lang, '/guide')}#github">${t('nav.guide')} →</a></p>
+</div>`;
+}
+
+/* ---------- Hướng dẫn ---------- */
+export function guide(ctx) {
+  const { t, lang } = ctx;
+  const L = (x) => href(lang, x);
+  const steps = (arr) => `<ol class="g-steps">${arr.map((s) => `<li>${s}</li>`).join('')}</ol>`;
+  return `
+<section class="wrap page-head narrow">
+  <h1>${t('guide.title')}</h1>
+  <p class="lead">${t('guide.intro')}</p>
+</section>
+<section class="wrap narrow guide">
+  <div class="panel">
+    <h3>${t('guide.pick')}</h3>
+    <table class="tbl pick">${t('guide.pickRows').map(([a, b], i) => `<tr><td>${a}</td><td><a href="#${['upload', 'github', 'github-auto', 'link'][i]}"><b>${b}</b></a></td></tr>`).join('')}</table>
+  </div>
+
+  <div class="panel" id="upload">
+    <h2>${icons.upload} ${t('guide.s1Title')}</h2>
+    <p class="muted">${t('guide.s1Lead')}</p>
+    ${steps(t('guide.s1Steps'))}
+    <p class="tip">${t('guide.s1Tips')}</p>
+    <a class="btn btn-primary" href="${L('/submit')}">${icons.spark}<span>${t('nav.submit')}</span></a>
+  </div>
+
+  <div class="panel" id="github">
+    <h2>${icons.github} ${t('guide.s2Title')}</h2>
+    <p class="muted">${t('guide.s2Lead')}</p>
+    <h3>${t('guide.s2aTitle')}</h3>
+    ${steps(t('guide.s2aSteps'))}
+    <h3 id="github-auto">${t('guide.s2bTitle')}</h3>
+    ${steps(t('guide.s2bSteps'))}
+    <p class="tip">${t('guide.s2Tips')}</p>
+  </div>
+
+  <div class="panel" id="link">
+    <h2>${icons.link} ${t('guide.s3Title')}</h2>
+    <p class="muted">${t('guide.s3Lead')}</p>
+    ${steps(t('guide.s3Steps'))}
+  </div>
+
+  <div class="panel" id="faq">
+    <h2>${t('guide.faqTitle')}</h2>
+    ${t('guide.faq').map(([q, a]) => `<details class="faq"><summary>${q}</summary><p>${a}</p></details>`).join('')}
+  </div>
+</section>`;
+}

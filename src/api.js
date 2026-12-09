@@ -1,11 +1,16 @@
 // Các API (đăng dự án, thích, góp ý, báo cáo, xoá, quản trị)
 import { json, newId, now, slugify, hashHue, glyphFor, isHttpUrl, sameOrigin } from './lib/util.js';
-import { prepareFiles, storeFiles, deletePrefix, UploadError } from './lib/sitefiles.js';
+import { prepareFiles, prepareZip, fetchGithubZip, storeFiles, deletePrefix, UploadError } from './lib/sitefiles.js';
+import { newToken } from './lib/util.js';
+import { appUrl } from './data/repo.js';
 import { CATEGORIES, LICENSES, AI_TOOLS } from './data/sample.js';
 
 const RESERVED_SLUGS = new Set(['www', 'api', 'admin', 'app', 'mail', 'static', 'cdn', 'assets', 'lamchoi', 'blog', 'help', 'status', 'docs', 'dev', 'test']);
 const DAILY_LIMIT = 10;
 const fail = (error, status = 400) => json({ ok: false, error }, status);
+const WAITING_PAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đang chờ build</title>
+<body style="margin:0;height:100vh;display:grid;place-items:center;font-family:system-ui;background:#0b0a14;color:#eee;text-align:center;padding:20px">
+<div><div style="font-size:56px">⏳</div><h1 style="margin:.3em 0">Đang chờ GitHub build</h1><p style="opacity:.8">Dự án này cần build (React, Vite, Next…). Bản đầu tiên sẽ hiện ở đây sau khi GitHub Actions chạy xong.<br>This project is waiting for its first GitHub build.</p></div>`;
 
 async function uniqueSlug(env, name) {
   let base = slugify(name, 40) || 'du-an';
@@ -30,7 +35,8 @@ async function createProject(request, env, user) {
   let form;
   try { form = await request.formData(); } catch { return fail('bad_form'); }
   const get = (k) => String(form.get(k) || '').trim();
-  const mode = get('mode') === 'upload' ? 'hosted' : 'link';
+  const kind = ['upload', 'github', 'link'].includes(get('mode')) ? get('mode') : 'link';
+  const mode = kind === 'link' ? 'link' : 'hosted';
   const name = get('name');
   const tagline = get('tagline').slice(0, 120);
   const description = get('description').slice(0, 3000);
@@ -45,14 +51,29 @@ async function createProject(request, env, user) {
   if (!LICENSES.includes(license)) return fail('license');
   if (form.get('agree') !== 'on') return fail('agree');
   if (github && !/^https:\/\/github\.com\/[\w.-]+/i.test(github)) return fail('github');
+  const repoUrl = get('repo');
   if (mode === 'link' && !isHttpUrl(url)) return fail('url');
 
   let prepared = null;
-  if (mode === 'hosted') {
-    try { prepared = await prepareFiles(form.get('file')); } catch (e) {
-      if (e instanceof UploadError) return fail('upload_' + e.code);
-      throw e;
+  let repo = null;
+  let needsBuild = false;
+  try {
+    if (kind === 'upload') prepared = await prepareFiles(form.get('file'));
+    if (kind === 'github') {
+      const g = await fetchGithubZip(repoUrl);
+      repo = g.repo;
+      try {
+        prepared = await prepareZip(g.buf, { fromRepo: true });
+      } catch (e) {
+        if (!(e instanceof UploadError) || e.code !== 'needs_build') throw e;
+        // Dự án cần build (React, Vite, Next…): tạo trang chờ, GitHub Actions sẽ gửi bản build sang sau
+        needsBuild = true;
+        prepared = { files: [{ path: 'index.html', data: new TextEncoder().encode(WAITING_PAGE) }], skipped: 0, size: WAITING_PAGE.length };
+      }
     }
+  } catch (e) {
+    if (e instanceof UploadError) return fail('upload_' + e.code);
+    throw e;
   }
 
   const id = newId();
@@ -69,14 +90,47 @@ async function createProject(request, env, user) {
 
   const t = now();
   await env.DB.prepare(
-    `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, url, github, cover_key, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, url, github, github_repo, cover_key, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at, deployed_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(id, slug, user.id, name, tagline, description, category, JSON.stringify(tools), license, mode, mode === 'link' ? url : null, github || null, coverKey,
-      hashHue(slug), hashHue(slug, 7), glyphFor(name), prepared?.files.length || 0, prepared?.size || 0, t, t)
+    .bind(id, slug, user.id, name, tagline, description, category, JSON.stringify(tools), license, mode, mode === 'link' ? url : null,
+      github || (repo ? `https://github.com/${repo}` : null), repo, coverKey,
+      hashHue(slug), hashHue(slug, 7), glyphFor(name), prepared?.files.length || 0, prepared?.size || 0, t, t, prepared ? t : null)
     .run();
 
-  return json({ ok: true, slug, skipped: prepared?.skipped || 0 });
+  return json({ ok: true, slug, skipped: prepared?.skipped || 0, needsBuild });
+}
+
+async function sha256(text) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Thay toàn bộ file của dự án (cập nhật phiên bản mới) */
+async function replaceFiles(env, p, prepared) {
+  await deletePrefix(env.SITES, `s/${p.slug}/`);
+  await storeFiles(env.SITES, p.slug, prepared.files);
+  await env.DB.prepare("UPDATE projects SET mode = 'hosted', url = NULL, file_count = ?, size_bytes = ?, deployed_at = ?, updated_at = ? WHERE id = ?")
+    .bind(prepared.files.length, prepared.size, now(), now(), p.id)
+    .run();
+}
+
+/** Nhận file mới: từ form (file .zip/.html) hoặc kéo lại từ GitHub */
+async function filesFromRequest(request, p) {
+  const ct = request.headers.get('content-type') || '';
+  if (ct.includes('multipart/form-data')) {
+    const form = await request.formData();
+    if (form.get('source') === 'github') {
+      const g = await fetchGithubZip(form.get('repo') || `https://github.com/${p.github_repo}`);
+      return { prepared: await prepareZip(g.buf, { fromRepo: true }), repo: g.repo };
+    }
+    return { prepared: await prepareFiles(form.get('file')) };
+  }
+  if (p.github_repo) {
+    const g = await fetchGithubZip(`https://github.com/${p.github_repo}`);
+    return { prepared: await prepareZip(g.buf, { fromRepo: true }), repo: g.repo };
+  }
+  throw new UploadError('no_file');
 }
 
 async function projectRow(env, slug) {
@@ -98,7 +152,24 @@ export async function handleApi(request, env, user, path) {
     return json({ ok: true });
   }
 
-  let m = path.match(/^\/api\/projects\/([a-z0-9-]+)\/(like|comments|play|report|delete)$/);
+  // Tự động cập nhật từ GitHub Actions: POST /api/deploy/<slug>, header Authorization: Bearer <mã>
+  let m = path.match(/^\/api\/deploy\/([a-z0-9-]+)$/);
+  if (m) {
+    const p = await projectRow(env, m[1]);
+    const auth = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+    if (!p || !auth || !p.deploy_token_hash || (await sha256(auth)) !== p.deploy_token_hash) return fail('bad_token', 401);
+    if (p.status !== 'live') return fail('forbidden', 403);
+    try {
+      const { prepared } = await filesFromRequest(request, p);
+      await replaceFiles(env, p, prepared);
+      return json({ ok: true, url: appUrl(env, p.slug), files: prepared.files.length, skipped: prepared.skipped });
+    } catch (e) {
+      if (e instanceof UploadError) return fail('upload_' + e.code);
+      throw e;
+    }
+  }
+
+  m = path.match(/^\/api\/projects\/([a-z0-9-]+)\/(like|comments|play|report|delete|update|token)$/);
   if (m) {
     const [, slug, action] = m;
     const p = await projectRow(env, slug);
@@ -147,6 +218,23 @@ export async function handleApi(request, env, user, path) {
       ]);
       await notify(env, { userId: p.user_id, type: 'comment', actorId: user.id, projectId: p.id, data: { text: text.slice(0, 140) } });
       return json({ ok: true });
+    }
+    if (action === 'update' || action === 'token') {
+      if (p.user_id !== user.id) return fail('forbidden', 403);
+      if (action === 'token') {
+        const token = 'lc_' + newToken();
+        await env.DB.prepare('UPDATE projects SET deploy_token_hash = ? WHERE id = ?').bind(await sha256(token), p.id).run();
+        return json({ ok: true, token });
+      }
+      try {
+        const { prepared, repo } = await filesFromRequest(request, p);
+        await replaceFiles(env, p, prepared);
+        if (repo) await env.DB.prepare('UPDATE projects SET github_repo = ?, github = COALESCE(github, ?) WHERE id = ?').bind(repo, `https://github.com/${repo}`, p.id).run();
+        return json({ ok: true, skipped: prepared.skipped });
+      } catch (e) {
+        if (e instanceof UploadError) return fail('upload_' + e.code);
+        throw e;
+      }
     }
     if (action === 'delete') {
       if (p.user_id !== user.id && !user.isAdmin) return fail('forbidden', 403);

@@ -31,7 +31,7 @@ async function page(request, env, url, user) {
   const t = makeT(lang);
   const L = (p) => href(lang, p);
   const loginHref = `/auth/google?next=${encodeURIComponent(L(path))}`;
-  const ctx = { lang, t, loginHref };
+  const ctx = { lang, t, loginHref, siteUrl: env.SITE_URL || 'https://lamchoi.com', needsBuild: url.searchParams.get('build') === '1' };
   const notifs = user ? await R.listNotifications(env, user.id) : [];
   const sampleBanner = (await R.realCount(env)) < 8;
   const render = (o, status = 200) => html(layout({ lang, t, path, user, notifs, showSampleBanner: sampleBanner, ...o }), status);
@@ -52,6 +52,7 @@ async function page(request, env, url, user) {
   }
   if (path === '/submit') return render({ title: t('submit.title'), active: 'submit', body: P.submit(ctx, { user }) });
   if (path === '/terms') return render({ title: t('terms.title'), body: P.terms(ctx) });
+  if (path === '/guide') return render({ title: t('guide.title'), description: t('guide.intro'), active: 'guide', body: P.guide(ctx) });
   if (path === '/me') return user ? redirect(L('/u/' + user.handle)) : redirect(loginHref);
 
   if (path === '/admin') {

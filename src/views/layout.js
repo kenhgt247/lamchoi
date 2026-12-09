@@ -39,7 +39,7 @@ ${Object.keys(LANGS).map((l) => `<link rel="alternate" hreflang="${l}" href="${h
     </a>
     <nav class="nav" aria-label="main">
       ${nav('explore', '/explore')}
-      <a href="${L('/')}#how" class="nav-link">${t('nav.how')}</a>
+      ${nav('guide', '/guide')}
       ${user?.isAdmin ? nav('admin', '/admin') : ''}
     </nav>
     <div class="header-actions">
@@ -77,6 +77,7 @@ ${body}
       <h4>${t('footer.product')}</h4>
       <a href="${L('/explore')}">${t('nav.explore')}</a>
       <a href="${L('/submit')}">${t('nav.submit')}</a>
+      <a href="${L('/guide')}">${t('nav.guide')}</a>
       ${user ? `<a href="/auth/logout">${t('nav.logout')}</a>` : ''}
     </div>
     <div>
