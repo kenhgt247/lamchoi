@@ -1,9 +1,11 @@
 // Các API (đăng dự án, thích, góp ý, báo cáo, xoá, quản trị)
 import { json, newId, now, slugify, hashHue, glyphFor, isHttpUrl, sameOrigin } from './lib/util.js';
-import { prepareFiles, prepareZip, fetchGithubZip, storeFiles, deletePrefix, readSiteFiles, UploadError } from './lib/sitefiles.js';
+import { prepareFiles, prepareZip, fetchGithubZip, storeFiles, deletePrefix, deleteVersion, nextVersion, readSiteFiles, forgetStatus, UploadError } from './lib/sitefiles.js';
+import { findSecrets } from './lib/secrets.js';
+import { imageType } from './lib/image.js';
 import { newToken } from './lib/util.js';
-import { appUrl, recordPlay } from './data/repo.js';
-import { track, bg } from './lib/events.js';
+import { appUrl, recordPlay, vnDay } from './data/repo.js';
+import { track, bg, sidOf } from './lib/events.js';
 import { RESERVED } from './lib/auth.js';
 import { scanFiles } from './lib/scan.js';
 import { TET_GAMES } from './data/seed-tet.js';
@@ -12,6 +14,7 @@ import { CATEGORIES, LICENSES, AI_TOOLS } from './data/sample.js';
 const RESERVED_SLUGS = new Set(['www', 'api', 'admin', 'app', 'mail', 'static', 'cdn', 'assets', 'lamchoi', 'blog', 'help', 'status', 'docs', 'dev', 'test']);
 const DAILY_LIMIT = 10;
 const fail = (error, status = 400) => json({ ok: false, error }, status);
+const failUpload = (e) => (e.code === 'secret_found' ? json({ ok: false, error: 'secret_found', secrets: e.secrets }, 400) : fail('upload_' + e.code));
 const WAITING_PAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đang chờ build</title>
 <body style="margin:0;height:100vh;display:grid;place-items:center;font-family:system-ui;background:#0b0a14;color:#eee;text-align:center;padding:20px">
 <div><div style="font-size:56px">⏳</div><h1 style="margin:.3em 0">Đang chờ GitHub build</h1><p style="opacity:.8">Dự án này cần build (React, Vite, Next…). Bản đầu tiên sẽ hiện ở đây sau khi GitHub Actions chạy xong.<br>This project is waiting for its first GitHub build.</p></div>`;
@@ -93,9 +96,12 @@ async function createProject(request, env, user) {
       }
     }
   } catch (e) {
-    if (e instanceof UploadError) return fail('upload_' + e.code);
+    if (e instanceof UploadError) return failUpload(e);
     throw e;
   }
+  // Lỡ để API key / token trong mã → chặn, chỉ rõ file để người dùng xóa
+  const secrets = prepared ? findSecrets(prepared.files) : { block: [], warn: [] };
+  if (secrets.block.length) return failUpload(Object.assign(new UploadError('secret_found'), { secrets: secrets.block }));
 
   const id = newId();
   const slug = await uniqueSlug(env, name);
@@ -103,28 +109,31 @@ async function createProject(request, env, user) {
   let coverKey = null;
   const cover = form.get('cover');
   if (cover && typeof cover !== 'string' && cover.size) {
-    if (cover.size > 2 * 1024 * 1024 || !/^image\/(png|jpe?g|webp|gif)$/.test(cover.type)) return fail('cover');
+    const buf = cover.size <= 2 * 1024 * 1024 ? await cover.arrayBuffer() : null;
+    const type = buf && imageType(buf);
+    if (!type) return fail('cover');
     coverKey = `c/${id}`;
-    await env.SITES.put(coverKey, await cover.arrayBuffer(), { httpMetadata: { contentType: cover.type } });
+    await env.SITES.put(coverKey, buf, { httpMetadata: { contentType: type } });
   }
-  if (prepared) await storeFiles(env.SITES, slug, prepared.files);
+  const ver = prepared ? nextVersion(0) : null;
+  if (prepared) await storeFiles(env.SITES, slug, prepared.files, ver);
 
   const challengeId = await pickChallenge(env, get('challenge'));
   const t = now();
   const scan = prepared ? scanFiles(prepared.files) : { suspicious: false, reasons: [] };
   const status = scan.suspicious ? 'review' : 'live';
   await env.DB.prepare(
-    `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, url, github, github_repo, cover_key, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at, deployed_at, status, flags, challenge_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, url, github, github_repo, cover_key, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at, deployed_at, status, flags, challenge_id, files_ver)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(id, slug, user.id, name, tagline, description, category, JSON.stringify(tools), license, mode, mode === 'link' ? url : null,
       github || (repo ? `https://github.com/${repo}` : null), repo, coverKey,
       hashHue(slug), hashHue(slug, 7), glyphFor(name), prepared?.files.length || 0, prepared?.size || 0, t, t, prepared ? t : null,
-      status, scan.reasons.length ? JSON.stringify(scan.reasons) : null, challengeId)
+      status, scan.reasons.length ? JSON.stringify(scan.reasons) : null, challengeId, ver)
     .run();
   if (status === 'live') await notifyFollowers(env, user.id, id);
 
-  return json({ ok: true, slug, mode: kind, skipped: prepared?.skipped || 0, needsBuild, review: status === 'review' });
+  return json({ ok: true, slug, mode: kind, skipped: prepared?.skipped || 0, needsBuild, review: status === 'review', warn: secrets.warn });
 }
 
 async function sha256(text) {
@@ -132,15 +141,38 @@ async function sha256(text) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Thay toàn bộ file của dự án (cập nhật phiên bản mới) */
+/**
+ * Cập nhật phiên bản mới — an toàn:
+ * 1) quét trước, 2) ghi bản mới vào thư mục riêng, 3) chuyển sang bản mới trong D1 (một lệnh),
+ * 4) giữ bản đang chạy làm "bản trước" để quay lại, 5) chỉ xóa bản cũ hơn nữa.
+ * Lỗi ở bất kỳ bước nào trước bước 3 thì bản đang chạy không bị đụng tới.
+ */
 async function replaceFiles(env, p, prepared) {
-  await deletePrefix(env.SITES, `s/${p.slug}/`);
-  await storeFiles(env.SITES, p.slug, prepared.files);
+  const secrets = findSecrets(prepared.files);
+  if (secrets.block.length) throw Object.assign(new UploadError('secret_found'), { secrets: secrets.block });
   const scan = scanFiles(prepared.files);
   const status = p.status === 'live' && scan.suspicious ? 'review' : p.status;
-  await env.DB.prepare("UPDATE projects SET mode = 'hosted', url = NULL, file_count = ?, size_bytes = ?, deployed_at = ?, updated_at = ?, status = ?, flags = ? WHERE id = ?")
-    .bind(prepared.files.length, prepared.size, now(), now(), status, scan.reasons.length ? JSON.stringify(scan.reasons) : null, p.id)
+  const cur = p.mode === 'hosted' ? p.files_ver || 0 : null; // 0 = bản cũ trước khi có phiên bản
+  const ver = nextVersion(p.files_ver);
+  try {
+    await storeFiles(env.SITES, p.slug, prepared.files, ver);
+  } catch (e) {
+    await deleteVersion(env.SITES, p.slug, ver).catch(() => {});
+    throw e;
+  }
+  const res = await env.DB.prepare(
+    "UPDATE projects SET mode = 'hosted', url = NULL, files_ver = ?, prev_ver = ?, file_count = ?, size_bytes = ?, deployed_at = ?, updated_at = ?, status = ?, flags = ? WHERE id = ? AND files_ver IS ?"
+  )
+    .bind(ver, cur, prepared.files.length, prepared.size, now(), now(), status, scan.reasons.length ? JSON.stringify(scan.reasons) : null, p.id, p.files_ver ?? null)
     .run();
+  if (!res.meta?.changes) {
+    // Có bản cập nhật khác chen vào cùng lúc → bỏ bản này, giữ bản kia
+    await deleteVersion(env.SITES, p.slug, ver).catch(() => {});
+    throw new UploadError('busy');
+  }
+  forgetStatus(p.slug);
+  // Xóa bản cũ hơn "bản trước" (chỉ giữ 2 bản: đang chạy + bản trước)
+  if (p.prev_ver != null && p.prev_ver !== cur && p.prev_ver !== ver) await deleteVersion(env.SITES, p.slug, p.prev_ver).catch(() => {});
   return status;
 }
 
@@ -160,6 +192,14 @@ async function filesFromRequest(request, p) {
     return { prepared: await prepareZip(g.buf, { fromRepo: true }), repo: g.repo };
   }
   throw new UploadError('no_file');
+}
+
+/** Khóa người chơi: <IP băm>:<mã phiên>. Không lưu IP thật. */
+async function playerKey(request) {
+  const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || '-';
+  const ua = request.headers.get('user-agent') || '';
+  const h = (await sha256(ip + '|' + ua.slice(0, 120))).slice(0, 12);
+  return `${h}:${sidOf(request) || '-'}`;
 }
 
 async function projectRow(env, slug) {
@@ -228,12 +268,12 @@ export async function handleApi(request, env, user, path, ctx) {
       const st = await replaceFiles(env, p, prepared);
       return json({ ok: true, url: appUrl(env, p.slug), files: prepared.files.length, skipped: prepared.skipped, review: st === 'review' });
     } catch (e) {
-      if (e instanceof UploadError) return fail('upload_' + e.code);
+      if (e instanceof UploadError) return failUpload(e);
       throw e;
     }
   }
 
-  m = path.match(/^\/api\/projects\/([a-z0-9-]+)\/(like|comments|play|report|delete|update|token|edit|og|remix)$/);
+  m = path.match(/^\/api\/projects\/([a-z0-9-]+)\/(like|comments|play|report|delete|update|token|edit|og|remix|rollback)$/);
   if (m) {
     const [, slug, action] = m;
     const p = await projectRow(env, slug);
@@ -241,7 +281,8 @@ export async function handleApi(request, env, user, path, ctx) {
 
     if (action === 'play') {
       if (p.status === 'live') {
-        await recordPlay(env, p.id);
+        // Chủ dự án tự chơi không cộng vào bảng xếp hạng
+        if (!user || user.id !== p.user_id) await recordPlay(env, p.id, await playerKey(request));
         bg(ctx, track(env, request, 'play', { user, slug: p.slug }));
       }
       return json({ ok: true });
@@ -249,6 +290,13 @@ export async function handleApi(request, env, user, path, ctx) {
     if (action === 'report') {
       const body = await request.json().catch(() => ({}));
       const reason = ['scam', 'malware', 'adult', 'copyright', 'other'].includes(body.reason) ? body.reason : 'other';
+      // Chống spam báo cáo: mỗi người 1 báo cáo / dự án, tối đa 20 báo cáo / ngày (vẫn trả "ok" để kẻ spam không dò được)
+      const who = user ? 'u:' + user.id : 'ip:' + (await playerKey(request)).split(':')[0];
+      const today = vnDay(now());
+      const many = await env.DB.prepare('SELECT COUNT(*) AS n FROM report_seen WHERE who = ? AND day = ?').bind(who, today).first();
+      if ((many?.n || 0) >= 20) return json({ ok: true });
+      const first = await env.DB.prepare('INSERT OR IGNORE INTO report_seen (project_id, who, day) VALUES (?, ?, ?)').bind(p.id, who, today).run();
+      if (!first.meta?.changes) return json({ ok: true });
       await env.DB.prepare('INSERT INTO reports (id, project_id, user_id, reason, note, created_at) VALUES (?, ?, ?, ?, ?, ?)')
         .bind(newId(), p.id, user?.id || null, reason, String(body.note || '').slice(0, 500), now())
         .run();
@@ -290,19 +338,20 @@ export async function handleApi(request, env, user, path, ctx) {
       if (p.status !== 'live' || p.mode !== 'hosted' || !['remix', 'commercial'].includes(p.license)) return fail('no_remix', 403);
       const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM projects WHERE user_id = ? AND created_at > ?').bind(user.id, now() - 864e5).first();
       if ((n?.n || 0) >= DAILY_LIMIT) return fail('daily_limit', 429);
-      const files = await readSiteFiles(env.SITES, p.slug);
+      const files = await readSiteFiles(env.SITES, p.slug, p.files_ver);
       if (!files.length) return fail('upload_empty');
       const id = newId();
       const name = `${p.name} (làm lại)`.slice(0, 60);
       const slug = await uniqueSlug(env, `${p.slug}-lam-lai`);
-      await storeFiles(env.SITES, slug, files);
+      const ver = nextVersion(0);
+      await storeFiles(env.SITES, slug, files, ver);
       const t = now();
       const size = files.reduce((s, f) => s + f.data.length, 0);
       await env.DB.prepare(
-        `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at, deployed_at, status, remix_of)
-         VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, 'hosted', ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?)`
+        `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at, deployed_at, status, remix_of, files_ver)
+         VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, 'hosted', ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?, ?)`
       )
-        .bind(id, slug, user.id, name, p.tagline, p.category, p.tools, p.license, hashHue(slug), hashHue(slug, 7), glyphFor(name), files.length, size, t, t, t, p.id)
+        .bind(id, slug, user.id, name, p.tagline, p.category, p.tools, p.license, hashHue(slug), hashHue(slug, 7), glyphFor(name), files.length, size, t, t, t, p.id, ver)
         .run();
       await notify(env, { userId: p.user_id, type: 'remix', actorId: user.id, projectId: p.id });
       return json({ ok: true, slug });
@@ -324,9 +373,11 @@ export async function handleApi(request, env, user, path, ctx) {
       let coverKey = p.cover_key;
       const cover = form.get('cover');
       if (cover && typeof cover !== 'string' && cover.size) {
-        if (cover.size > 2 * 1024 * 1024 || !/^image\/(png|jpe?g|webp|gif)$/.test(cover.type)) return fail('cover');
+        const buf = cover.size <= 2 * 1024 * 1024 ? await cover.arrayBuffer() : null;
+        const type = buf && imageType(buf);
+        if (!type) return fail('cover');
         coverKey = `c/${p.id}`;
-        await env.SITES.put(coverKey, await cover.arrayBuffer(), { httpMetadata: { contentType: cover.type } });
+        await env.SITES.put(coverKey, buf, { httpMetadata: { contentType: type } });
       } else if (form.get('removeCover') === 'on' && coverKey) {
         await env.SITES.delete(coverKey);
         coverKey = null;
@@ -362,13 +413,24 @@ export async function handleApi(request, env, user, path, ctx) {
         if (repo) await env.DB.prepare('UPDATE projects SET github_repo = ?, github = COALESCE(github, ?) WHERE id = ?').bind(repo, `https://github.com/${repo}`, p.id).run();
         return json({ ok: true, skipped: prepared.skipped, review: st === 'review' });
       } catch (e) {
-        if (e instanceof UploadError) return fail('upload_' + e.code);
+        if (e instanceof UploadError) return failUpload(e);
         throw e;
       }
+    }
+    if (action === 'rollback') {
+      // Quay lại bản trước: đổi chỗ "bản đang chạy" và "bản trước" (có thể bấm lần nữa để quay về)
+      if (p.user_id !== user.id && !user.isAdmin) return fail('forbidden', 403);
+      if (p.mode !== 'hosted' || p.prev_ver == null) return fail('no_prev');
+      const res = await env.DB.prepare('UPDATE projects SET files_ver = prev_ver, prev_ver = files_ver, deployed_at = ?, updated_at = ? WHERE id = ? AND files_ver IS ? AND prev_ver IS ?')
+        .bind(now(), now(), p.id, p.files_ver ?? null, p.prev_ver).run();
+      if (!res.meta?.changes) return fail('busy', 409);
+      forgetStatus(p.slug);
+      return json({ ok: true });
     }
     if (action === 'delete') {
       if (p.user_id !== user.id && !user.isAdmin) return fail('forbidden', 403);
       await deletePrefix(env.SITES, `s/${p.slug}/`);
+      forgetStatus(p.slug);
       if (p.cover_key) await env.SITES.delete(p.cover_key);
       await env.DB.batch([
         env.DB.prepare('DELETE FROM projects WHERE id = ?').bind(p.id),
@@ -408,6 +470,7 @@ export async function handleApi(request, env, user, path, ctx) {
     const p = await projectRow(env, m[1]);
     if (!p) return fail('not_found', 404);
     await env.DB.prepare('UPDATE projects SET status = ? WHERE id = ?').bind(m[2] === 'hide' ? 'hidden' : 'live', p.id).run();
+    forgetStatus(p.slug);
     if (m[2] === 'show' && p.status === 'review') {
       // Duyệt xong: báo chủ dự án và người theo dõi
       await env.DB.prepare("INSERT INTO notifications (id, user_id, type, actor_id, project_id, data, created_at) VALUES (?, ?, 'approved', NULL, ?, '{}', ?)")
@@ -426,13 +489,14 @@ export async function handleApi(request, env, user, path, ctx) {
       const res = await env.ASSETS.fetch(new Request(new URL(`/seed/tet/${g.slug}.html`, request.url)));
       if (!res.ok) continue;
       const data = new Uint8Array(await res.arrayBuffer());
-      await storeFiles(env.SITES, g.slug, [{ path: 'index.html', data }]);
+      const ver = nextVersion(0);
+      await storeFiles(env.SITES, g.slug, [{ path: 'index.html', data }], ver);
       const t = now() - (TET_GAMES.length - added) * 60000;
       await env.DB.prepare(
-        `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at, deployed_at, status)
-         VALUES (?, ?, ?, ?, ?, ?, 'game', '["Claude"]', 'remix', 'hosted', ?, ?, ?, 1, ?, ?, ?, ?, 'live')`
+        `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at, deployed_at, status, files_ver)
+         VALUES (?, ?, ?, ?, ?, ?, 'game', '["Claude"]', 'remix', 'hosted', ?, ?, ?, 1, ?, ?, ?, ?, 'live', ?)`
       )
-        .bind(newId(), g.slug, user.id, g.name, g.tagline, g.description, hashHue(g.slug), hashHue(g.slug, 7), g.emoji || glyphFor(g.name), data.length, t, t, t)
+        .bind(newId(), g.slug, user.id, g.name, g.tagline, g.description, hashHue(g.slug), hashHue(g.slug, 7), g.emoji || glyphFor(g.name), data.length, t, t, t, ver)
         .run();
       added++;
     }

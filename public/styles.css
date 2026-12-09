@@ -738,3 +738,7 @@ body.nav-loading .nav-bar { width: 90%; }
 .tbl-scroll { overflow-x: auto; margin-top: 6px; }
 .metrics-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
 @media (max-width: 720px) { .metrics-cols { grid-template-columns: minmax(0, 1fr); } }
+.rollback-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 4px 0 8px; }
+/* Ô chọn ẩn không làm tràn ngang trên điện thoại */
+.mode, .lic-opt, .chip-check { position: relative; }
+.mode input, .lic-opt input, .chip-check input { left: 0; top: 0; width: 1px; height: 1px; }

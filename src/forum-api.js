@@ -1,4 +1,5 @@
 // API diễn đàn
+import { imageType } from './lib/image.js';
 import { json, newId, now, slugify } from './lib/util.js';
 import { FORUM_CATS } from './data/forum.js';
 import { FORUM_SEED } from './data/seed-forum.js';
@@ -59,11 +60,14 @@ export async function handleForumApi(request, env, user, path) {
     if (!user) return fail('login', 401);
     const form = await request.formData().catch(() => null);
     const f = form && form.get('image');
-    if (!f || typeof f === 'string' || f.size > 2 * 1024 * 1024 || !/^image\/(png|jpe?g|webp|gif)$/.test(f.type)) return fail('cover');
+    if (!f || typeof f === 'string' || f.size > 2 * 1024 * 1024) return fail('cover');
+    const buf = await f.arrayBuffer();
+    const type = imageType(buf); // kiểm tra nội dung thật, không tin loại file trình duyệt khai báo
+    if (!type) return fail('cover');
     const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM forum_posts WHERE user_id = ? AND created_at > ?').bind(user.id, now() - 864e5).first();
     if ((n?.n || 0) > 30) return fail('daily_limit', 429);
     const id = newId();
-    await env.SITES.put(`m/${id}`, await f.arrayBuffer(), { httpMetadata: { contentType: f.type } });
+    await env.SITES.put(`m/${id}`, buf, { httpMetadata: { contentType: type } });
     return json({ ok: true, url: `/media/${id}` });
   }
 

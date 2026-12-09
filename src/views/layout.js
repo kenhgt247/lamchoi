@@ -2,7 +2,7 @@ import { esc, icons, avatar, timeAgo } from './util.js';
 import { href, LANGS } from '../i18n/index.js';
 
 // Đổi số này mỗi khi sửa styles.css / app.js / md.js để trình duyệt tải bản mới
-export const ASSET_V = 5;
+export const ASSET_V = 6;
 
 export function layout({ lang, t, path, title, description, body, active = '', user = null, notifs = [], showSampleBanner = false, image = null, canonical = null, type = 'website', jsonld = null, origin = 'https://lamchoi.com', beacon = '' }) {
   const pageTitle = title ? `${title} · Làm Chơi` : t('meta.title');

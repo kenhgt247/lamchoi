@@ -46,6 +46,7 @@ function projectView(env, r) {
     githubRepo: r.github_repo || null,
     hasToken: !!r.deploy_token_hash,
     deployedAt: r.deployed_at || null,
+    hasPrev: r.mode === 'hosted' && r.prev_ver != null,
     ogUrl: r.og_key ? `/og/${r.id}.png?v=${r.og_at}` : null,
     flags: r.flags ? JSON.parse(r.flags) : [],
     challengeId: r.challenge_id || null,
@@ -236,11 +237,31 @@ export async function topAll(env, limit = 20) {
   return results.map((x) => projectView(env, x));
 }
 
-export async function recordPlay(env, projectId) {
+/**
+ * Đếm lượt chơi chống gian lận: mỗi người (phiên trình duyệt) chỉ được tính 1 lượt / dự án / ngày,
+ * và một địa chỉ mạng chỉ góp tối đa PER_IP lượt / dự án / ngày (chặn xóa cookie để bơm lượt).
+ * @param {string} who  "<ip băm>:<mã phiên>"
+ * @returns {Promise<boolean>} có được tính hay không
+ */
+const PER_IP = 20;
+export async function recordPlay(env, projectId, who) {
+  const day = vnDay(now());
+  const ipPart = who.split(':')[0] + ':';
+  const fromIp = await env.DB.prepare('SELECT COUNT(*) AS n FROM plays_seen WHERE project_id = ? AND day = ? AND who >= ? AND who < ?')
+    .bind(projectId, day, ipPart, ipPart.slice(0, -1) + ';').first();
+  if ((fromIp?.n || 0) >= PER_IP) return false;
+  const ins = await env.DB.prepare('INSERT OR IGNORE INTO plays_seen (project_id, day, who) VALUES (?, ?, ?)').bind(projectId, day, who).run();
+  if (!ins.meta?.changes) return false;
   await env.DB.batch([
     env.DB.prepare('UPDATE projects SET plays = plays + 1 WHERE id = ?').bind(projectId),
-    env.DB.prepare('INSERT INTO plays_daily (project_id, day, n) VALUES (?, ?, 1) ON CONFLICT(project_id, day) DO UPDATE SET n = n + 1').bind(projectId, vnDay(now())),
+    env.DB.prepare('INSERT INTO plays_daily (project_id, day, n) VALUES (?, ?, 1) ON CONFLICT(project_id, day) DO UPDATE SET n = n + 1').bind(projectId, day),
   ]);
+  return true;
+}
+
+/** Dọn bảng chống trùng lượt chơi (chỉ cần giữ 2 ngày gần nhất) */
+export async function prunePlaysSeen(env) {
+  await env.DB.prepare('DELETE FROM plays_seen WHERE day < ?').bind(vnDay(now() - 2 * 864e5)).run();
 }
 
 function challengeView(c, lang) {
