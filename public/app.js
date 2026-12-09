@@ -309,6 +309,16 @@
       setTimeout(() => location.reload(), 900);
     } finally { if (btn) btn.classList.remove('busy'); }
   }
+  const pinBtn = $('#pin-btn');
+  if (pinBtn) pinBtn.addEventListener('click', async () => {
+    pinBtn.disabled = true;
+    try {
+      const r = await post(api('pin'));
+      pinBtn.dataset.pinned = r.pinned ? 1 : 0;
+      $('span', pinBtn).textContent = r.pinned ? LC.pin.unpin : LC.pin.pin;
+      toast(r.pinned ? LC.pin.pinned : LC.pin.unpinned);
+    } catch (e) {} finally { pinBtn.disabled = false; }
+  });
   const rb = $('#rollback');
   if (rb) rb.addEventListener('click', async () => {
     rb.disabled = true;

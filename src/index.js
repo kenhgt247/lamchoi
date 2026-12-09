@@ -190,7 +190,7 @@ async function page(request, env, url, user) {
         canonical: url.origin + L('/p/' + p.slug),
         type: 'article',
         jsonld: p.sample ? null : projectJsonLd(url.origin, L, p),
-        body: P.project(ctx, { p, comments, liked, user, more, following, remix, challenge, next }),
+        body: P.project({ ...ctx, isPinned: !!user && user.pinned_project_id === p.id }, { p, comments, liked, user, more, following, remix, challenge, next }),
       });
     }
   }

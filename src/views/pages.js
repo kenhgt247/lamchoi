@@ -370,6 +370,9 @@ ${projectFields(t, { challengeId: ctx.preChallenge }, ctx.challenges || [])}
 export function profile(ctx, { u, projects, isMe, following, isAdmin = false }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
+  // Dự án ghim: hiện to ở đầu hồ sơ (chỉ khi dự án còn công khai)
+  const pinned = u.pinnedId ? projects.find((p) => p.id === u.pinnedId) : null;
+  const rest = pinned ? projects.filter((p) => p !== pinned) : projects;
   return `
 <section class="wrap profile-head">
   <div class="profile-banner" style="--h:${+u.hue || 0}"></div>
@@ -380,17 +383,26 @@ export function profile(ctx, { u, projects, isMe, following, isAdmin = false }) 
       <p class="muted">@${esc(u.handle)} · ${t('profile.joined')} ${new Date(u.joined).toLocaleDateString(lang === 'en' ? 'en-US' : 'vi-VN', { month: 'long', year: 'numeric' })}</p>
       ${u.bio ? `<p class="pre">${esc(u.bio)}</p>` : ''}
       ${Object.keys(u.links || {}).length ? `<div class="social">${Object.entries(u.links).map(([k, v]) => `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer nofollow ugc">${t('edit.link_' + k)}</a>`).join('')}</div>` : ''}
-      <div class="kv"><span><b>${u.projectCount}</b> ${t('profile.projects').toLowerCase()}</span><span><b data-followers>${fmt(u.followers || 0, lang)}</b> ${t('profile.followers')}</span></div>
+      <div class="kv"><span><b>${u.projectCount}</b> ${t('profile.projects').toLowerCase()}</span>${u.sample ? '' : `<span>${icons.play}<b>${fmt(u.totalPlays || 0, lang)}</b> ${t('profile.plays')}</span><span>${icons.heart}<b>${fmt(u.totalLikes || 0, lang)}</b> ${t('profile.likes')}</span>`}<span><b data-followers>${fmt(u.followers || 0, lang)}</b> ${t('profile.followers')}</span></div>
     </div>
     ${!isMe && !u.sample ? `<div class="profile-btns">${followBtn(t, u.handle, following)}</div>` : ''}
     ${isMe ? `<div class="profile-btns"><a class="btn btn-primary" href="${L('/settings')}">${t('edit.editProfile')}</a>${isAdmin ? `<a class="btn btn-ghost" href="${L('/admin')}">⚙ ${t('nav.admin')}</a>` : ''}<a class="btn btn-ghost" href="/auth/logout">${t('nav.logout')}</a></div>` : ''}
   </div>
 </section>
 <section class="wrap section">
-  <div class="section-head"><h2>${t('profile.showcase')}</h2></div>
+  ${pinned ? `<div class="pinned">
+    <div class="section-head"><h2>📌 ${t('profile.pinned')}</h2></div>
+    <a class="pinned-card glass" href="${L('/p/' + pinned.slug)}${pinned.hosted ? '#play' : ''}">
+      <span class="pinned-media">${cover(pinned, 'cover-xl')}${pinned.hosted ? `<span class="play-tile-btn">${icons.play}<span>${t('home.play')}</span></span>` : ''}</span>
+      <span class="pinned-body"><b>${esc(pinned.name)}</b><span class="muted">${esc(pinned.tagline)}</span>
+        <span class="nums"><span>${icons.play}${fmt(pinned.plays, lang)}</span><span>${icons.heart}${fmt(pinned.likes, lang)}</span></span></span>
+    </a>
+  </div>` : ''}
+  ${rest.length || !projects.length ? `<div class="section-head"><h2>${t('profile.showcase')}</h2></div>` : ''}
   ${
-    projects.length
-      ? `<div class="grid">${projects.map((p) => card(p, ctx)).join('')}</div>`
+    rest.length
+      ? `<div class="grid">${rest.map((p) => card(p, ctx)).join('')}</div>`
+      : projects.length ? ''
       : `<div class="panel center"><p class="muted">${t('profile.noProjects')}</p>${isMe ? `<a class="btn btn-primary" href="${L('/submit')}">${icons.spark}<span>${t('profile.firstProject')}</span></a>` : ''}</div>`
   }
 </section>`;
@@ -608,6 +620,7 @@ function manage(ctx, p) {
 <div class="project-manage panel" id="manage">
   <h2>${t('project.manage')}</h2>
   ${p.deployedAt ? `<p class="muted small">${t('project.lastDeploy')}: ${timeAgo(p.deployedAt, t)}</p>` : ''}
+  ${p.status === 'live' ? `<div class="pin-row"><button class="btn btn-ghost btn-sm" id="pin-btn" data-pinned="${ctx.isPinned ? 1 : 0}">📌 <span>${ctx.isPinned ? t('project.unpin') : t('project.pin')}</span></button><span class="muted small">${t('project.pinHint')}</span></div>` : ''}
   ${ctx.needsBuild ? `<p class="warn">${t('project.waitingBuild')}</p>` : ''}
 
   <h3>${t('project.updateTitle')}</h3>
