@@ -16,11 +16,30 @@
   }
 
   /* Nhớ ngôn ngữ người dùng chọn */
-  $$('.lang-switch a').forEach((a) =>
+  $$('.lang-switch a, .tab-lang').forEach((a) =>
     a.addEventListener('click', () => {
       document.cookie = 'lc_lang=' + a.dataset.lang + ';path=/;max-age=31536000;samesite=lax';
     })
   );
+
+  /* Chuông thông báo */
+  const bell = $('#bell');
+  const panel = $('#notif-panel');
+  if (bell && panel) {
+    const close = () => { panel.hidden = true; bell.setAttribute('aria-expanded', 'false'); };
+    bell.addEventListener('click', (e) => {
+      e.stopPropagation();
+      panel.hidden = !panel.hidden;
+      bell.setAttribute('aria-expanded', String(!panel.hidden));
+    });
+    panel.addEventListener('click', (e) => e.stopPropagation());
+    document.addEventListener('click', close);
+    document.addEventListener('keydown', (e) => e.key === 'Escape' && close());
+    $('#notif-read').addEventListener('click', () => {
+      $$('.notif-list li.unread').forEach((li) => li.classList.remove('unread'));
+      const b = $('#bell-badge'); if (b) b.remove();
+    });
+  }
 
   /* Nút chưa làm xong */
   $$('[data-soon]').forEach((b) =>

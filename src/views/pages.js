@@ -175,14 +175,6 @@ export function project(ctx, p) {
       </div>
       ${p.hosted ? '' : `<p class="warn">${icons.external}${t('project.externalWarn')}</p>`}
 
-      <div class="panel">
-        <h2>${t('project.comments')}</h2>
-        <div class="comment-box">
-          ${avatar({ name: '?', hue: 260 }, 'sm')}
-          <textarea placeholder="${esc(t('project.commentPlaceholder'))}" rows="2"></textarea>
-          <button class="btn btn-primary btn-sm" data-soon>${t('project.commentLogin')}</button>
-        </div>
-      </div>
     </div>
 
     <aside class="project-side">
@@ -218,6 +210,16 @@ export function project(ctx, p) {
         }
       </div>
     </aside>
+    <div class="project-comments">
+      <div class="panel">
+        <h2>${t('project.comments')}</h2>
+        <div class="comment-box">
+          ${avatar({ name: '?', hue: 260 }, 'sm')}
+          <textarea placeholder="${esc(t('project.commentPlaceholder'))}" rows="2"></textarea>
+          <button class="btn btn-primary btn-sm" data-soon>${t('project.commentLogin')}</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="section">

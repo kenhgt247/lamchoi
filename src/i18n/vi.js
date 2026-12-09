@@ -7,6 +7,9 @@ export default {
       'Đăng web, game, phần mềm bạn làm cùng AI. Bấm một lần là có link chạy được, có điều khoản sử dụng rõ ràng, có cộng đồng góp ý.',
   },
   nav: {
+    home: 'Trang chủ',
+    post: 'Đăng',
+    me: 'Tôi',
     explore: 'Khám phá',
     submit: 'Đăng dự án',
     how: 'Cách hoạt động',
@@ -181,6 +184,18 @@ export default {
     privacy: 'Quyền riêng tư',
     report: 'Báo cáo vi phạm',
     madeIn: 'Làm tại Việt Nam, cùng AI',
+  },
+  notif: {
+    title: 'Thông báo',
+    markRead: 'Đánh dấu đã đọc',
+    empty: 'Chưa có thông báo nào.',
+    seeAll: 'Xem tất cả',
+    comment: '<b>{name}</b> đã góp ý về <b>{project}</b>: “{text}”',
+    like: '<b>{name}</b> và {n} người khác đã thích <b>{project}</b>',
+    follow: '<b>{name}</b> bắt đầu theo dõi bạn',
+    top: '<b>{project}</b> lọt Top 10 nổi bật tuần này 🎉',
+    minutesAgo: '{n} phút trước',
+    hoursAgo: '{n} giờ trước',
   },
   common: {
     demoBanner: 'Bản xem trước giao diện: số liệu và dự án đang là dữ liệu mẫu.',
