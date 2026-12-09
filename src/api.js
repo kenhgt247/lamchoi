@@ -274,7 +274,7 @@ export async function handleApi(request, env, user, path, ctx) {
     }
   }
 
-  m = path.match(/^\/api\/projects\/([a-z0-9-]+)\/(like|comments|play|report|delete|update|token|edit|og|remix|rollback)$/);
+  m = path.match(/^\/api\/projects\/([a-z0-9-]+)\/(like|comments|play|report|delete|update|token|edit|og|remix|rollback|pin)$/);
   if (m) {
     const [, slug, action] = m;
     const p = await projectRow(env, slug);
@@ -417,6 +417,14 @@ export async function handleApi(request, env, user, path, ctx) {
         if (e instanceof UploadError) return failUpload(e);
         throw e;
       }
+    }
+    if (action === 'pin') {
+      // Ghim / bỏ ghim dự án của chính mình lên đầu hồ sơ
+      if (p.user_id !== user.id) return fail('forbidden', 403);
+      if (p.status !== 'live') return fail('forbidden', 403);
+      const pinned = user.pinned_project_id !== p.id;
+      await env.DB.prepare('UPDATE users SET pinned_project_id = ? WHERE id = ?').bind(pinned ? p.id : null, user.id).run();
+      return json({ ok: true, pinned });
     }
     if (action === 'rollback') {
       // Quay lại bản trước: đổi chỗ "bản đang chạy" và "bản trước" (có thể bấm lần nữa để quay về)

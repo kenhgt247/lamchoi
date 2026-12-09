@@ -127,11 +127,12 @@ export async function getProject(env, slug, { includeHidden = false } = {}) {
 export async function getUserByHandle(env, handle) {
   const r = await env.DB.prepare('SELECT * FROM users WHERE handle = ? AND banned = 0').bind(handle).first();
   if (r) {
-    const c = await env.DB.prepare("SELECT COUNT(*) AS n FROM projects WHERE user_id = ? AND status = 'live'").bind(r.id).first();
+    // Tổng số dự án, lượt chạy, lượt thích của các dự án đang công khai (số thật, không cộng dồn giả)
+    const c = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(plays), 0) AS plays, COALESCE(SUM(likes), 0) AS likes FROM projects WHERE user_id = ? AND status = 'live'").bind(r.id).first();
     const fl = await env.DB.prepare('SELECT COUNT(*) AS n FROM follows WHERE followee_id = ?').bind(r.id).first();
     let links = {};
     try { links = JSON.parse(r.links || '{}'); } catch {}
-    return { id: r.id, handle: r.handle, name: r.name, hue: r.hue, avatar: r.avatar_url, bio: r.bio || '', links, joined: r.created_at, projectCount: c?.n || 0, followers: fl?.n || 0, sample: false };
+    return { id: r.id, handle: r.handle, name: r.name, hue: r.hue, avatar: r.avatar_url, bio: r.bio || '', links, joined: r.created_at, projectCount: c?.n || 0, totalPlays: c?.plays || 0, totalLikes: c?.likes || 0, pinnedId: r.pinned_project_id || null, followers: fl?.n || 0, sample: false };
   }
   const s = S.getUser(handle);
   if (!s) return null;

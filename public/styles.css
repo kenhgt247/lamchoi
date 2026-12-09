@@ -848,3 +848,21 @@ html[lang=en] .mode-paste b::after { content: 'NEW'; }
 .guest-publish { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; text-align: right; }
 .guest-publish p { margin: 0; max-width: 420px; }
 @media (max-width: 760px) { .guest-publish { align-items: stretch; text-align: left; } .guest-publish .btn { justify-content: center; } }
+
+/* ===== PR 07: Hồ sơ tác giả ===== */
+.kv { flex-wrap: wrap; gap: 8px 18px; }
+.kv svg { width: 14px; height: 14px; }
+.pinned { margin-bottom: 36px; }
+.pinned-card { max-width: 900px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); overflow: hidden; color: var(--text); transition: border-color .15s, transform .15s; }
+.pinned-card:hover { border-color: var(--line-2); transform: translateY(-2px); }
+.pinned-media { position: relative; aspect-ratio: 16/10; display: block; }
+.pinned-media > .cover { position: absolute; inset: 0; }
+.pinned-body { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 22px 26px; min-width: 0; }
+.pinned-body b { font-size: 24px; letter-spacing: -0.02em; line-height: 1.2; }
+.pinned-body .muted { font-size: 15px; }
+@media (max-width: 760px) {
+  .pinned-card { grid-template-columns: minmax(0, 1fr); }
+  .pinned-body { padding: 14px 16px 16px; }
+  .pinned-body b { font-size: 19px; }
+}
+.pin-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 6px 0 4px; }
