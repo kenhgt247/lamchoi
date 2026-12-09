@@ -89,7 +89,6 @@ ${body}
   <div class="wrap footer-bottom muted">
     <span>© 2026 Làm Chơi</span>
     <span>${t('footer.madeIn')}</span>
-    <a href="${href(other, path)}">${other === 'en' ? 'English' : 'Tiếng Việt'}</a>
   </div>
 </footer>
 <nav class="tabbar" aria-label="mobile">
