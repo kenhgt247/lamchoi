@@ -144,8 +144,8 @@ async function page(request, env, url, user) {
     const forum = await F.forumAdmin(env);
     const metrics = await eventStats(env).catch(() => null);
     const forumSeeded = await env.DB.prepare('SELECT COUNT(*) AS n FROM forum_posts').first();
-    const seeded = await env.DB.prepare(`SELECT COUNT(*) AS n FROM projects WHERE slug IN (${TET_GAMES.map(() => '?').join(',')})`).bind(...TET_GAMES.map((g) => g.slug)).first();
-    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { metrics, reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0), forum, forumEmpty: !(forumSeeded?.n) }) });
+    const seeded = await env.DB.prepare(`SELECT COUNT(*) AS n, SUM(cover_key IS NULL) AS nocover FROM projects WHERE slug IN (${TET_GAMES.map(() => '?').join(',')})`).bind(...TET_GAMES.map((g) => g.slug)).first();
+    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { metrics, reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0), seedNoCover: seeded?.nocover || 0, forum, forumEmpty: !(forumSeeded?.n) }) });
   }
 
   let m = path.match(/^\/p\/([a-z0-9-]+)\/edit$/);
@@ -219,7 +219,7 @@ export default {
     if (host.startsWith('www.')) return redirect(url.href.replace('://www.', '://'), 301);
 
     // 3) File tĩnh (CSS, JS, ảnh, demo)
-    if (/\.(css|js|svg|png|ico|txt|webmanifest|html)$/.test(url.pathname)) {
+    if (/\.(css|js|svg|png|webp|ico|txt|webmanifest|html)$/.test(url.pathname)) {
       const res = await env.ASSETS.fetch(request);
       if (res.status !== 404) {
         // Có ?v= thì lưu lâu (đổi phiên bản là tải mới), không có thì lưu 1 giờ

@@ -620,6 +620,119 @@
     })
   );
 
+  /* Ảnh bìa: bấm chọn, kéo thả, dán từ clipboard → xem trước, kéo để cắt, phóng to, nén gọn */
+  const coverField = $('[data-cover]');
+  if (coverField) {
+    const box = $('.cover-box', coverField);
+    const cv = $('.cover-canvas', coverField);
+    const cx = cv.getContext('2d');
+    const input = $('#cover', coverField);
+    const tools = $('.cover-tools', coverField);
+    const zoomEl = $('.cover-zoom', coverField);
+    const empty = $('.cover-empty', coverField);
+    const current = $('.cover-current', coverField);
+    const W = cv.width, H = cv.height;
+    let img = null, zoom = 1, px = 0.5, py = 0.5; // px, py: tâm phần ảnh được chọn (0..1)
+    const dims = () => {
+      const s = Math.max(W / img.width, H / img.height) * zoom;
+      return { s, dw: img.width * s, dh: img.height * s };
+    };
+    function draw() {
+      if (!img) return;
+      const { dw, dh } = dims();
+      // Giữ khung luôn nằm trong ảnh (không lộ viền đen)
+      px = Math.min(1 - W / 2 / dw, Math.max(W / 2 / dw, px));
+      py = Math.min(1 - H / 2 / dh, Math.max(H / 2 / dh, py));
+      const x = W / 2 - px * dw;
+      const y = H / 2 - py * dh;
+      cx.fillStyle = '#0b0a14';
+      cx.fillRect(0, 0, W, H);
+      cx.drawImage(img, x, y, dw, dh);
+    }
+    let exportTimer;
+    function exportSoon() {
+      clearTimeout(exportTimer);
+      exportTimer = setTimeout(exportNow, 120);
+    }
+    function toBlob(type, q) { return new Promise((r) => cv.toBlob(r, type, q)); }
+    async function exportNow() {
+      if (!img) return;
+      // WebP nhẹ nhất; trình duyệt nào không hỗ trợ thì dùng JPG. Giảm chất lượng tới khi dưới 1,8 MB.
+      let blob = await toBlob('image/webp', 0.82);
+      if (!blob || blob.type !== 'image/webp') blob = await toBlob('image/jpeg', 0.85);
+      for (let q = 0.7; blob && blob.size > 1.8 * 1048576 && q > 0.3; q -= 0.15) blob = await toBlob('image/jpeg', q);
+      if (!blob) return;
+      try {
+        const dt = new DataTransfer();
+        dt.items.add(new File([blob], 'cover.' + (blob.type === 'image/webp' ? 'webp' : 'jpg'), { type: blob.type }));
+        input.files = dt.files;
+      } catch (e) {}
+    }
+    async function load(file) {
+      if (!file || !/^image\//.test(file.type)) return false;
+      const url = URL.createObjectURL(file);
+      const im = new Image();
+      im.decoding = 'async';
+      const ok = await new Promise((res) => { im.onload = () => res(true); im.onerror = () => res(false); im.src = url; });
+      if (!ok || !im.width) { toast(LC.cover.bad); URL.revokeObjectURL(url); return false; }
+      img = im; zoom = 1; px = py = 0.5; zoomEl.value = 1;
+      cv.hidden = false;
+      if (current) current.hidden = true;
+      empty.hidden = true;
+      tools.hidden = false;
+      box.classList.add('has-img');
+      const rm = $('input[name=removeCover]', coverField);
+      if (rm) rm.checked = false;
+      draw();
+      await exportNow();
+      return true;
+    }
+    function clear() {
+      img = null;
+      input.value = '';
+      cv.hidden = true;
+      tools.hidden = true;
+      box.classList.remove('has-img');
+      if (current) current.hidden = false; else empty.hidden = false;
+    }
+    // Chọn ảnh từ máy
+    const pick = () => { const f = document.createElement('input'); f.type = 'file'; f.accept = input.accept; f.onchange = () => load(f.files[0]); f.click(); };
+    box.addEventListener('click', () => { if (!img) pick(); });
+    box.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+    $('.cover-change', coverField).addEventListener('click', pick);
+    $('.cover-clear', coverField).addEventListener('click', clear);
+    // Kéo thả file ảnh vào khung
+    ['dragenter', 'dragover'].forEach((ev) => box.addEventListener(ev, (e) => { e.preventDefault(); box.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((ev) => box.addEventListener(ev, (e) => { e.preventDefault(); box.classList.remove('over'); }));
+    box.addEventListener('drop', (e) => load(e.dataTransfer.files[0]));
+    // Dán ảnh (chụp màn hình rồi Ctrl+V) ở bất kỳ đâu trong trang
+    document.addEventListener('paste', async (e) => {
+      const item = [...((e.clipboardData && e.clipboardData.items) || [])].find((i) => i.kind === 'file' && /^image\//.test(i.type));
+      if (!item) return;
+      e.preventDefault();
+      if (await load(item.getAsFile())) { toast(LC.cover.pasted); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    });
+    // Kéo để chọn phần hiển thị (chuột hoặc ngón tay)
+    let drag = null;
+    box.addEventListener('pointerdown', (e) => {
+      if (!img) return;
+      drag = { x: e.clientX, y: e.clientY, px, py };
+      box.setPointerCapture(e.pointerId);
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const k = W / box.clientWidth;
+      const { dw, dh } = dims();
+      px = Math.min(1, Math.max(0, drag.px - ((e.clientX - drag.x) * k) / dw));
+      py = Math.min(1, Math.max(0, drag.py - ((e.clientY - drag.y) * k) / dh));
+      draw();
+    });
+    const end = () => { if (drag) { drag = null; exportSoon(); } };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+    zoomEl.addEventListener('input', () => { zoom = +zoomEl.value; draw(); exportSoon(); });
+  }
+
   /* Đăng dự án */
   const form = $('#submit-form');
   if (form) {
