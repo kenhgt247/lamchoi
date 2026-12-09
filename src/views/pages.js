@@ -368,7 +368,7 @@ export function profile(ctx, { u, projects, isMe, following, isAdmin = false }) 
 }
 
 /* ---------- Quản trị ---------- */
-export function admin(ctx, { reports, projects, stats, review, challenges = [], seedLeft = 0 }) {
+export function admin(ctx, { reports, projects, stats, review, challenges = [], seedLeft = 0, forum = { reports: [], posts: [] }, forumEmpty = false }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const pct = Math.min(100, Math.round((stats.storageMB / 10240) * 1000) / 10);
@@ -405,6 +405,25 @@ export function admin(ctx, { reports, projects, stats, review, challenges = [], 
       <td><small class="muted">${timeAgo(r.created_at, t)}</small></td>
       <td class="nowrap">${btn(r.slug, r.status)}
       <button class="btn btn-ghost btn-sm" data-admin="/api/admin/reports/${esc(r.id)}/resolve">${t('admin.resolve')}</button></td></tr>`).join('')}</tbody></table>` : `<p class="muted">${t('admin.noReports')}</p>`}
+  </div>
+
+  ${forumEmpty ? `<div class="panel seed-panel"><h2>💬 ${t('admin.forumSeedTitle')}</h2><p class="muted">${t('admin.forumSeedText')}</p><button class="btn btn-primary" data-admin="/api/admin/seed-forum">${t('admin.forumSeedButton')}</button></div>` : ''}
+
+  <div class="panel" id="admin-forum">
+    <h2>💬 ${t('admin.forumTitle')}</h2>
+    <h3>${t('admin.reports')} (${forum.reports.length})</h3>
+    ${forum.reports.length ? `<table class="tbl"><tbody>${forum.reports.map((r) => `<tr>
+      <td><a href="${L('/forum/' + r.slug)}${r.reply_id ? '#r-' + r.reply_id : ''}"><b>${esc(r.title)}</b></a>${r.reply_id ? ` <small class="muted">(${t('admin.inReply')})</small>` : ''}</td>
+      <td>${t('forum.reasons.' + r.reason)}</td><td><small class="muted">${timeAgo(r.created_at, t)}</small></td>
+      <td class="nowrap"><button class="btn btn-ghost btn-sm" data-admin="/api/admin/forum/${esc(r.slug)}/hide">${t('admin.hide')}</button>
+      <button class="btn btn-ghost btn-sm" data-admin="/api/admin/forum-reports/${r.id}/resolve">${t('admin.resolve')}</button></td></tr>`).join('')}</tbody></table>` : `<p class="muted">${t('admin.noReports')}</p>`}
+    <h3>${t('admin.forumLatest')}</h3>
+    <table class="tbl"><tbody>${forum.posts.map((f) => `<tr>
+      <td><a href="${L('/forum/' + f.slug)}"><b>${esc(f.title)}</b></a><br><small class="muted">${t('forum.cats.' + f.category)} · @${esc(f.handle)}</small></td>
+      <td><small class="muted">${timeAgo(f.created_at, t)}</small></td>
+      <td>${f.status === 'live' ? t('admin.live') : `<b class="danger">${t('admin.hidden')}</b>`}</td>
+      <td class="nowrap"><button class="btn btn-ghost btn-sm" data-admin="/api/admin/forum/${esc(f.slug)}/${f.status === 'live' ? 'hide' : 'show'}">${f.status === 'live' ? t('admin.hide') : t('admin.show')}</button>
+      <button class="btn btn-ghost btn-sm" data-admin="/api/admin/forum/${esc(f.slug)}/pin">📌</button></td></tr>`).join('')}</tbody></table>
   </div>
 
   <div class="panel" id="admin-challenges">

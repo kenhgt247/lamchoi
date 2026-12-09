@@ -47,6 +47,7 @@ ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(
     </a>
     <nav class="nav" aria-label="main">
       ${nav('explore', '/explore')}
+      ${nav('forum', '/forum')}
       ${nav('top', '/top')}
       ${nav('challenges', '/challenges')}
       ${nav('guide', '/guide')}
@@ -88,6 +89,8 @@ ${body}
       <a href="${L('/explore')}">${t('nav.explore')}</a>
       <a href="${L('/submit')}">${t('nav.submit')}</a>
       <a href="${L('/guide')}">${t('nav.guide')}</a>
+      <a href="${L('/forum')}">${t('nav.forum')}</a>
+      <a href="${L('/top')}">${t('nav.top')}</a>
       ${user?.isAdmin ? `<a href="${L('/admin')}">⚙ ${t('nav.admin')}</a>` : ''}
       ${user ? `<a href="/auth/logout">${t('nav.logout')}</a>` : ''}
     </div>
@@ -108,11 +111,11 @@ ${body}
   <a href="${L('/')}" class="${active === 'home' ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>${t('nav.home')}</span></a>
   <a href="${L('/explore')}" class="${active === 'explore' ? 'on' : ''}">${icons.search}<span>${t('nav.explore')}</span></a>
   <a href="${L('/submit')}" class="tab-post ${active === 'submit' ? 'on' : ''}"><b>${icons.spark}</b><span>${t('nav.post')}</span></a>
-  <a href="${L('/top')}" class="${active === 'top' || active === 'challenges' ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3"/></svg><span>${t('nav.top')}</span></a>
+  <a href="${L('/forum')}" class="${active === 'forum' ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg><span>${t('nav.forum')}</span></a>
   <a href="${L('/me')}" class="${active === 'me' ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>${t('nav.me')}</span></a>
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>window.LC=${JSON.stringify({ lang, loggedIn: !!user, login: loginHref, soon: t('common.soon'), copied: t('project.copied'), errors: t('errors'), msg: t('msg'), og: { by: t('edit.ogBy'), run: t('edit.ogRun'), visit: t('edit.ogVisit') }, saved: t('edit.saved'), cd: { d: t('challenge.d'), h: t('challenge.h'), m: t('challenge.m') }, remixDone: t('remix.done') }).replace(/</g, '\\u003c')};</script>
+<script>window.LC=${JSON.stringify({ lang, loggedIn: !!user, login: loginHref, soon: t('common.soon'), copied: t('project.copied'), errors: t('errors'), msg: t('msg'), og: { by: t('edit.ogBy'), run: t('edit.ogRun'), visit: t('edit.ogVisit') }, saved: t('edit.saved'), cd: { d: t('challenge.d'), h: t('challenge.h'), m: t('challenge.m') }, remixDone: t('remix.done'), forumDel: t('forum.deleteConfirm') }).replace(/</g, '\\u003c')};</script>
 <script src="/app.js?v=2" defer></script>
 </body>
 </html>`;
@@ -125,6 +128,11 @@ function notifItem(n, t, L) {
     text: esc(n.data?.text || ''),
   };
   const pic = n.actor ? avatar(n.actor, 'sm') : `<span class="avatar sm notif-star">★</span>`;
-  const link = n.type === 'follow' && n.actor ? L('/u/' + n.actor.handle) : n.project ? L('/p/' + n.project.slug) + (n.type === 'comment' ? '#comments' : '') : '#';
+  if (n.type.startsWith('forum')) {
+    vars.project = esc(n.data?.title || '');
+  }
+  const link = n.type.startsWith('forum') && n.data?.slug
+    ? L('/forum/' + n.data.slug) + (n.data.reply ? '#r-' + n.data.reply : '')
+    : n.type === 'follow' && n.actor ? L('/u/' + n.actor.handle) : n.project ? L('/p/' + n.project.slug) + (n.type === 'comment' ? '#comments' : '') : '#';
   return `<li class="${n.unread ? 'unread' : ''}"><a href="${link}" class="notif-a">${pic}<div><p>${t('notif.' + n.type + 'One', vars)}</p><small class="muted">${timeAgo(n.at, t)}</small></div></a></li>`;
 }
