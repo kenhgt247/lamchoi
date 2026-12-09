@@ -1,7 +1,7 @@
 import { esc, icons, avatar, timeAgo } from './util.js';
 import { href, LANGS } from '../i18n/index.js';
 
-export function layout({ lang, t, path, title, description, body, active = '', user = null, notifs = [], showSampleBanner = false, image = null, canonical = null, type = 'website' }) {
+export function layout({ lang, t, path, title, description, body, active = '', user = null, notifs = [], showSampleBanner = false, image = null, canonical = null, type = 'website', jsonld = null, origin = 'https://lamchoi.com' }) {
   const pageTitle = title ? `${title} · Làm Chơi` : t('meta.title');
   const desc = description || t('meta.description');
   const other = lang === 'vi' ? 'en' : 'vi';
@@ -22,13 +22,15 @@ export function layout({ lang, t, path, title, description, body, active = '', u
 <meta property="og:site_name" content="Làm Chơi">
 <meta property="og:type" content="${type}">
 <meta property="og:locale" content="${lang === 'en' ? 'en_US' : 'vi_VN'}">
-${canonical ? `<meta property="og:url" content="${esc(canonical)}"><link rel="canonical" href="${esc(canonical)}">` : ''}
+<meta property="og:url" content="${esc(canonical || origin + href(lang, path))}"><link rel="canonical" href="${esc(canonical || origin + href(lang, path))}">
 <meta property="og:image" content="${esc(image || 'https://lamchoi.com/og-default.png')}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0a14">
-${Object.keys(LANGS).map((l) => `<link rel="alternate" hreflang="${l}" href="${href(l, path)}">`).join('\n')}
+${Object.keys(LANGS).map((l) => `<link rel="alternate" hreflang="${l}" href="${origin}${href(l, path)}">`).join('\n')}
+<link rel="alternate" hreflang="x-default" href="${origin}${href('vi', path)}">
+${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -45,6 +47,8 @@ ${Object.keys(LANGS).map((l) => `<link rel="alternate" hreflang="${l}" href="${h
     </a>
     <nav class="nav" aria-label="main">
       ${nav('explore', '/explore')}
+      ${nav('top', '/top')}
+      ${nav('challenges', '/challenges')}
       ${nav('guide', '/guide')}
       ${user?.isAdmin ? nav('admin', '/admin') : ''}
     </nav>
@@ -106,7 +110,7 @@ ${body}
   <a href="${href(other, path)}" class="tab-lang" data-lang="${other}"><b class="mono">${other.toUpperCase()}</b><span>${t('nav.language')}</span></a>
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>window.LC=${JSON.stringify({ lang, loggedIn: !!user, login: loginHref, soon: t('common.soon'), copied: t('project.copied'), errors: t('errors'), msg: t('msg'), og: { by: t('edit.ogBy'), run: t('edit.ogRun'), visit: t('edit.ogVisit') }, saved: t('edit.saved') }).replace(/</g, '\\u003c')};</script>
+<script>window.LC=${JSON.stringify({ lang, loggedIn: !!user, login: loginHref, soon: t('common.soon'), copied: t('project.copied'), errors: t('errors'), msg: t('msg'), og: { by: t('edit.ogBy'), run: t('edit.ogRun'), visit: t('edit.ogVisit') }, saved: t('edit.saved'), cd: { d: t('challenge.d'), h: t('challenge.h'), m: t('challenge.m') }, remixDone: t('remix.done') }).replace(/</g, '\\u003c')};</script>
 <script src="/app.js?v=2" defer></script>
 </body>
 </html>`;

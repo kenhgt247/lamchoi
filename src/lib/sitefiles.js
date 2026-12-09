@@ -187,3 +187,24 @@ function badge(site, slug) {
   const href = `${site}/p/${slug}`;
   return `<script>/* Làm Chơi */(function(){try{if(window.self!==window.top)return}catch(e){return}var d=document,h=d.createElement('div');h.style.cssText='position:fixed;right:10px;bottom:10px;z-index:2147483647';var s=h.attachShadow({mode:'closed'});s.innerHTML='<style>.w{display:flex;align-items:center;gap:2px;font:600 12px system-ui,-apple-system,sans-serif;background:rgba(20,17,34,.85);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:2px;backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.3)}a{color:#fff;text-decoration:none;padding:5px 9px;border-radius:999px}a:hover{background:rgba(255,255,255,.12)}b{color:#f9a8d4}.r{color:#fca5a5}button{border:0;background:none;color:#aaa;cursor:pointer;font:13px system-ui;padding:4px 8px 4px 2px}</style><div class="w"><a href="${href}" target="_blank" rel="noopener">✦ <b>Làm Chơi</b></a><a class="r" href="${href}#report" target="_blank" rel="noopener" title="Báo cáo / Report">⚑</a><button title="Ẩn / Hide">✕</button></div>';s.querySelector('button').onclick=function(){h.remove()};(d.body||d.documentElement).appendChild(h)})();</script>`;
 }
+
+/** Đọc toàn bộ file của một dự án từ R2 (dùng cho Làm lại và Tải mã nguồn) */
+export async function readSiteFiles(bucket, slug) {
+  const prefix = `s/${slug}/`;
+  const keys = [];
+  let cursor;
+  do {
+    const list = await bucket.list({ prefix, cursor });
+    keys.push(...list.objects.map((o) => o.key));
+    cursor = list.truncated ? list.cursor : undefined;
+  } while (cursor);
+  const files = [];
+  for (let i = 0; i < keys.length; i += 10) {
+    const got = await Promise.all(keys.slice(i, i + 10).map(async (k) => {
+      const o = await bucket.get(k);
+      return o ? { path: k.slice(prefix.length), data: new Uint8Array(await new Response(o.body).arrayBuffer()) } : null;
+    }));
+    files.push(...got.filter(Boolean));
+  }
+  return files;
+}

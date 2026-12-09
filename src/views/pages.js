@@ -3,7 +3,7 @@ import { href } from '../i18n/index.js';
 import { AI_TOOLS, CATEGORIES, LICENSES } from '../data/sample.js';
 
 /* ---------- Thẻ dự án dùng chung ---------- */
-export function card(p, { lang, t }) {
+export function card(p, { lang, t }, rank = 0) {
   const u = p.author;
   const L = (x) => href(lang, x);
   return `<article class="card" data-cat="${p.category}" data-name="${esc((p.name + ' ' + p.tagline).toLowerCase())}">
@@ -11,6 +11,7 @@ export function card(p, { lang, t }) {
   <div class="card-media">
     ${cover(p)}
     ${p.sample ? `<span class="chip chip-sample">${t('card.sample')}</span>` : ''}
+    ${rank ? `<span class="rank rank-${Math.min(rank, 4)}">${rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : '#' + rank}</span>` : ''}
     <span class="chip chip-float ${p.hosted ? 'chip-live' : ''}">${p.hosted ? '<i class="dot"></i>' + t('card.runsHere') : icons.external + t('card.external')}</span>
     <span class="card-play">${icons.play}</span>
   </div>
@@ -27,7 +28,7 @@ export function card(p, { lang, t }) {
 }
 
 /* ---------- Trang chủ ---------- */
-export function home(ctx, { trending, newest, stats: s }) {
+export function home(ctx, { trending, newest, stats: s, topWeek = [], challenge = null }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const prompts = t('home.prompts');
@@ -68,6 +69,8 @@ export function home(ctx, { trending, newest, stats: s }) {
   </div>
 </section>
 
+${challenge ? `<section class="wrap section">${challengeBanner(ctx, challenge)}</section>` : ''}
+
 <section class="wrap section">
   <div class="section-head"><h2>${t('home.categories')}</h2></div>
   <div class="cat-row">
@@ -76,8 +79,8 @@ export function home(ctx, { trending, newest, stats: s }) {
 </section>
 
 <section class="wrap section">
-  <div class="section-head"><h2>${t('home.trending')}</h2><a href="${L('/explore')}" class="see-all">${t('home.seeAll')} →</a></div>
-  <div class="grid">${trending.map((p) => card(p, ctx)).join('')}</div>
+  <div class="section-head"><h2>${topWeek.length ? '🔥 ' + t('top.weekTitle') : t('home.trending')}</h2><a href="${L(topWeek.length ? '/top' : '/explore')}" class="see-all">${t('home.seeAll')} →</a></div>
+  <div class="grid">${topWeek.slice(0, 4).map((p, i) => card(p, ctx, i + 1)).join('')}${trending.filter((x) => !topWeek.some((y) => y.slug === x.slug)).slice(0, Math.max(0, 4 - topWeek.length)).map((p) => card(p, ctx)).join('')}</div>
 </section>
 
 <section class="wrap section">
@@ -119,6 +122,7 @@ export function explore(ctx, { list, cat, sort }) {
         .join('')}
     </div>
   </div>
+  <div class="quick-links"><a href="${href(ctx.lang, '/top')}" class="ql">🔥 ${t('nav.top')}</a><a href="${href(ctx.lang, '/challenges')}" class="ql">🏆 ${t('nav.challenges')}</a></div>
   <div class="cat-row" id="cats">
     ${['all', ...CATEGORIES]
       .map((c) => `<a class="cat-pill${cat === c ? ' on' : ''}" href="?${c !== 'all' ? 'cat=' + c + '&' : ''}sort=${sort}">${t('categories.' + c)}</a>`)
@@ -132,7 +136,7 @@ export function explore(ctx, { list, cat, sort }) {
 }
 
 /* ---------- Trang dự án ---------- */
-export function project(ctx, { p, comments, liked, user, more, following }) {
+export function project(ctx, { p, comments, liked, user, more, following, remix = { source: null, count: 0 }, challenge = null }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const u = p.author;
@@ -175,6 +179,8 @@ export function project(ctx, { p, comments, liked, user, more, following }) {
         ${p.sample ? `<span class="chip chip-sample-inline">${t('card.sample')}</span>` : ''}
         ${isOwner ? `<span class="chip chip-own">${t('project.yours')}</span>` : ''}
         <h1 class="project-title">${esc(p.name)}</h1>
+        ${remix.source ? `<p class="remix-src">🔁 ${t('remix.from')} <a href="${L('/p/' + remix.source.slug)}"><b>${esc(remix.source.name)}</b></a> ${t('card.by')} <a href="${L('/u/' + remix.source.handle)}">${esc(remix.source.author)}</a></p>` : ''}
+        ${challenge ? `<a class="chip chip-challenge" href="${L('/c/' + challenge.slug)}">${esc(challenge.emoji)} ${esc(challenge.title)}</a>` : ''}
         <p class="lead-sm">${esc(p.tagline)}</p>
         <div class="author-row"><a href="${L('/u/' + u.handle)}" class="author">${avatar(u, 'sm')}<span><b>${esc(u.name)}</b><small class="muted">@${esc(u.handle)} · ${t('project.published')} ${ago(p.days, t)}</small></span></a>
         ${!p.sample && !isOwner ? followBtn(t, u.handle, following, true) : ''}</div>
@@ -183,7 +189,16 @@ export function project(ctx, { p, comments, liked, user, more, following }) {
           <button class="btn btn-ghost" data-share>${icons.share}<span>${t('project.share')}</span></button>
           <button class="btn btn-ghost btn-icon" data-report title="${t('project.report')}">${icons.flag}</button>
         </div>
-        <div class="kv"><span>${icons.play}${fmt(p.plays, lang)} ${t('card.plays')}</span><span>${t('categories.' + p.category)}</span></div>
+        <div class="kv"><span>${icons.play}${fmt(p.plays, lang)} ${t('card.plays')}</span><span>${t('categories.' + p.category)}</span>${remix.count ? `<span>🔁 ${remix.count} ${t('remix.count')}</span>` : ''}</div>
+        ${
+          p.hosted && !p.sample && (['remix', 'commercial'].includes(p.license) || ['personal', 'remix', 'commercial'].includes(p.license) || isOwner)
+            ? `<div class="remix-row">
+                ${['remix', 'commercial'].includes(p.license) && !isOwner ? `<button class="btn btn-primary btn-sm" data-remix>🔁 ${t('remix.button')}</button>` : ''}
+                ${['personal', 'remix', 'commercial'].includes(p.license) || isOwner ? `<a class="btn btn-ghost btn-sm" href="/download/${esc(p.slug)}.zip" rel="nofollow">⬇ ${t('remix.download')}</a>` : ''}
+              </div>
+              ${['remix', 'commercial'].includes(p.license) && !isOwner ? `<p class="hint">${t('remix.hint')}</p>` : ''}`
+            : ''
+        }
         ${p.hosted && !p.sample ? `<div class="live-link"><span class="mono">${esc(shownUrl)}</span><button class="link-btn" data-copy="${esc(p.url)}">${t('project.copyLink')}</button></div>` : ''}
       </div>
 
@@ -311,7 +326,7 @@ export function submit(ctx, { user }) {
       <p class="hint">${t('submit.noExe')}</p>
     </div>
 
-${projectFields(t)}
+${projectFields(t, { challengeId: ctx.preChallenge }, ctx.challenges || [])}
     <label class="agree"><input type="checkbox" id="agree" name="agree"> <span>${t('submit.agree')}</span></label>
     <div class="form-foot">
       <div class="progress" id="progress" hidden><i></i><span id="progress-text"></span></div>
@@ -353,7 +368,7 @@ export function profile(ctx, { u, projects, isMe, following }) {
 }
 
 /* ---------- Quản trị ---------- */
-export function admin(ctx, { reports, projects, stats, review }) {
+export function admin(ctx, { reports, projects, stats, review, challenges = [] }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const pct = Math.min(100, Math.round((stats.storageMB / 10240) * 1000) / 10);
@@ -388,6 +403,32 @@ export function admin(ctx, { reports, projects, stats, review }) {
       <td><small class="muted">${timeAgo(r.created_at, t)}</small></td>
       <td class="nowrap">${btn(r.slug, r.status)}
       <button class="btn btn-ghost btn-sm" data-admin="/api/admin/reports/${esc(r.id)}/resolve">${t('admin.resolve')}</button></td></tr>`).join('')}</tbody></table>` : `<p class="muted">${t('admin.noReports')}</p>`}
+  </div>
+
+  <div class="panel" id="admin-challenges">
+    <h2>🏆 ${t('admin.challenges')}</h2>
+    <form class="challenge-form" id="challenge-form">
+      <div class="field-row">
+        <div class="field"><label>${t('admin.chTitleVi')}</label><input name="title_vi" required maxlength="80" placeholder="Tuần game Tết"></div>
+        <div class="field"><label>${t('admin.chTitleEn')}</label><input name="title_en" maxlength="80" placeholder="Tết games week"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>${t('admin.chDescVi')}</label><textarea name="desc_vi" rows="3" placeholder="Làm một game chủ đề Tết bằng AI…"></textarea></div>
+        <div class="field"><label>${t('admin.chDescEn')}</label><textarea name="desc_en" rows="3"></textarea></div>
+      </div>
+      <div class="field-row ch-dates">
+        <div class="field"><label>Emoji</label><input name="emoji" value="🏆" maxlength="8"></div>
+        <div class="field"><label>${t('admin.chStart')}</label><input name="starts" type="date" required></div>
+        <div class="field"><label>${t('admin.chEnd')}</label><input name="ends" type="date" required></div>
+      </div>
+      <p class="form-error" id="ch-error"></p>
+      <button class="btn btn-primary" type="submit">${t('admin.chCreate')}</button>
+    </form>
+    ${challenges.length ? `<table class="tbl"><tbody>${challenges.map((c) => `<tr>
+      <td><a href="${L('/c/' + c.slug)}"><b>${esc(c.emoji)} ${esc(c.title)}</b></a></td>
+      <td><small class="muted">${fmtDate(c.starts_at, lang)} → ${fmtDate(c.ends_at, lang)}</small></td>
+      <td>${t('challenge.state_' + c.state)}</td>
+      <td><button class="btn btn-ghost btn-sm" data-admin="/api/admin/challenges/${c.id}/delete">${t('admin.chDelete')}</button></td></tr>`).join('')}</tbody></table>` : ''}
   </div>
 
   <div class="panel">
@@ -547,8 +588,9 @@ export function guide(ctx) {
 }
 
 /* ---------- Các ô thông tin dự án (dùng chung cho Đăng và Sửa) ---------- */
-function projectFields(t, v = {}) {
+function projectFields(t, v = {}, challenges = []) {
   const tools = v.tools || [];
+  const chOpts = challenges.filter((c) => c.state === 'active' || c.id === v.challengeId);
   const lic = v.license || 'remix';
   return `
     <div class="field-row">
@@ -558,6 +600,8 @@ function projectFields(t, v = {}) {
     </div>
     <div class="field"><label for="tagline">${t('submit.tagline')}</label><input id="tagline" name="tagline" maxlength="120" value="${esc(v.tagline || '')}" placeholder="${esc(t('submit.taglinePlaceholder'))}"></div>
     <div class="field"><label for="desc">${t('submit.description')}</label><textarea id="desc" name="description" rows="5" maxlength="3000" placeholder="${esc(t('submit.descriptionPlaceholder'))}">${esc(v.description || '')}</textarea></div>
+    ${chOpts.length ? `<div class="field challenge-field"><label for="challenge">🏆 ${t('challenge.join')}</label>
+      <select id="challenge" name="challenge"><option value="">${t('challenge.none')}</option>${chOpts.map((c) => `<option value="${c.id}" ${c.id === v.challengeId ? 'selected' : ''}>${esc(c.emoji)} ${esc(c.title)}</option>`).join('')}</select></div>` : ''}
     <div class="field">
       <label>${t('submit.tools')} <small class="muted">${t('submit.toolsHint')}</small></label>
       <div class="chips-select">${AI_TOOLS.map((x) => `<label class="chip-check"><input type="checkbox" name="tools" value="${esc(x)}" ${tools.includes(x) ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>
@@ -589,7 +633,7 @@ export function editProject(ctx, { p }) {
 </section>
 <section class="wrap narrow">
   <form class="submit-form" id="edit-form" data-slug="${esc(p.slug)}" novalidate>
-    ${projectFields(t, p)}
+    ${projectFields(t, p, ctx.challenges || [])}
     <div class="form-foot">
       <p class="form-error" id="form-error" role="alert"></p>
       <a class="btn btn-ghost btn-lg" href="${href(lang, '/p/' + p.slug)}">${t('common.cancel')}</a>
@@ -627,5 +671,82 @@ export function settings(ctx, { me }) {
       <button class="btn btn-primary btn-lg" type="submit" id="publish">${t('edit.save')}</button>
     </div>
   </form>
+</section>`;
+}
+
+/* ---------- Top ---------- */
+const fmtDate = (ms, lang) => new Date(ms).toLocaleDateString(lang === 'en' ? 'en-US' : 'vi-VN', { day: 'numeric', month: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+
+export function top(ctx, { list, period }) {
+  const { t, lang } = ctx;
+  return `
+<section class="wrap page-head">
+  <h1>🔥 ${t('top.title')}</h1>
+  <p class="lead">${t('top.lead')}</p>
+  <div class="toolbar"><div class="seg">
+    <a href="${href(lang, '/top')}" class="${period === 'week' ? 'on' : ''}">${t('top.week')}</a>
+    <a href="${href(lang, '/top')}?all=1" class="${period === 'all' ? 'on' : ''}">${t('top.all')}</a>
+  </div></div>
+</section>
+<section class="wrap section-tight">
+  ${list.length ? `<div class="grid">${list.map((p, i) => card(p, ctx, i + 1)).join('')}</div>` : `<div class="panel center"><p class="muted">${t('top.empty')}</p><a class="btn btn-primary" href="${href(lang, '/submit')}">${icons.spark}<span>${t('nav.submit')}</span></a></div>`}
+  <p class="muted small center top-note">${t('top.how')}</p>
+</section>`;
+}
+
+/* ---------- Thử thách ---------- */
+function countdown(c, t) {
+  return c.state === 'active'
+    ? `<span class="countdown" data-ends="${c.ends_at}">${t('challenge.endsIn')} <b>…</b></span>`
+    : c.state === 'upcoming'
+    ? `<span class="countdown">${t('challenge.state_upcoming')}</span>`
+    : `<span class="countdown">${t('challenge.state_ended')}</span>`;
+}
+
+function challengeBanner(ctx, c) {
+  const { t, lang } = ctx;
+  return `<a class="challenge-banner" href="${href(lang, '/c/' + c.slug)}">
+    <span class="cb-emoji">${esc(c.emoji)}</span>
+    <span class="cb-text"><small>${t('challenge.thisWeek')}</small><b>${esc(c.title)}</b>${countdown(c, t)}</span>
+    <span class="btn btn-light btn-sm">${t('challenge.join')} →</span>
+  </a>`;
+}
+
+export function challenges(ctx, { list }) {
+  const { t, lang } = ctx;
+  return `
+<section class="wrap page-head">
+  <h1>🏆 ${t('challenge.title')}</h1>
+  <p class="lead">${t('challenge.lead')}</p>
+</section>
+<section class="wrap section-tight ch-list">
+  ${list.length ? list.map((c) => `<a class="panel ch-item ch-${c.state}" href="${href(lang, '/c/' + c.slug)}">
+      <span class="cb-emoji">${esc(c.emoji)}</span>
+      <span><b>${esc(c.title)}</b><small class="muted">${fmtDate(c.starts_at, lang)} → ${fmtDate(c.ends_at, lang)} · ${t('challenge.state_' + c.state)}</small></span>
+    </a>`).join('') : `<div class="panel center"><p class="muted">${t('challenge.none_yet')}</p></div>`}
+</section>`;
+}
+
+export function challenge(ctx, { c, entries, user }) {
+  const { t, lang } = ctx;
+  const winners = c.state === 'ended' ? entries.filter((e) => e.score > 0).slice(0, 3) : [];
+  return `
+<section class="wrap page-head narrow-ish">
+  <a href="${href(lang, '/challenges')}" class="back muted">← ${t('challenge.title')}</a>
+  <div class="ch-hero glass">
+    <span class="cb-emoji big">${esc(c.emoji)}</span>
+    <div>
+      <h1>${esc(c.title)}</h1>
+      <p class="muted">${fmtDate(c.starts_at, lang)} → ${fmtDate(c.ends_at, lang)} · ${countdown(c, t)}</p>
+      ${c.desc ? `<p class="pre">${esc(c.desc)}</p>` : ''}
+      ${c.state === 'active' ? `<a class="btn btn-primary" href="${href(lang, '/submit')}?challenge=${c.id}">${icons.spark}<span>${t('challenge.submit')}</span></a>` : ''}
+    </div>
+  </div>
+  <p class="muted small">${t('challenge.rules')}</p>
+</section>
+${winners.length ? `<section class="wrap section-tight"><div class="section-head"><h2>🎉 ${t('challenge.winners')}</h2></div><div class="grid grid-3">${winners.map((p, i) => card(p, ctx, i + 1)).join('')}</div></section>` : ''}
+<section class="wrap section">
+  <div class="section-head"><h2>${t('challenge.entries')} <small class="muted">${entries.length}</small></h2></div>
+  ${entries.length ? `<div class="grid">${entries.map((p, i) => card(p, ctx, p.score > 0 ? i + 1 : 0)).join('')}</div>` : `<div class="panel center"><p class="muted">${t('challenge.noEntries')}</p></div>`}
 </section>`;
 }

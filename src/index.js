@@ -8,7 +8,8 @@ import * as P from './views/pages.js';
 import * as R from './data/repo.js';
 import { CATEGORIES } from './data/sample.js';
 import { currentUser, startGoogle, finishGoogle, logout, upsertUser, createSession } from './lib/auth.js';
-import { serveSite } from './lib/sitefiles.js';
+import { serveSite, readSiteFiles } from './lib/sitefiles.js';
+import { createZip } from './lib/zip.js';
 import { handleApi } from './api.js';
 import { redirect } from './lib/util.js';
 
@@ -34,15 +35,33 @@ async function page(request, env, url, user) {
   const ctx = { lang, t, loginHref, siteUrl: env.SITE_URL || 'https://lamchoi.com', needsBuild: url.searchParams.get('build') === '1' };
   const notifs = user ? await R.listNotifications(env, user.id) : [];
   const sampleBanner = (await R.realCount(env)) < 8;
-  const render = (o, status = 200) => html(layout({ lang, t, path, user, notifs, showSampleBanner: sampleBanner, ...o }), status);
+  const render = (o, status = 200) => html(layout({ lang, t, path, user, notifs, showSampleBanner: sampleBanner, origin: url.origin, ...o }), status);
 
   if (path === '/') {
-    const [trending, newest, stats] = await Promise.all([
+    const [trending, newest, stats, topWeek, active] = await Promise.all([
       R.listProjects(env, { sort: 'trending', limit: 4 }),
       R.listProjects(env, { sort: 'new', limit: 4 }),
       R.siteStats(env),
+      R.topWeek(env, 4),
+      R.activeChallenges(env, lang),
     ]);
-    return render({ active: 'home', body: P.home(ctx, { trending, newest, stats }) });
+    return render({ active: 'home', canonical: url.origin + L('/'), jsonld: siteJsonLd(url.origin), body: P.home(ctx, { trending, newest, stats, topWeek, challenge: active[0] || null }) });
+  }
+  if (path === '/top') {
+    const period = url.searchParams.get('all') ? 'all' : 'week';
+    const list = period === 'all' ? await R.topAll(env, 24) : await R.topWeek(env, 24);
+    return render({ title: t('top.title'), active: 'top', description: t('top.lead'), body: P.top(ctx, { list, period }) });
+  }
+  if (path === '/challenges') {
+    return render({ title: t('challenge.title'), active: 'challenges', description: t('challenge.lead'), body: P.challenges(ctx, { list: await R.listChallenges(env, lang) }) });
+  }
+  const cm = path.match(/^\/c\/([a-z0-9-]+)$/);
+  if (cm) {
+    const c = await R.getChallenge(env, cm[1], lang);
+    if (c) {
+      const entries = await R.challengeEntries(env, c);
+      return render({ title: c.title, description: c.desc.slice(0, 160), active: 'challenges', body: P.challenge(ctx, { c, entries, user }) });
+    }
   }
   if (path === '/explore') {
     const cat = CATEGORIES.includes(url.searchParams.get('cat')) ? url.searchParams.get('cat') : 'all';
@@ -50,7 +69,11 @@ async function page(request, env, url, user) {
     const list = await R.listProjects(env, { sort, category: cat === 'all' ? null : cat, limit: 96 });
     return render({ title: t('explore.title'), active: 'explore', body: P.explore(ctx, { list, cat, sort }) });
   }
-  if (path === '/submit') return render({ title: t('submit.title'), active: 'submit', body: P.submit(ctx, { user }) });
+  if (path === '/submit') {
+    ctx.challenges = await R.activeChallenges(env, lang);
+    ctx.preChallenge = url.searchParams.get('challenge');
+    return render({ title: t('submit.title'), active: 'submit', body: P.submit(ctx, { user }) });
+  }
   if (path === '/terms') return render({ title: t('terms.title'), body: P.terms(ctx) });
   if (path === '/guide') return render({ title: t('guide.title'), description: t('guide.intro'), active: 'guide', body: P.guide(ctx) });
   if (path === '/settings') {
@@ -70,27 +93,33 @@ async function page(request, env, url, user) {
       `SELECT p.slug, p.name, p.mode, p.status, p.created_at, u.handle, u.email FROM projects p JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC LIMIT 100`
     ).all()).results;
     const { stats, review } = await R.adminData(env);
-    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { reports, projects, stats, review }) });
+    const challenges = await R.listChallenges(env, lang);
+    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { reports, projects, stats, review, challenges }) });
   }
 
   let m = path.match(/^\/p\/([a-z0-9-]+)\/edit$/);
   if (m) {
     const p = await R.getProject(env, m[1], { includeHidden: true });
     if (!user) return redirect(loginHref);
-    if (p && !p.sample && p.userId === user.id) return render({ title: t('edit.projectTitle'), body: P.editProject(ctx, { p }) });
+    if (p && !p.sample && p.userId === user.id) {
+      ctx.challenges = await R.listChallenges(env, lang);
+      return render({ title: t('edit.projectTitle'), body: P.editProject(ctx, { p }) });
+    }
     return render({ body: P.notFound(ctx) }, 404);
   }
   m = path.match(/^\/p\/([a-z0-9-]+)$/);
   if (m) {
     const p = await R.getProject(env, m[1], { includeHidden: true });
     if (p && (p.status === 'live' || user?.isAdmin || (user && user.id === p.userId))) {
-      const [comments, liked, more, following] = p.sample
-        ? [[], false, R.sampleProjectsOf(p.author.handle).filter((x) => x.slug !== p.slug).slice(0, 3), false]
+      const [comments, liked, more, following, remix, challenge] = p.sample
+        ? [[], false, R.sampleProjectsOf(p.author.handle).filter((x) => x.slug !== p.slug).slice(0, 3), false, { source: null, count: 0 }, null]
         : await Promise.all([
             R.listComments(env, p.id),
             R.hasLiked(env, user?.id, p.id),
             R.listProjects(env, { userId: p.userId, sort: 'new', limit: 4 }).then((l) => l.filter((x) => x.slug !== p.slug).slice(0, 3)),
             R.isFollowing(env, user?.id, p.userId),
+            R.remixInfo(env, p),
+            p.challengeId ? R.getChallenge(env, p.challengeId, lang) : null,
           ]);
       return render({
         title: p.name,
@@ -98,7 +127,8 @@ async function page(request, env, url, user) {
         image: url.origin + (p.ogUrl || p.coverUrl || '/og-default.png'),
         canonical: url.origin + L('/p/' + p.slug),
         type: 'article',
-        body: P.project(ctx, { p, comments, liked, user, more, following }),
+        jsonld: p.sample ? null : projectJsonLd(url.origin, L, p),
+        body: P.project(ctx, { p, comments, liked, user, more, following, remix, challenge }),
       });
     }
   }
@@ -149,6 +179,14 @@ export default {
       return new Response(obj.body, { headers: h });
     }
 
+    // 4b) SEO: sitemap + robots
+    if (url.pathname === '/sitemap.xml') return sitemap(env, url.origin);
+    if (url.pathname === '/robots.txt') {
+      return new Response(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nDisallow: /settings\nDisallow: /auth/\nDisallow: /download/\n\nSitemap: ${url.origin}/sitemap.xml\n`, {
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+      });
+    }
+
     // 5) Đăng nhập
     if (url.pathname === '/auth/google') return startGoogle(request, env);
     if (url.pathname === '/auth/google/callback') return finishGoogle(request, env);
@@ -162,6 +200,18 @@ export default {
 
     const user = await currentUser(request, env);
 
+    // 5b) Tải mã nguồn (.zip) — theo điều khoản tác giả chọn
+    const dl = url.pathname.match(/^\/download\/([a-z0-9-]+)\.zip$/);
+    if (dl) {
+      const p = await env.DB.prepare("SELECT * FROM projects WHERE slug = ? AND mode = 'hosted'").bind(dl[1]).first();
+      const allowed = p && (['personal', 'remix', 'commercial'].includes(p.license) || (user && user.id === p.user_id)) && (p.status === 'live' || (user && user.id === p.user_id));
+      if (!allowed) return new Response('Not allowed', { status: 403 });
+      const zip = createZip(await readSiteFiles(env.SITES, p.slug));
+      return new Response(zip, {
+        headers: { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="${p.slug}.zip"`, 'cache-control': 'no-store' },
+      });
+    }
+
     // 6) API
     if (url.pathname.startsWith('/api/')) return handleApi(request, env, user, url.pathname);
 
@@ -173,3 +223,51 @@ export default {
     return page(request, env, url, user);
   },
 };
+
+/* ---------- SEO ---------- */
+function xmlEsc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+}
+
+async function sitemap(env, origin) {
+  const d = await R.sitemapData(env);
+  const urls = [];
+  const add = (path, lastmod) => {
+    for (const l of ['vi', 'en']) {
+      urls.push(`<url><loc>${xmlEsc(origin + href(l, path))}</loc>${lastmod ? `<lastmod>${new Date(lastmod).toISOString().slice(0, 10)}</lastmod>` : ''}<xhtml:link rel="alternate" hreflang="vi" href="${xmlEsc(origin + href('vi', path))}"/><xhtml:link rel="alternate" hreflang="en" href="${xmlEsc(origin + href('en', path))}"/></url>`);
+    }
+  };
+  ['/', '/explore', '/top', '/challenges', '/guide', '/submit', '/terms'].forEach((p) => add(p));
+  d.projects.forEach((p) => add('/p/' + p.slug, p.updated_at));
+  d.users.forEach((u) => add('/u/' + u.handle));
+  d.challenges.forEach((c) => add('/c/' + c.slug, c.created_at));
+  return new Response(
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join('')}</urlset>`,
+    { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } }
+  );
+}
+
+function siteJsonLd(origin) {
+  return { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Làm Chơi', url: origin, inLanguage: ['vi', 'en'] };
+}
+
+function projectJsonLd(origin, L, p) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': p.category === 'game' ? 'VideoGame' : 'SoftwareApplication',
+    name: p.name,
+    description: p.tagline || p.description.slice(0, 200),
+    url: origin + L('/p/' + p.slug),
+    applicationCategory: p.category === 'game' ? 'GameApplication' : 'WebApplication',
+    operatingSystem: 'Web',
+    image: origin + (p.ogUrl || p.coverUrl || '/og-default.png'),
+    dateCreated: new Date(p.createdAt).toISOString(),
+    dateModified: new Date(p.updatedAt).toISOString(),
+    author: { '@type': 'Person', name: p.author.name, url: origin + L('/u/' + p.author.handle) },
+    offers: { '@type': 'Offer', price: 0, priceCurrency: 'VND' },
+    interactionStatistic: [
+      { '@type': 'InteractionCounter', interactionType: 'https://schema.org/LikeAction', userInteractionCount: p.likes },
+      { '@type': 'InteractionCounter', interactionType: 'https://schema.org/PlayAction', userInteractionCount: p.plays },
+    ],
+  };
+}

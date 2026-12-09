@@ -526,3 +526,42 @@ code { font-family: var(--mono); font-size: .88em; padding: 1px 6px; border-radi
 .flag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; margin: 2px 2px 2px 0; background: rgba(239,68,68,.14); color: #fca5a5; border: 1px solid rgba(239,68,68,.3); }
 .warn-text { color: #fcd34d; }
 @media (max-width: 1024px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* ===== Top, thử thách, làm lại ===== */
+.rank { position: absolute; bottom: 10px; left: 10px; z-index: 1; min-width: 40px; height: 40px; padding: 0 8px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; font-weight: 800; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,.2); }
+.rank-4 { font-size: 15px; color: #e9e5ff; }
+.quick-links { display: flex; gap: 10px; margin: 0 0 14px; flex-wrap: wrap; }
+.ql { padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 14px; background: linear-gradient(100deg, rgba(124,58,237,.25), rgba(219,39,119,.25)); border: 1px solid rgba(236,72,153,.35); }
+.ql:hover { border-color: rgba(236,72,153,.8); }
+.challenge-banner { display: flex; align-items: center; gap: 20px; padding: 22px 26px; border-radius: 24px; background: linear-gradient(110deg, rgba(251,191,36,.18), rgba(219,39,119,.22) 60%, rgba(124,58,237,.25)); border: 1px solid rgba(251,191,36,.35); transition: .2s; }
+.challenge-banner:hover { transform: translateY(-2px); border-color: rgba(251,191,36,.7); }
+.cb-emoji { font-size: 44px; line-height: 1; }
+.cb-emoji.big { font-size: 72px; }
+.cb-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.cb-text small { color: #fde68a; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
+.cb-text b { font-size: 22px; }
+.countdown { color: var(--muted); font-size: 14px; }
+.countdown b { color: #fde68a; }
+.ch-list { display: flex; flex-direction: column; gap: 12px; }
+.ch-item { display: flex; align-items: center; gap: 18px; margin: 0; }
+.ch-item b { display: block; font-size: 18px; }
+.ch-item.ch-active { border-color: rgba(251,191,36,.45); }
+.ch-item.ch-ended { opacity: .75; }
+.ch-hero { display: flex; gap: 24px; padding: 28px; align-items: flex-start; margin-top: 10px; }
+.ch-hero h1 { font-size: clamp(28px, 3.5vw, 40px); margin-bottom: 6px; }
+.narrow-ish { width: min(980px, 100% - 40px); }
+.chip-challenge { margin-top: 6px; color: #fde68a; border-color: rgba(251,191,36,.45); }
+.remix-src { font-size: 14px; color: var(--muted); margin: -2px 0 8px; }
+.remix-src a { color: #f9a8d4; }
+.remix-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.top-note { margin-top: 24px; }
+.challenge-field select { border-color: rgba(251,191,36,.4); }
+.ch-dates { grid-template-columns: 1fr 2fr 2fr; }
+.challenge-form { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+@media (max-width: 760px) {
+  .challenge-banner { flex-wrap: wrap; padding: 18px; }
+  .ch-hero { flex-direction: column; }
+  .ch-dates { grid-template-columns: 1fr; }
+}
+@media (max-width: 1100px) { .nav-link { padding: 8px 10px; font-size: 14px; } }
+.cb-text .countdown b { font-size: inherit; }
