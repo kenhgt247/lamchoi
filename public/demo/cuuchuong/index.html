@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cửu Chương Sao Vàng</title>
+<style>
+  html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:linear-gradient(160deg,#fff7d6,#ffe1e1);color:#3b1d0f}
+  .app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center}
+  h1{margin:0;font-size:clamp(20px,4vw,32px);color:#c2410c}
+  .top{display:flex;gap:18px;font-weight:700;font-size:18px}
+  .q{font-size:clamp(40px,10vw,84px);font-weight:800}
+  .opts{display:grid;grid-template-columns:repeat(2,minmax(110px,1fr));gap:12px;width:min(420px,100%)}
+  button{font:inherit;font-size:28px;font-weight:800;padding:14px;border-radius:16px;border:0;cursor:pointer;background:#fff;box-shadow:0 6px 0 #f5b7a3;color:#3b1d0f}
+  button:active{transform:translateY(4px);box-shadow:0 2px 0 #f5b7a3}
+  .ok{background:#bbf7d0!important}.no{background:#fecaca!important}
+  .start{background:#ef4444;color:#fff;box-shadow:0 6px 0 #991b1b;font-size:22px;padding:14px 28px}
+  .stars{font-size:28px;letter-spacing:2px;min-height:1.2em}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <h1>⭐ Cửu Chương Sao Vàng ⭐</h1>
+  <p>Trả lời đúng nhiều nhất trong 60 giây!</p>
+  <button class="start" id="go">Bắt đầu</button>
+</div>
+<script>
+const app=document.getElementById('app');let score=0,time=60,timer;
+function q(){const a=2+Math.floor(Math.random()*8),b=1+Math.floor(Math.random()*10),r=a*b;const s=new Set([r]);while(s.size<4){const v=r+(Math.floor(Math.random()*9)-4)*(Math.random()<.5?1:a);if(v>0)s.add(v)}const opts=[...s].sort(()=>Math.random()-.5);
+app.innerHTML=`<div class="top"><span>⏱ ${time}s</span><span>⭐ ${score}</span></div><div class="q">${a} × ${b} = ?</div><div class="opts">${opts.map(o=>`<button data-v="${o}">${o}</button>`).join('')}</div><div class="stars">${'⭐'.repeat(Math.min(score,12))}</div>`;
+app.querySelectorAll('.opts button').forEach(btn=>btn.onclick=()=>{const good=+btn.dataset.v===r;btn.classList.add(good?'ok':'no');if(good)score++;setTimeout(q,good?250:600)})}
+function end(){clearInterval(timer);app.innerHTML=`<h1>Hết giờ! 🎉</h1><div class="q">⭐ ${score}</div><p>${score>=15?'Xuất sắc! Con là siêu sao cửu chương!':score>=8?'Giỏi lắm! Cố thêm chút nữa nhé!':'Luyện thêm rồi thử lại nha!'}</p><button class="start" onclick="start()">Chơi lại</button>`}
+function start(){score=0;time=60;q();timer=setInterval(()=>{time--;const t=app.querySelector('.top span');if(t)t.textContent='⏱ '+time+'s';if(time<=0)end()},1000)}
+document.getElementById('go').onclick=start;
+</script>
+</body>
+</html>

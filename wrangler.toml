@@ -1,0 +1,14 @@
+# Cấu hình Cloudflare Workers cho Làm Chơi
+name = "lamchoi"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# File tĩnh (CSS, JS, ảnh, demo) trong thư mục public
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "none"
+
+# Bản sau sẽ thêm:
+# [[d1_databases]]  -> cơ sở dữ liệu dự án, người dùng, bình luận
+# [[r2_buckets]]    -> nơi cất file dự án người dùng tải lên

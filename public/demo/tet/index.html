@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đếm Ngược Tết 2027</title>
+<style>
+  html,body{margin:0;height:100%;background:#2a0505;color:#fff7e0;font-family:system-ui,sans-serif;overflow:hidden}
+  canvas{position:fixed;inset:0}
+  .box{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;cursor:pointer;user-select:none}
+  h1{margin:0 0 8px;font-size:clamp(22px,5vw,42px);color:#ffd166;text-shadow:0 0 20px #ff4d00}
+  .t{display:flex;gap:clamp(8px,2vw,18px);margin:12px 0}
+  .t div{background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.4);border-radius:12px;padding:10px 12px;min-width:64px}
+  .t b{display:block;font-size:clamp(26px,6vw,52px);font-variant-numeric:tabular-nums}
+  .t span{font-size:12px;opacity:.8}
+  .wish{min-height:3em;max-width:520px;font-size:clamp(15px,2.4vw,20px);margin-top:10px}
+  small{opacity:.7}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="box" id="box">
+  <h1>Còn bao lâu nữa tới Tết Đinh Mùi?</h1>
+  <div class="t"><div><b id="d">0</b><span>ngày</span></div><div><b id="h">0</b><span>giờ</span></div><div><b id="m">0</b><span>phút</span></div><div><b id="s">0</b><span>giây</span></div></div>
+  <p class="wish" id="w">Bấm vào bất kỳ đâu để bắn pháo hoa và rút một câu chúc 🎆</p>
+  <small>Làm bằng Claude · Dữ liệu mẫu của Làm Chơi</small>
+</div>
+<script>
+const target = new Date('2027-02-06T00:00:00+07:00');
+const pad = n => String(n).padStart(2,'0');
+function tick(){let x=Math.max(0,target-Date.now())/1000;d.textContent=Math.floor(x/86400);h.textContent=pad(Math.floor(x%86400/3600));m.textContent=pad(Math.floor(x%3600/60));s.textContent=pad(Math.floor(x%60));}
+setInterval(tick,1000);tick();
+const wishes=['An khang thịnh vượng, vạn sự như ý!','Tiền vào như nước sông Đà, tiền ra nhỏ giọt như cà phê phin.','Năm mới code chạy một lần là được, không bug nào!','Sức khoẻ dồi dào, gia đình hạnh phúc.','Học giỏi, chăm ngoan, lì xì đầy túi!','Làm ăn phát đạt, khách tới nườm nượp.'];
+const c=document.getElementById('c'),x=c.getContext('2d');let P=[];
+function rs(){c.width=innerWidth;c.height=innerHeight}addEventListener('resize',rs);rs();
+function boom(px,py){const hue=[0,40,50,20][Math.floor(Math.random()*4)];for(let i=0;i<80;i++){const a=Math.random()*Math.PI*2,v=Math.random()*5+1;P.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:60+Math.random()*30,h:hue})}}
+function loop(){x.fillStyle='rgba(42,5,5,.25)';x.fillRect(0,0,c.width,c.height);P=P.filter(p=>p.l-->0);for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vy+=.06;x.fillStyle=`hsla(${p.h},100%,${50+p.l/3}%,${p.l/90})`;x.fillRect(p.x,p.y,2.4,2.4)}requestAnimationFrame(loop)}loop();
+document.getElementById('box').addEventListener('click',e=>{boom(e.clientX,e.clientY);w.textContent=wishes[Math.floor(Math.random()*wishes.length)]});
+setInterval(()=>boom(Math.random()*c.width,Math.random()*c.height*.5),1600);
+</script>
+</body>
+</html>
