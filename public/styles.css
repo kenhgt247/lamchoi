@@ -882,3 +882,17 @@ html[lang=en] .mode-paste b::after { content: 'NEW'; }
 html.play-full-on, html.play-full-on body { overflow: hidden; }
 html.play-full-on .tabbar, html.play-full-on .site-header { display: none; }
 .pf-anc { transform: none !important; filter: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; overflow: visible !important; contain: none !important; animation: none !important; }
+
+/* ===== Bấm link phản hồi ngay (nhất là chân trang trên điện thoại) ===== */
+.site-footer a { -webkit-tap-highlight-color: rgba(236,72,153,.25); border-radius: 8px; }
+.site-footer a:active { background: rgba(255,255,255,.08); color: #fff; }
+.footer-grid a:not(.logo) { position: relative; }
+a.is-going { opacity: .6; }
+.footer-grid a.is-going::after, .tabbar a.is-going::after { content: ''; position: absolute; top: 50%; width: 14px; height: 14px; margin-top: -7px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+.footer-grid a.is-going::after { right: 6px; }
+.tabbar a { position: relative; }
+.tabbar a.is-going::after { top: 6px; right: calc(50% - 22px); margin-top: 0; width: 10px; height: 10px; }
+.tabbar a.is-going { opacity: .75; }
+/* Thanh tải trên cùng dày và rõ hơn trên điện thoại */
+@media (max-width: 760px) { .nav-bar { height: 4px; } }
+@media (pointer: coarse) { .footer-bottom .footer-lang a { min-height: 36px; min-width: 44px; } }
