@@ -17,7 +17,12 @@ await mkdir(join(DEV, 'r2'), { recursive: true });
 
 /* ---- D1 giả lập ---- */
 const sqlite = new DatabaseSync(join(DEV, 'db.sqlite'));
-sqlite.exec(await readFile(join(ROOT, 'migrations/0001_init.sql'), 'utf8'));
+for (const f of (await readdir(join(ROOT, 'migrations'))).sort()) {
+  const sql = (await readFile(join(ROOT, 'migrations', f), 'utf8')).replace(/--.*$/gm, '');
+  for (const stmt of sql.split(';').map((x) => x.trim()).filter(Boolean)) {
+    try { sqlite.exec(stmt); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; }
+  }
+}
 class Stmt {
   constructor(sql, args = []) { this.sql = sql; this.args = args; }
   bind(...a) { return new Stmt(this.sql, a); }

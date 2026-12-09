@@ -465,3 +465,31 @@ img.avatar { object-fit: cover; background: var(--panel-2); }
   .me-link .avatar { width: 34px; height: 34px; }
 }
 .live-link .link-btn { white-space: nowrap; }
+
+/* ===== Hướng dẫn + GitHub ===== */
+.mode-tabs { grid-template-columns: repeat(3, 1fr); }
+.guide-note { color: var(--muted); margin: 10px 0 0; }
+.guide-note a, .hint a, .tip a { color: #f9a8d4; text-decoration: underline; }
+.guide .panel h2 { display: flex; align-items: center; gap: 10px; }
+.guide .panel h2 svg { width: 24px; height: 24px; color: var(--pink); }
+.g-steps { counter-reset: s; list-style: none; padding: 0; margin: 14px 0; display: flex; flex-direction: column; gap: 12px; }
+.g-steps li { counter-increment: s; position: relative; padding-left: 42px; line-height: 1.6; }
+.g-steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--grad-btn); }
+.tip { padding: 12px 14px; border-radius: 12px; background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.25); color: #fde68a; font-size: 14px; }
+code { font-family: var(--mono); font-size: .88em; padding: 1px 6px; border-radius: 6px; background: rgba(139,92,246,.16); color: #ddd6fe; }
+.pick td { padding: 12px 8px; }
+.pick a b { color: #f9a8d4; }
+.faq { border-top: 1px solid var(--line); padding: 12px 0; }
+.faq summary { cursor: pointer; font-weight: 600; }
+.faq p { margin: 8px 0 0; color: var(--muted); }
+
+.project-manage { grid-column: 1; border-color: rgba(236,72,153,.35); }
+.project-manage h3 { margin-top: 22px; }
+.update-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.update-row .btn.busy, .btn.busy { opacity: .6; pointer-events: none; }
+.auto-steps { padding-left: 20px; display: flex; flex-direction: column; gap: 14px; line-height: 1.6; }
+.token-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+.codebox { position: relative; margin-top: 10px; border-radius: 12px; background: rgba(0,0,0,.4); border: 1px solid var(--line); }
+.codebox pre, .codebox code { display: block; margin: 0; padding: 14px 16px; padding-right: 60px; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; color: #e9d5ff; overflow-x: auto; white-space: pre; background: none; }
+.codebox .link-btn { position: absolute; top: 8px; right: 10px; }
+@media (max-width: 760px) { .mode-tabs { grid-template-columns: 1fr; } }
