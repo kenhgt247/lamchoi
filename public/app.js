@@ -27,6 +27,28 @@
     return data;
   }
 
+  /* Đo lường ẩn danh — lỗi ở đây không bao giờ ảnh hưởng người dùng */
+  function track(n, extra) {
+    try {
+      const body = JSON.stringify(Object.assign({ n, p: location.pathname }, extra || {}));
+      if (navigator.sendBeacon) navigator.sendBeacon('/api/e', new Blob([body], { type: 'application/json' }));
+      else fetch('/api/e', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }).catch(() => {});
+    } catch (e) {}
+  }
+  try {
+    // Mã phiên ngẫu nhiên, không chứa thông tin cá nhân — để đếm "người chơi duy nhất"
+    if (!/(?:^|; )lc_sid=/.test(document.cookie)) {
+      const sid = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join('');
+      document.cookie = 'lc_sid=' + sid + '; path=/; max-age=' + 180 * 86400 + '; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+    }
+    // Một lượt "ghé thăm" cho mỗi phiên duyệt web, kèm nguồn truy cập
+    if (!sessionStorage.getItem('lc_v')) {
+      sessionStorage.setItem('lc_v', '1');
+      const q = new URLSearchParams(location.search);
+      track('visit', { r: document.referrer || '', utm: q.get('utm_source') || q.get('ref') || '' });
+    }
+  } catch (e) {}
+
   /* Nhớ ngôn ngữ người dùng chọn */
   $$('.lang-switch a, .footer-lang a').forEach((a) =>
     a.addEventListener('click', () => {
@@ -207,9 +229,10 @@
   if (share) share.addEventListener('click', async () => {
     const url = location.href;
     if (navigator.share) {
-      try { await navigator.share({ title: document.title, url }); return; } catch (e) {}
+      try { await navigator.share({ title: document.title, url }); track('share', { via: 'native', s: share.dataset.share || '' }); return; } catch (e) {}
     }
     try { await navigator.clipboard.writeText(url); toast(LC.copied); } catch (e) { toast(url); }
+    track('share', { via: 'copy', s: share.dataset.share || '' });
   });
 
   const cform = $('#comment-form');
@@ -590,6 +613,11 @@
     };
     $$('input[name=mode]', form).forEach((r) => r.addEventListener('change', sync));
     sync();
+    // Đo lường: người dùng bắt đầu điền form đăng (1 lần mỗi trang)
+    let started = false;
+    const start = () => { if (started) return; started = true; track('submit_start'); };
+    form.addEventListener('focusin', start);
+    form.addEventListener('change', start);
     const drop = $('#drop');
     const file = $('#file');
     const nameEl = $('#file-name');
@@ -625,7 +653,7 @@
       btn.disabled = true;
       prog.hidden = false;
       const xhr = new XMLHttpRequest();
-      xhr.open('POST', '/api/projects');
+      xhr.open('POST', '/api/projects?m=' + encodeURIComponent(fd.get('mode') || ''));
       xhr.upload.onprogress = (ev) => {
         if (!ev.lengthComputable) return;
         const p = Math.round((ev.loaded / ev.total) * 100);

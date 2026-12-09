@@ -727,3 +727,14 @@ a, button, label, summary, .btn, .card-link { touch-action: manipulation; -webki
 /* Thanh chạy trên đầu khi chuyển trang */
 .nav-bar { position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 200; background: var(--grad-btn); box-shadow: 0 0 10px #ec4899; transition: width 8s cubic-bezier(.1,.7,.1,1); }
 body.nav-loading .nav-bar { width: 90%; }
+
+/* Số liệu đo lường trong trang Quản trị */
+.metrics .stat-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+@media (max-width: 520px) { .metrics .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .metrics .stat-tile { padding: 12px; } .metrics .stat-tile b { font-size: 22px; } .metrics .stat-tile span { font-size: 13px; } }
+.metrics h3 { font-size: 15px; margin: 18px 0 6px; }
+.tbl th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 8px; white-space: nowrap; }
+.tbl td.num, .tbl th + th { text-align: right; }
+.tbl td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tbl-scroll { overflow-x: auto; margin-top: 6px; }
+.metrics-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+@media (max-width: 720px) { .metrics-cols { grid-template-columns: minmax(0, 1fr); } }

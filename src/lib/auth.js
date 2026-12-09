@@ -1,4 +1,5 @@
 // Đăng nhập bằng Google + phiên đăng nhập lưu trong D1
+import { track, bg } from './events.js';
 import { newId, newToken, now, getCookie, setCookie, redirect, slugify, hashHue } from './util.js';
 
 const SESSION_DAYS = 30;
@@ -39,7 +40,7 @@ export function startGoogle(request, env) {
   return redirect(auth.toString(), 302, { 'set-cookie': setCookie('lc_oauth', `${state}|${next}`, { maxAge: 600 }) });
 }
 
-export async function finishGoogle(request, env) {
+export async function finishGoogle(request, env, ctx) {
   const url = new URL(request.url);
   const saved = getCookie(request, 'lc_oauth') || '';
   const [state, next] = saved.split('|');
@@ -71,6 +72,7 @@ export async function finishGoogle(request, env) {
     name: payload.name || (payload.email || 'Bạn mới').split('@')[0],
     picture: payload.picture || null,
   });
+  if (user.isNew) bg(ctx, track(env, request, 'signup', { user }));
   return createSession(env, user.id, safeNext(next));
 }
 
@@ -87,7 +89,7 @@ export async function upsertUser(env, { sub, email, name, picture }) {
   if (RESERVED.has(base)) base += '.lc';
   let handle = base;
   for (let i = 2; await env.DB.prepare('SELECT 1 FROM users WHERE handle = ?').bind(handle).first(); i++) handle = `${base}${i}`;
-  const user = { id: newId(), handle };
+  const user = { id: newId(), handle, isNew: true };
   await env.DB.prepare(
     'INSERT INTO users (id, google_sub, email, name, handle, avatar_url, hue, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
   )

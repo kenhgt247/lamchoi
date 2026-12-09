@@ -186,7 +186,7 @@ export function project(ctx, { p, comments, liked, user, more, following, remix 
         ${!p.sample && !isOwner ? followBtn(t, u.handle, following, true) : ''}</div>
         <div class="actions">
           <button class="btn btn-ghost${liked ? ' liked' : ''}" data-like>${icons.heart}<span>${t('project.like')}</span><b>${fmt(p.likes, lang)}</b></button>
-          <button class="btn btn-ghost" data-share>${icons.share}<span>${t('project.share')}</span></button>
+          <button class="btn btn-ghost" data-share="${esc(p.slug)}">${icons.share}<span>${t('project.share')}</span></button>
           <button class="btn btn-ghost btn-icon" data-report title="${t('project.report')}">${icons.flag}</button>
         </div>
         <div class="kv"><span>${icons.play}${fmt(p.plays, lang)} ${t('card.plays')}</span><span>${t('categories.' + p.category)}</span>${remix.count ? `<span>🔁 ${remix.count} ${t('remix.count')}</span>` : ''}</div>
@@ -368,7 +368,48 @@ export function profile(ctx, { u, projects, isMe, following, isAdmin = false }) 
 }
 
 /* ---------- Quản trị ---------- */
-export function admin(ctx, { reports, projects, stats, review, challenges = [], seedLeft = 0, forum = { reports: [], posts: [] }, forumEmpty = false }) {
+/** Bảng số liệu đo lường trong trang Quản trị */
+function metricsPanel(ctx, m) {
+  if (!m) return '';
+  const { lang, t } = ctx;
+  const L = (x) => href(lang, x);
+  const T = m.totals;
+  const pctOf = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '—');
+  const tile = (n, label, sub = '') => `<div class="stat-tile glass"><b>${n}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const list = (rows, label) => rows.length
+    ? `<table class="tbl"><tbody>${rows.map((r) => `<tr><td>${label(r)}</td><td class="num">${fmt(r.n, lang)}</td></tr>`).join('')}</tbody></table>`
+    : `<p class="muted small">${t('admin.m.none')}</p>`;
+  const errs = t('errors');
+  const empty = !T.visitors && !T.plays && !T.starts && !T.ok;
+  return `<div class="panel metrics">
+    <h2>📊 ${t('admin.m.title', { n: m.days })}</h2>
+    <p class="muted small">${empty ? t('admin.m.empty') : t('admin.m.hint')}</p>
+    <div class="stat-grid">
+      ${tile(fmt(T.visitors, lang), t('admin.m.visitors'))}
+      ${tile(fmt(T.plays, lang), t('admin.m.plays'))}
+      ${tile(fmt(T.players, lang), t('admin.m.players'))}
+      ${tile(pctOf(T.multi, T.players), t('admin.m.multi'), `${fmt(T.multi, lang)} ${t('admin.m.ofPlayers')}`)}
+      ${tile(fmt(T.starts, lang), t('admin.m.starts'))}
+      ${tile(fmt(T.ok, lang), t('admin.m.ok'), T.starts ? `${pctOf(T.ok, T.starts)} ${t('admin.m.ofStarts')}` : '')}
+      ${tile(fmt(T.fail, lang), t('admin.m.fail'))}
+      ${tile(fmt(T.signups, lang), t('admin.m.signups'))}
+      ${tile(fmt(T.shares, lang), t('admin.m.shares'))}
+    </div>
+    ${m.daily.length ? `<div class="tbl-scroll"><table class="tbl metrics-daily"><thead><tr><th>${t('admin.m.day')}</th><th>${t('admin.m.visitors')}</th><th>${t('admin.m.plays')}</th><th>${t('admin.m.players')}</th><th>${t('admin.m.starts')}</th><th>${t('admin.m.ok')}</th><th>${t('admin.m.fail')}</th><th>${t('admin.m.signups')}</th></tr></thead><tbody>
+      ${m.daily.map((d) => `<tr><td class="nowrap">${esc(d.day.slice(5).split('-').reverse().join('/'))}</td><td class="num">${d.visitors || 0}</td><td class="num">${d.plays || 0}</td><td class="num">${d.players || 0}</td><td class="num">${d.starts || 0}</td><td class="num">${d.ok || 0}</td><td class="num">${d.fail || 0}</td><td class="num">${d.signups || 0}</td></tr>`).join('')}
+    </tbody></table></div>` : ''}
+    <div class="metrics-cols">
+      <div><h3>${t('admin.m.refs')}</h3>${list(m.refs, (r) => (r.ref ? esc(r.ref) : `<span class="muted">${t('admin.m.direct')}</span>`))}</div>
+      <div><h3>${t('admin.m.top')}</h3>${m.topPlayed.length
+        ? `<table class="tbl"><tbody>${m.topPlayed.map((r) => `<tr><td><a href="${L('/p/' + r.slug)}">${esc(r.slug)}</a></td><td class="num">${fmt(r.players, lang)} 👤 · ${fmt(r.plays, lang)} ▶</td></tr>`).join('')}</tbody></table>`
+        : `<p class="muted small">${t('admin.m.none')}</p>`}</div>
+      <div><h3>${t('admin.m.fails')}</h3>${list(m.fails, (r) => `${esc((errs && errs[r.code]) || r.code)} <small class="muted">${esc(r.code)}</small>`)}</div>
+      <div><h3>${t('admin.m.devices')}</h3>${list(m.devices, (r) => esc(t('admin.m.dev.' + r.device)))}</div>
+    </div>
+  </div>`;
+}
+
+export function admin(ctx, { metrics = null, reports, projects, stats, review, challenges = [], seedLeft = 0, forum = { reports: [], posts: [] }, forumEmpty = false }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const pct = Math.min(100, Math.round((stats.storageMB / 10240) * 1000) / 10);
@@ -384,6 +425,8 @@ export function admin(ctx, { reports, projects, stats, review, challenges = [], 
     ${tile(stats.review, t('admin.review'), '')}
     ${tile(stats.reports, t('admin.reports'), '')}
   </div>
+
+  ${metricsPanel(ctx, metrics)}
 
   ${seedLeft ? `<div class="panel seed-panel"><h2>🧧 ${t('admin.seedTitle')}</h2><p class="muted">${t('admin.seedText', { n: seedLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-tet">${t('admin.seedButton')}</button></div>` : ''}
 
