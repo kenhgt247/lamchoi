@@ -11,6 +11,10 @@ routes = [
   { pattern = "*.lamchoi.app/*", zone_name = "lamchoi.app" },
 ]
 
+# Hằng ngày lúc 3:17 sáng giờ Việt Nam: xóa dữ liệu đo lường cũ hơn 90 ngày (miễn phí)
+[triggers]
+crons = ["17 20 * * *"]
+
 [vars]
 SITE_URL = "https://lamchoi.com"
 APP_DOMAIN = "lamchoi.app"
@@ -36,3 +40,4 @@ bucket_name = "lamchoi-sites"
 
 # Bí mật (đặt trong Cloudflare → Worker lamchoi → Settings → Variables and Secrets, KHÔNG ghi vào đây):
 #   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_EMAILS
+# Không bắt buộc: CF_BEACON_TOKEN — mã Cloudflare Web Analytics (Analytics & Logs → Web Analytics → lamchoi.com)

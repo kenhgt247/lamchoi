@@ -3,6 +3,7 @@ import { json, newId, now, slugify, hashHue, glyphFor, isHttpUrl, sameOrigin } f
 import { prepareFiles, prepareZip, fetchGithubZip, storeFiles, deletePrefix, readSiteFiles, UploadError } from './lib/sitefiles.js';
 import { newToken } from './lib/util.js';
 import { appUrl, recordPlay } from './data/repo.js';
+import { track, bg } from './lib/events.js';
 import { RESERVED } from './lib/auth.js';
 import { scanFiles } from './lib/scan.js';
 import { TET_GAMES } from './data/seed-tet.js';
@@ -123,7 +124,7 @@ async function createProject(request, env, user) {
     .run();
   if (status === 'live') await notifyFollowers(env, user.id, id);
 
-  return json({ ok: true, slug, skipped: prepared?.skipped || 0, needsBuild, review: status === 'review' });
+  return json({ ok: true, slug, mode: kind, skipped: prepared?.skipped || 0, needsBuild, review: status === 'review' });
 }
 
 async function sha256(text) {
@@ -165,13 +166,25 @@ async function projectRow(env, slug) {
   return env.DB.prepare('SELECT * FROM projects WHERE slug = ?').bind(slug).first();
 }
 
-export async function handleApi(request, env, user, path) {
+export async function handleApi(request, env, user, path, ctx) {
   if (request.method !== 'POST') return fail('method', 405);
   if (!sameOrigin(request)) return fail('origin', 403);
 
   if (path === '/api/projects') {
     if (!user) return fail('login', 401);
-    return createProject(request, env, user);
+    const mode = new URL(request.url).searchParams.get('m') || '';
+    let res;
+    try {
+      res = await createProject(request, env, user);
+    } catch (e) {
+      bg(ctx, track(env, request, 'submit_fail', { user, data: { code: 'server' } }));
+      throw e;
+    }
+    // Đo lường: đăng thành công / thất bại (kèm mã lỗi để biết người dùng kẹt ở đâu)
+    const out = await res.clone().json().catch(() => ({}));
+    if (out.ok) bg(ctx, track(env, request, 'submit_ok', { user, slug: out.slug, data: { mode: out.mode || mode || null, review: !!out.review } }));
+    else bg(ctx, track(env, request, 'submit_fail', { user, data: { code: out.error || String(res.status), mode: mode || null } }));
+    return res;
   }
 
   if (path === '/api/me') {
@@ -227,7 +240,10 @@ export async function handleApi(request, env, user, path) {
     if (!p) return action === 'play' ? json({ ok: true }) : fail('sample', 404);
 
     if (action === 'play') {
-      if (p.status === 'live') await recordPlay(env, p.id);
+      if (p.status === 'live') {
+        await recordPlay(env, p.id);
+        bg(ctx, track(env, request, 'play', { user, slug: p.slug }));
+      }
       return json({ ok: true });
     }
     if (action === 'report') {

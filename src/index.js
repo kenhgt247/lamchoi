@@ -9,6 +9,7 @@ import * as R from './data/repo.js';
 import { CATEGORIES } from './data/sample.js';
 import { currentUser, startGoogle, finishGoogle, logout, upsertUser, createSession } from './lib/auth.js';
 import { serveSite, readSiteFiles, edgeCached } from './lib/sitefiles.js';
+import { handleClientEvent, pruneEvents, eventStats } from './lib/events.js';
 import { createZip } from './lib/zip.js';
 import { TET_GAMES } from './data/seed-tet.js';
 import { handleApi } from './api.js';
@@ -16,7 +17,7 @@ import { handleForumApi } from './forum-api.js';
 import * as F from './data/forum.js';
 import * as FV from './views/forum.js';
 import { plainText } from './lib/markdown.js';
-import { redirect } from './lib/util.js';
+import { redirect, sameOrigin } from './lib/util.js';
 
 function html(body, status = 200, extra = {}) {
   return new Response(body, {
@@ -40,7 +41,7 @@ async function page(request, env, url, user) {
   const ctx = { lang, t, loginHref, siteUrl: env.SITE_URL || 'https://lamchoi.com', needsBuild: url.searchParams.get('build') === '1' };
   const notifs = user ? await R.listNotifications(env, user.id) : [];
   const sampleBanner = false;
-  const render = (o, status = 200) => html(layout({ lang, t, path, user, notifs, showSampleBanner: sampleBanner, origin: url.origin, ...o }), status);
+  const render = (o, status = 200) => html(layout({ lang, t, path, user, notifs, showSampleBanner: sampleBanner, origin: url.origin, beacon: env.CF_BEACON_TOKEN || '', ...o }), status);
 
   if (path === '/') {
     const [trending, newest, stats, topWeek, active, forumLatest] = await Promise.all([
@@ -141,9 +142,10 @@ async function page(request, env, url, user) {
     const { stats, review } = await R.adminData(env);
     const challenges = await R.listChallenges(env, lang);
     const forum = await F.forumAdmin(env);
+    const metrics = await eventStats(env).catch(() => null);
     const forumSeeded = await env.DB.prepare('SELECT COUNT(*) AS n FROM forum_posts').first();
     const seeded = await env.DB.prepare(`SELECT COUNT(*) AS n FROM projects WHERE slug IN (${TET_GAMES.map(() => '?').join(',')})`).bind(...TET_GAMES.map((g) => g.slug)).first();
-    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0), forum, forumEmpty: !(forumSeeded?.n) }) });
+    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { metrics, reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0), forum, forumEmpty: !(forumSeeded?.n) }) });
   }
 
   let m = path.match(/^\/p\/([a-z0-9-]+)\/edit$/);
@@ -195,7 +197,12 @@ async function page(request, env, url, user) {
 }
 
 export default {
-  async fetch(request, env) {
+  // Hằng ngày: xóa sự kiện đo lường cũ hơn 90 ngày
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(pruneEvents(env).catch(() => {}));
+  },
+
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const host = url.hostname;
     const appDomain = env.APP_DOMAIN || 'lamchoi.app';
@@ -245,7 +252,7 @@ export default {
 
     // 5) Đăng nhập
     if (url.pathname === '/auth/google') return startGoogle(request, env);
-    if (url.pathname === '/auth/google/callback') return finishGoogle(request, env);
+    if (url.pathname === '/auth/google/callback') return finishGoogle(request, env, ctx);
     if (url.pathname === '/auth/logout') return logout(request, env);
     if (url.pathname === '/auth/dev' && env.DEV_LOGIN === '1') {
       // Chỉ dùng khi chạy thử trên máy (scripts/dev.mjs). Trên Cloudflare không có biến DEV_LOGIN.
@@ -270,13 +277,17 @@ export default {
 
     // 6) API
     if (url.pathname.startsWith('/api/')) {
+      if (url.pathname === '/api/e') {
+        if (request.method !== 'POST' || !sameOrigin(request)) return new Response(null, { status: 204 });
+        return handleClientEvent(request, env, user, ctx);
+      }
       if (/^\/api\/(forum\/|admin\/forum|admin\/seed-forum)/.test(url.pathname)) {
         if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
         if (request.headers.get('origin') && request.headers.get('origin') !== url.origin) return new Response('Forbidden', { status: 403 });
         const r = await handleForumApi(request, env, user, url.pathname);
         if (r) return r;
       }
-      return handleApi(request, env, user, url.pathname);
+      return handleApi(request, env, user, url.pathname, ctx);
     }
 
     // 7) Gợi ý tiếng Anh cho khách nước ngoài lần đầu vào trang chủ

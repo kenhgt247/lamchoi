@@ -2,9 +2,9 @@ import { esc, icons, avatar, timeAgo } from './util.js';
 import { href, LANGS } from '../i18n/index.js';
 
 // Đổi số này mỗi khi sửa styles.css / app.js / md.js để trình duyệt tải bản mới
-export const ASSET_V = 4;
+export const ASSET_V = 5;
 
-export function layout({ lang, t, path, title, description, body, active = '', user = null, notifs = [], showSampleBanner = false, image = null, canonical = null, type = 'website', jsonld = null, origin = 'https://lamchoi.com' }) {
+export function layout({ lang, t, path, title, description, body, active = '', user = null, notifs = [], showSampleBanner = false, image = null, canonical = null, type = 'website', jsonld = null, origin = 'https://lamchoi.com', beacon = '' }) {
   const pageTitle = title ? `${title} · Làm Chơi` : t('meta.title');
   const desc = description || t('meta.description');
   const other = lang === 'vi' ? 'en' : 'vi';
@@ -120,6 +120,7 @@ ${body}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>window.LC=${JSON.stringify({ v: ASSET_V, lang, loggedIn: !!user, login: loginHref, soon: t('common.soon'), copied: t('project.copied'), errors: t('errors'), msg: t('msg'), og: { by: t('edit.ogBy'), run: t('edit.ogRun'), visit: t('edit.ogVisit') }, saved: t('edit.saved'), cd: { d: t('challenge.d'), h: t('challenge.h'), m: t('challenge.m') }, remixDone: t('remix.done'), forumDel: t('forum.deleteConfirm') }).replace(/</g, '\\u003c')};</script>
 <script src="/app.js?v=${ASSET_V}" defer></script>
+${beacon && /^[a-f0-9]{16,64}$/i.test(beacon) ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${beacon}"}'></script>` : ''}
 </body>
 </html>`;
 }
