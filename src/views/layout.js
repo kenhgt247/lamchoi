@@ -2,7 +2,7 @@ import { esc, icons, avatar, timeAgo } from './util.js';
 import { href, LANGS } from '../i18n/index.js';
 
 // Đổi số này mỗi khi sửa styles.css / app.js / md.js để trình duyệt tải bản mới
-export const ASSET_V = 11;
+export const ASSET_V = 12;
 
 export function layout({ lang, t, path, title, description, body, active = '', user = null, notifs = [], showSampleBanner = false, image = null, canonical = null, type = 'website', jsonld = null, origin = 'https://lamchoi.com', beacon = '' }) {
   const pageTitle = title ? `${title} · Làm Chơi` : t('meta.title');
@@ -105,9 +105,8 @@ ${body}
     </div>
   </div>
   <div class="wrap footer-bottom muted">
-    <span>© 2026 Làm Chơi</span>
-    <span>${t('footer.madeIn')}</span>
-    <span class="footer-lang">🌐 <a href="${href('vi', path)}" data-lang="vi" class="${lang === 'vi' ? 'on' : ''}">Tiếng Việt</a> · <a href="${href('en', path)}" data-lang="en" class="${lang === 'en' ? 'on' : ''}">English</a></span>
+    <span>© 2026 Làm Chơi. ${t('footer.rights')}</span>
+    <span class="footer-lang" role="group" aria-label="${lang === 'en' ? 'Language' : 'Ngôn ngữ'}"><a href="${href('vi', path)}" data-lang="vi" lang="vi" title="Tiếng Việt" class="${lang === 'vi' ? 'on' : ''}">VI</a><a href="${href('en', path)}" data-lang="en" lang="en" title="English" class="${lang === 'en' ? 'on' : ''}">EN</a></span>
   </div>
 </footer>
 <nav class="tabbar" aria-label="mobile">

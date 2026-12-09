@@ -284,7 +284,7 @@ export default {
     terms: 'Rules',
     privacy: 'Privacy',
     report: 'Report abuse',
-    madeIn: 'Made in Vietnam, with AI',
+    rights: 'All rights reserved.',
   },
   notif: {
     forum_replyOne: '<b>{name}</b> replied to <b>{project}</b>: “{text}”',
