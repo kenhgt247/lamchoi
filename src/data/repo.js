@@ -93,7 +93,7 @@ export async function listProjects(env, { sort = 'trending', category = null, li
   if (sort === 'trending' || !ORDER[sort]) binds.push(now());
   const { results } = await env.DB.prepare(sql).bind(...binds, limit).all();
   let list = results.map((r) => projectView(env, r));
-  if (includeSamples && !userId && (await realCount(env)) < SAMPLE_UNTIL) {
+  if (SAMPLE_UNTIL > 0 && includeSamples && !userId && (await realCount(env)) < SAMPLE_UNTIL) {
     let samples = S.projects.map(sampleView).filter((p) => !category || p.category === category);
     if (sort === 'new') samples.sort((a, b) => a.days - b.days);
     else samples.sort((a, b) => b.likes - a.likes);

@@ -56,6 +56,23 @@
     });
   }
 
+  /* Thanh chạy trên đầu ngay khi bấm sang trang khác */
+  const bar = document.createElement('div'); bar.className = 'nav-bar'; document.body.appendChild(bar);
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || a.target || a.hasAttribute('download')) return;
+    const u = new URL(a.href, location.href);
+    if (u.origin !== location.origin || u.pathname.startsWith('/download/') || (u.pathname === location.pathname && u.hash)) return;
+    document.body.classList.add('nav-loading');
+  });
+  addEventListener('pageshow', () => document.body.classList.remove('nav-loading'));
+
+  /* Phản hồi tức thì khi bấm: nút gửi form hiện vòng xoay */
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('#publish, #send-reply, [data-admin], [data-remix], #update-github');
+    if (b) setTimeout(() => { if (b.disabled || b.classList.contains('busy')) b.classList.add('loading'); }, 0);
+  }, true);
+
   /* Nút chưa làm xong */
   $$('[data-soon]').forEach((b) =>
     b.addEventListener('click', (e) => { e.preventDefault(); toast(LC.soon + ' ✦'); })
@@ -172,9 +189,18 @@
   if (like) like.addEventListener('click', async () => {
     if (isSample) return toast(E('sample'));
     if (!LC.loggedIn) { location.href = LC.login; return; }
-    const r = await post(api('like'));
-    like.classList.toggle('liked', r.liked);
-    like.querySelector('b').textContent = new Intl.NumberFormat(LC.lang === 'en' ? 'en-US' : 'vi-VN').format(r.likes);
+    // Đổi giao diện ngay, gửi lên máy chủ sau (bấm thấy nhanh)
+    const nf = new Intl.NumberFormat(LC.lang === 'en' ? 'en-US' : 'vi-VN');
+    const b = like.querySelector('b');
+    const was = like.classList.contains('liked');
+    const n = parseInt(b.textContent.replace(/\D/g, ''), 10) || 0;
+    like.classList.toggle('liked', !was);
+    b.textContent = nf.format(n + (was ? -1 : 1));
+    try {
+      const r = await post(api('like'));
+      like.classList.toggle('liked', r.liked);
+      b.textContent = nf.format(r.likes);
+    } catch (e) { like.classList.toggle('liked', was); b.textContent = nf.format(n); }
   });
 
   const share = $('[data-share]');
@@ -398,6 +424,9 @@
   $$('[data-follow]').forEach((b) =>
     b.addEventListener('click', async () => {
       if (!LC.loggedIn) { location.href = LC.login; return; }
+      const was = b.dataset.on === '1';
+      b.textContent = was ? b.dataset.lFollow : b.dataset.lFollowing;
+      b.classList.toggle('btn-primary', was); b.classList.toggle('btn-ghost', !was);
       b.disabled = true;
       try {
         const r = await post('/api/users/' + b.dataset.follow + '/follow');
@@ -472,7 +501,7 @@
       const prev = b.dataset.tab === 'preview';
       ta.hidden = prev; pv.hidden = !prev;
       if (prev) {
-        const { renderMarkdown } = await import('/md.js');
+        const { renderMarkdown } = await import('/md.js?v=' + (LC.v || 1));
         pv.innerHTML = renderMarkdown(ta.value || '…', { copyLabel: '⧉' });
       }
     }));
@@ -525,8 +554,10 @@
     });
     $$('[data-vote]').forEach((b) => b.addEventListener('click', async () => {
       if (!LC.loggedIn) { location.href = LC.login; return; }
-      const r = await post('/api/forum/vote/' + b.dataset.vote);
-      b.classList.toggle('on', r.voted); b.querySelector('b').textContent = r.votes;
+      const nb = b.querySelector('b'), was = b.classList.contains('on'), n = +nb.textContent || 0;
+      b.classList.toggle('on', !was); nb.textContent = n + (was ? -1 : 1);
+      try { const r = await post('/api/forum/vote/' + b.dataset.vote); b.classList.toggle('on', r.voted); nb.textContent = r.votes; }
+      catch (e) { b.classList.toggle('on', was); nb.textContent = n; }
     }));
     $$('[data-solve]').forEach((b) => b.addEventListener('click', async () => { await post(fapi('solve'), { replyId: b.dataset.solve }); location.reload(); }));
     const fdel = $('[data-fdelete]');
