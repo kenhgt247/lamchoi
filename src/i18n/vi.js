@@ -300,6 +300,9 @@ export default {
     skipped: 'Đã bỏ qua {n} file không được hỗ trợ.',
   },
   admin: {
+    seedTitle: '10 game Tết làm sẵn',
+    seedText: 'Còn {n} game Tết chưa đăng. Bấm một lần để đưa lên sóng dưới tài khoản của bạn (điều khoản Được làm lại, ai cũng học và remix được).',
+    seedButton: 'Đăng 10 game Tết',
     challenges: 'Thử thách',
     chTitleVi: 'Tên thử thách (tiếng Việt)',
     chTitleEn: 'Tên tiếng Anh (không bắt buộc)',

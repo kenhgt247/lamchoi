@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Rắn Săn Lì Xì</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #5a0b0b; color: #fff8e1; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; touch-action: none; }
+  .app { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px; }
+  h1 { margin: 0; font-size: clamp(18px, 4vw, 26px); color: #ffd54f; text-shadow: 0 2px 0 #5d4037; }
+  .bar { display: flex; gap: 18px; font-weight: 700; font-size: 16px; }
+  .bar span { background: rgba(0,0,0,.3); padding: 4px 12px; border-radius: 999px; }
+  .board { position: relative; }
+  canvas { display: block; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 0 4px #8d6e63; background: #4a0e0e; }
+  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; background: rgba(15,42,20,.82); border-radius: 14px; padding: 16px; }
+  .overlay[hidden] { display: none; }
+  .overlay h2 { margin: 0; font-size: 26px; color: #ffd54f; }
+  .overlay p { margin: 0; opacity: .9; line-height: 1.5; }
+  button { font: inherit; font-weight: 800; border: 0; cursor: pointer; border-radius: 14px; }
+  .start { background: #ffb300; color: #3e2723; font-size: 20px; padding: 12px 28px; box-shadow: 0 5px 0 #c67c00; }
+  .start:active { transform: translateY(3px); box-shadow: 0 2px 0 #c67c00; }
+  .pad { display: grid; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(2, 50px); gap: 6px; }
+  .pad button { background: rgba(255,255,255,.14); color: #fff; font-size: 22px; }
+  .pad button:active { background: rgba(255,213,79,.5); }
+  .pad .up { grid-column: 2; } .pad .left { grid-column: 1; grid-row: 2; } .pad .down { grid-column: 2; grid-row: 2; } .pad .right { grid-column: 3; grid-row: 2; }
+  small { opacity: .6; }
+  @media (hover: hover) and (pointer: fine) { .pad { display: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🐍 Rắn Săn Lì Xì 🧧</h1>
+  <div class="bar"><span>🧧 <b id="score">0</b></span><span>🏆 <b id="best">0</b></span></div>
+  <div class="board">
+    <canvas id="c"></canvas>
+    <div class="overlay" id="ov">
+      <h2 id="ov-title">Sẵn sàng chưa?</h2>
+      <p id="ov-text">Ăn bao lì xì 🧧 để dài ra.<br>Né pháo 🧑‍🧧 và đừng cắn vào đuôi!<br><small>Máy tính: phím mũi tên / WASD · Điện thoại: vuốt hoặc bấm nút</small></p>
+      <button class="start" id="go">Chơi ngay</button>
+    </div>
+  </div>
+  <div class="pad">
+    <button class="up" data-d="up">▲</button>
+    <button class="left" data-d="left">◀</button>
+    <button class="down" data-d="down">▼</button>
+    <button class="right" data-d="right">▶</button>
+  </div>
+  <small>Làm bằng Claude · đăng trên Làm Chơi</small>
+</div>
+<script>
+(() => {
+  const N = 18;                       // số ô mỗi cạnh
+  const c = document.getElementById('c');
+  const x = c.getContext('2d');
+  const $ = (id) => document.getElementById(id);
+  let cell, snake, dir, nextDir, food, scarecrows, score, best, speed, timer, running;
+
+  try { best = +localStorage.getItem('ran-lixi-best') || 0; } catch (e) { best = 0; }
+  $('best').textContent = best;
+
+  function resize() {
+    const size = Math.min(window.innerWidth - 24, window.innerHeight - 230, 540);
+    cell = Math.floor(size / N);
+    c.width = c.height = cell * N;
+    draw();
+  }
+
+  const same = (a, b) => a.x === b.x && a.y === b.y;
+  const free = () => {
+    let p;
+    do { p = { x: Math.floor(Math.random() * N), y: Math.floor(Math.random() * N) }; }
+    while (snake.some((s) => same(s, p)) || scarecrows.some((s) => same(s, p)) || (food && same(food, p)));
+    return p;
+  };
+
+  function reset() {
+    snake = [{ x: 8, y: 9 }, { x: 7, y: 9 }, { x: 6, y: 9 }];
+    dir = nextDir = { x: 1, y: 0 };
+    scarecrows = []; food = null;
+    food = free();
+    score = 0; speed = 150;
+    $('score').textContent = 0;
+  }
+
+  function step() {
+    dir = nextDir;
+    const head = { x: (snake[0].x + dir.x + N) % N, y: (snake[0].y + dir.y + N) % N }; // đi xuyên tường
+    if (snake.some((s) => same(s, head)) || scarecrows.some((s) => same(s, head))) return gameOver();
+    snake.unshift(head);
+    if (same(head, food)) {
+      score++;
+      $('score').textContent = score;
+      food = free();
+      if (score % 4 === 0) scarecrows.push(free());       // cứ 4 bao lì xì thêm 1 pháo
+      if (speed > 70) { speed -= 4; clearInterval(timer); timer = setInterval(step, speed); }
+      beep(660, 0.05);
+    } else snake.pop();
+    draw();
+  }
+
+  function draw() {
+    if (!snake) return;
+    // sân nhà lúa kẻ ô
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      x.fillStyle = (i + j) % 2 ? "#3b0a0a" : "#4a0e0e";
+      x.fillRect(i * cell, j * cell, cell, cell);
+    }
+    x.font = `${cell * 0.85}px system-ui`;
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('🧧', food.x * cell + cell / 2, food.y * cell + cell / 2 + 1);
+    scarecrows.forEach((s) => x.fillText('🧑‍🧧', s.x * cell + cell / 2, s.y * cell + cell / 2 + 1));
+    snake.forEach((s, i) => {
+      const r = cell * 0.18;
+      x.fillStyle = i === 0 ? '#ffb300' : i % 2 ? '#ffd54f' : '#ffca28';
+      x.beginPath();
+      x.roundRect(s.x * cell + 1, s.y * cell + 1, cell - 2, cell - 2, r);
+      x.fill();
+    });
+    // mắt rắn
+    const h = snake[0];
+    x.fillStyle = '#4e1a00';
+    const ex = dir.y !== 0 ? [0.3, 0.7] : [0.5 + dir.x * 0.2, 0.5 + dir.x * 0.2];
+    const ey = dir.x !== 0 ? [0.3, 0.7] : [0.5 + dir.y * 0.2, 0.5 + dir.y * 0.2];
+    for (let k = 0; k < 2; k++) { x.beginPath(); x.arc((h.x + ex[k]) * cell, (h.y + ey[k]) * cell, cell * 0.1, 0, 7); x.fill(); }
+  }
+
+  function start() {
+    reset(); draw();
+    $('ov').hidden = true; running = true;
+    clearInterval(timer); timer = setInterval(step, speed);
+  }
+
+  function gameOver() {
+    clearInterval(timer); running = false;
+    if (score > best) { best = score; try { localStorage.setItem('ran-lixi-best', best); } catch (e) {} $('best').textContent = best; }
+    $('ov-title').textContent = 'Toang rồi! 🐍💥';
+    $('ov-text').innerHTML = `Bạn ăn được <b>${score}</b> bao lì xì.<br>Kỷ lục: <b>${best}</b>`;
+    $('go').textContent = 'Chơi lại';
+    $('ov').hidden = false;
+    beep(180, 0.3);
+  }
+
+  const DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+  function turn(name) {
+    const d = DIRS[name];
+    if (!d || !running) return;
+    if (d.x === -dir.x && d.y === -dir.y) return; // không quay đầu ngược
+    nextDir = d;
+  }
+
+  const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' };
+  addEventListener('keydown', (e) => {
+    if (KEYS[e.key]) { e.preventDefault(); turn(KEYS[e.key]); }
+    if ((e.key === ' ' || e.key === 'Enter') && !running) start();
+  });
+  document.querySelectorAll('.pad button').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); turn(b.dataset.d); }));
+  let sx, sy;
+  c.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  c.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+    turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+  });
+  $('go').addEventListener('click', start);
+
+  let ac;
+  function beep(f, t) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = f; g.gain.value = 0.06;
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + t);
+    } catch (e) {}
+  }
+
+  reset();
+  addEventListener('resize', resize);
+  resize();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Dê Nhảy Đón Xuân</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#ffe0b2,#ffccbc);font-family:system-ui,-apple-system,sans-serif;touch-action:manipulation}
+  canvas{display:block;width:100%;height:100%}
+  .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:rgba(255,236,210,.9);padding:20px;color:#5d2a0c}
+  .ov[hidden]{display:none}
+  h1{margin:0;color:#c62828;font-size:clamp(28px,7vw,44px)}
+  button{font:inherit;font-weight:800;font-size:20px;border:0;border-radius:14px;padding:12px 30px;background:#e53935;color:#fff;box-shadow:0 5px 0 #8e0000;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="ov" id="ov">
+  <h1>🐐 Dê Nhảy Đón Xuân</h1>
+  <p id="msg">Năm Đinh Mùi, chú dê chạy về quê ăn Tết!<br>Chạm màn hình / phím cách để nhảy qua pháo 🧨 và nồi bánh chưng.<br>Nhặt 🧧 để cộng điểm.</p>
+  <button id="go">Chạy thôi!</button>
+</div>
+<script>
+(() => {
+  const c = document.getElementById('c'), x = c.getContext('2d');
+  const dpr = devicePixelRatio || 1;
+  let W, H, G, U, goat, obs, coins, speed, score, dist, run = false, last;
+  let best = 0; try { best = +localStorage.getItem('de-best') || 0; } catch (e) {}
+  function size() { W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr; U = Math.min(W, H) / 10; G = H * .78; }
+  addEventListener('resize', size); size();
+  function reset() { goat = { y: G, vy: 0 }; obs = []; coins = []; speed = 6; score = 0; dist = 0; }
+  function jump() { if (!run) return; if (goat.y >= G - 1) { goat.vy = -U * .32; beep(520, .06); } }
+  function frame(t) {
+    if (!run) return;
+    const dt = Math.min(2, (t - (last || t)) / 16.7); last = t;
+    speed += .002 * dt; dist += speed * dt;
+    goat.vy += U * .018 * dt; goat.y = Math.min(G, goat.y + goat.vy * dt);
+    if (!obs.length || obs[obs.length - 1].x < W - U * (5 + Math.random() * 5)) obs.push({ x: W + U, k: Math.random() < .5 ? '🧨' : '🍲' });
+    if (Math.random() < .015 * dt) coins.push({ x: W + U, y: G - U * (1.5 + Math.random() * 2) });
+    const sp = speed * dpr * dt * 1.2;
+    obs.forEach((o) => (o.x -= sp)); coins.forEach((o) => (o.x -= sp));
+    obs = obs.filter((o) => o.x > -U); coins = coins.filter((o) => o.x > -U && !o.got);
+    // vẽ
+    x.clearRect(0, 0, W, H);
+    x.fillStyle = '#8d6e63'; x.fillRect(0, G + U * .45, W, H);
+    x.fillStyle = '#a1887f'; for (let i = 0; i < 20; i++) x.fillRect(((i * U * 1.7 - dist * dpr) % (W + U) + W + U) % (W + U) - U, G + U * .7, U * .5, U * .08);
+    x.font = `${U * 1.2}px serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.globalAlpha = .5; for (let i = 0; i < 4; i++) x.fillText('🌸', ((i * W / 3 - dist * dpr * .3) % (W + U) + W + U) % (W + U), H * .25 + (i % 2) * U); x.globalAlpha = 1;
+    const gx = U * 2;
+    x.save(); x.translate(gx, goat.y); x.scale(-1, 1); x.fillText('🐐', 0, 0); x.restore();
+    x.font = `${U}px serif`;
+    for (const o of obs) {
+      x.fillText(o.k, o.x, G + U * .05);
+      if (Math.abs(o.x - gx) < U * .65 && goat.y > G - U * .7) return end();
+    }
+    x.font = `${U * .8}px serif`;
+    for (const k of coins) {
+      x.fillText('🧧', k.x, k.y);
+      if (Math.abs(k.x - gx) < U * .7 && Math.abs(k.y - goat.y) < U * .8) { k.got = true; score += 10; beep(880, .05); }
+    }
+    const pts = score + Math.floor(dist / 10);
+    x.fillStyle = '#5d2a0c'; x.font = `bold ${U * .45}px system-ui`; x.textAlign = 'left';
+    x.fillText(`🏃 ${pts}   🏆 ${best}`, U * .4, U * .6);
+    requestAnimationFrame(frame);
+  }
+  function end() {
+    run = false;
+    const pts = score + Math.floor(dist / 10);
+    if (pts > best) { best = pts; try { localStorage.setItem('de-best', best); } catch (e) {} }
+    document.getElementById('msg').innerHTML = `Dê chạy được <b>${pts}</b> điểm!<br>Kỷ lục: <b>${best}</b><br>${pts > 500 ? 'Về tới quê kịp đón giao thừa! 🎆' : 'Vấp pháo rồi, chạy lại nào!'}`;
+    document.getElementById('go').textContent = 'Chạy lại'; document.getElementById('ov').hidden = false; beep(160, .3);
+  }
+  document.getElementById('go').onclick = () => { reset(); document.getElementById('ov').hidden = true; run = true; last = 0; requestAnimationFrame(frame); };
+  addEventListener('pointerdown', (e) => { if (e.target.tagName !== 'BUTTON') jump(); });
+  addEventListener('keydown', (e) => { if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); jump(); } });
+  let ac; function beep(f, d) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = .05; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rút Quẻ Đầu Năm</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 30%,#a31515,#2b0505);font-family:system-ui,-apple-system,sans-serif;color:#ffe9b0;text-align:center}
+  .app{max-width:480px;margin:0 auto;padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:16px}
+  h1{margin:0;color:#ffd54f;font-size:30px}
+  .tube{width:120px;height:170px;border-radius:14px 14px 30px 30px;background:linear-gradient(90deg,#8d4b16,#c77d2e,#8d4b16);position:relative;border:3px solid #ffd54f;cursor:pointer;margin-top:40px}
+  .tube::after{content:'福';position:absolute;inset:auto 0 30px;font-size:44px;color:#ffd54f}
+  .stick{position:absolute;width:10px;height:90px;background:#f3d9a4;border-radius:4px;top:-60px}
+  .shake{animation:sh .12s 10 alternate}
+  @keyframes sh{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+  .card{width:100%;background:#fff8e1;color:#5d2a0c;border-radius:18px;padding:22px;border:4px double #c62828;box-shadow:0 10px 30px rgba(0,0,0,.4);transform:scale(.8);opacity:0;transition:.35s}
+  .card.show{transform:none;opacity:1}
+  .card h2{margin:0 0 4px;color:#c62828;font-size:26px}
+  .lv{font-weight:800;letter-spacing:.05em}
+  .row{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;text-align:left;margin-top:14px;font-size:15px}
+  button{font:inherit;font-weight:800;font-size:18px;border:0;border-radius:14px;padding:12px 26px;background:#ffc107;color:#5d1010;cursor:pointer;box-shadow:0 4px 0 #b7860b}
+  input{font:inherit;padding:10px 14px;border-radius:12px;border:2px solid #ffd54f;background:rgba(0,0,0,.25);color:#fff;text-align:center;width:100%}
+  small{opacity:.7}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🎋 Rút Quẻ Đầu Năm</h1>
+  <input id="nm" maxlength="30" placeholder="Nhập tên của bạn (không bắt buộc)">
+  <div class="tube" id="tube" title="Lắc ống quẻ"></div>
+  <button id="go">Lắc ống quẻ</button>
+  <div class="card" id="card"></div>
+  <small>Quẻ vui đầu năm, chỉ để giải trí ✨</small>
+</div>
+<script>
+(() => {
+  const LV = [['Thượng Thượng', '#c62828'], ['Thượng Cát', '#d84315'], ['Trung Cát', '#ef6c00'], ['Tiểu Cát', '#2e7d32']];
+  const SAY = [
+    'Xuân sang lộc tới đầy nhà, việc gì cũng thuận như hoa nở cành.',
+    'Gieo hạt chăm chỉ đầu năm, cuối năm gặt hái bội phần.',
+    'Quý nhân phù trợ, đường xa hoá gần.',
+    'Tâm an thì vạn sự an, cười nhiều là có lộc.',
+    'Một bước khởi đầu mới, ngàn điều tốt lành theo sau.',
+    'Code chạy ngay lần đầu, bug tự biến mất.',
+    'Bạn bè sum vầy, tiếng cười rộn rã quanh năm.',
+  ];
+  const ASP = {
+    '💼 Công việc': ['Thăng tiến rõ rệt', 'Có dự án lớn', 'Sếp khen liên tục', 'Đổi việc như ý'],
+    '💰 Tài lộc': ['Tiền vào như nước', 'Có lộc bất ngờ', 'Tiết kiệm được nhiều', 'Làm ăn phát đạt'],
+    '❤️ Tình cảm': ['Ngọt ngào như mứt Tết', 'Gặp người hợp ý', 'Gia đình êm ấm', 'Bạn bè quý mến'],
+    '🌿 Sức khoẻ': ['Khoẻ như dê núi 🐐', 'Ăn ngon ngủ kỹ', 'Tràn đầy năng lượng', 'Ít ốm vặt'],
+  };
+  const COL = ['Đỏ', 'Vàng', 'Xanh lá', 'Hồng'];
+  const pick = (a, r) => a[Math.floor(r() * a.length)];
+  function seeded(s) { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296; }
+  const tube = document.getElementById('tube');
+  for (let i = 0; i < 7; i++) { const s = document.createElement('div'); s.className = 'stick'; s.style.left = 14 + i * 13 + 'px'; s.style.transform = `rotate(${(i - 3) * 4}deg)`; tube.appendChild(s); }
+  function draw() {
+    const name = document.getElementById('nm').value.trim();
+    const r = name ? seeded(name + new Date().getFullYear()) : Math.random;
+    const card = document.getElementById('card');
+    card.classList.remove('show'); tube.classList.remove('shake'); void tube.offsetWidth; tube.classList.add('shake');
+    setTimeout(() => {
+      const [lv, col] = pick(LV, r), no = 1 + Math.floor(r() * 99);
+      card.innerHTML = `<div class="lv" style="color:${col}">QUẺ SỐ ${no} · ${lv.toUpperCase()}</div><h2>${name ? name + ' ơi!' : 'Năm Đinh Mùi 2027'}</h2><p>“${pick(SAY, r)}”</p>
+        <div class="row">${Object.entries(ASP).map(([k, v]) => `<b>${k}</b><span>${pick(v, r)}</span>`).join('')}<b>🎨 Màu may mắn</b><span>${pick(COL, r)}</span><b>🔢 Số may mắn</b><span>${1 + Math.floor(r() * 9)}</span></div>`;
+      card.classList.add('show');
+    }, 1300);
+  }
+  tube.onclick = draw; document.getElementById('go').onclick = draw;
+})();
+</script>
+</body>
+</html>

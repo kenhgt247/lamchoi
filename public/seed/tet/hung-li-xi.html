@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Hứng Lì Xì</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#7f0d0d;font-family:system-ui,-apple-system,sans-serif;color:#ffe9a8;touch-action:none}
+  canvas{display:block;width:100%;height:100%}
+  .hud{position:fixed;top:10px;left:0;right:0;display:flex;justify-content:center;gap:12px;font-weight:800;font-size:18px;pointer-events:none}
+  .hud span{background:rgba(0,0,0,.3);padding:6px 14px;border-radius:999px}
+  .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:rgba(80,5,5,.85);padding:20px}
+  .ov[hidden]{display:none}
+  h1{margin:0;font-size:clamp(28px,7vw,44px);color:#ffd54f;text-shadow:0 3px 0 #5d1010}
+  p{margin:0;max-width:420px;line-height:1.5}
+  button{font:inherit;font-weight:800;font-size:20px;border:0;border-radius:14px;padding:12px 30px;background:#ffc107;color:#5d1010;box-shadow:0 5px 0 #b7860b;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud"><span>🧧 <b id="sc">0</b></span><span>❤️ <b id="hp">3</b></span><span>🏆 <b id="best">0</b></span></div>
+<div class="ov" id="ov">
+  <h1>🧧 Hứng Lì Xì 🧧</h1>
+  <p id="msg">Kéo chiếc túi qua lại để hứng bao lì xì.<br>🍊 quýt +2 · 🧧 lì xì +1 · né 🧨 pháo!<br>Rơi mất 3 bao là thua.</p>
+  <button id="go">Bắt đầu</button>
+</div>
+<script>
+(() => {
+  const c = document.getElementById('c'), x = c.getContext('2d');
+  const $ = (i) => document.getElementById(i);
+  let W, H, bag, items, score, hp, speed, last, run = false, spawn = 0;
+  let best = 0; try { best = +localStorage.getItem('lixi-best') || 0; } catch (e) {}
+  $('best').textContent = best;
+  function size() { W = c.width = innerWidth * devicePixelRatio; H = c.height = innerHeight * devicePixelRatio; }
+  addEventListener('resize', size); size();
+  const S = () => Math.min(W, H) / 12;
+  function reset() { bag = { x: W / 2 }; items = []; score = 0; hp = 3; speed = 1; $('sc').textContent = 0; $('hp').textContent = 3; }
+  function add() {
+    const r = Math.random();
+    const kind = r < 0.18 ? '🧨' : r < 0.3 ? '🍊' : '🧧';
+    items.push({ k: kind, x: S() + Math.random() * (W - 2 * S()), y: -S(), v: (2 + Math.random() * 2) * speed * devicePixelRatio, r: Math.random() * 6 });
+  }
+  function loop(t) {
+    if (!run) return;
+    const dt = Math.min(40, t - (last || t)); last = t;
+    spawn -= dt; if (spawn <= 0) { add(); spawn = Math.max(260, 900 - score * 8); }
+    speed = 1 + score / 60;
+    x.clearRect(0, 0, W, H);
+    // nền: đèn lồng
+    x.font = `${S() * 0.9}px serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (let i = 0; i < 5; i++) { x.globalAlpha = .25; x.fillText('🏮', (i + .5) * W / 5, S() * .8 + Math.sin(t / 600 + i) * 6); }
+    x.globalAlpha = 1;
+    const by = H - S() * 1.2;
+    x.font = `${S() * 1.4}px serif`; x.fillText('👜', bag.x, by);
+    x.font = `${S()}px serif`;
+    for (const it of items) {
+      it.y += it.v * dt / 16;
+      x.save(); x.translate(it.x, it.y); x.rotate(Math.sin(t / 300 + it.r) * .25); x.fillText(it.k, 0, 0); x.restore();
+      if (Math.abs(it.y - by) < S() * .7 && Math.abs(it.x - bag.x) < S() * .9) {
+        it.dead = true;
+        if (it.k === '🧨') { hp--; flash = 10; beep(140, .25); }
+        else { score += it.k === '🍊' ? 2 : 1; beep(it.k === '🍊' ? 880 : 660, .06); }
+      } else if (it.y > H + S()) {
+        it.dead = true;
+        if (it.k === '🧧') { hp--; beep(200, .15); }
+      }
+    }
+    items = items.filter((i) => !i.dead);
+    if (flash > 0) { x.fillStyle = `rgba(255,200,0,${flash / 20})`; x.fillRect(0, 0, W, H); flash--; }
+    $('sc').textContent = score; $('hp').textContent = Math.max(0, hp);
+    if (hp <= 0) return end();
+    requestAnimationFrame(loop);
+  }
+  let flash = 0;
+  function end() {
+    run = false;
+    if (score > best) { best = score; try { localStorage.setItem('lixi-best', best); } catch (e) {} $('best').textContent = best; }
+    $('msg').innerHTML = `Bạn hứng được <b>${score}</b> điểm lộc!<br>Kỷ lục: <b>${best}</b><br>${score >= 50 ? 'Năm nay phát tài to! 💰' : score >= 20 ? 'Lộc đầy túi rồi! 🎉' : 'Cố lên, lộc còn nhiều lắm!'}`;
+    $('go').textContent = 'Chơi lại'; $('ov').hidden = false;
+  }
+  function move(px) { if (bag) bag.x = Math.max(S(), Math.min(W - S(), px * devicePixelRatio)); }
+  addEventListener('pointermove', (e) => move(e.clientX));
+  addEventListener('pointerdown', (e) => move(e.clientX));
+  addEventListener('keydown', (e) => { if (!bag) return; if (e.key === 'ArrowLeft') bag.x -= S(); if (e.key === 'ArrowRight') bag.x += S(); move(bag.x / devicePixelRatio); });
+  $('go').onclick = () => { reset(); $('ov').hidden = true; run = true; last = 0; requestAnimationFrame(loop); };
+  let ac; function beep(f, d) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = .05; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+})();
+</script>
+</body>
+</html>

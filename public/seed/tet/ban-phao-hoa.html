@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Bắn Pháo Hoa Giao Thừa</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#05030f;font-family:system-ui,-apple-system,sans-serif;color:#fff;touch-action:none}
+  canvas{display:block;width:100%;height:100%}
+  .hud{position:fixed;top:12px;left:0;right:0;text-align:center;pointer-events:none}
+  .hud h1{margin:0;font-size:clamp(20px,5vw,30px);color:#ffd54f;text-shadow:0 0 18px #ff6f00}
+  .hud p{margin:6px 0 0;opacity:.8;font-size:14px}
+  .wish{position:fixed;bottom:22px;left:0;right:0;text-align:center;font-size:clamp(18px,4.5vw,26px);font-weight:800;color:#ffe082;text-shadow:0 0 12px #ff3d00;pointer-events:none;transition:opacity .4s}
+  .btns{position:fixed;top:80px;right:12px;display:flex;flex-direction:column;gap:8px}
+  button{font:inherit;font-weight:700;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:8px 14px;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud"><h1>🎆 Bắn Pháo Hoa Giao Thừa 🎆</h1><p>Chạm (hoặc bấm) vào bầu trời để bắn pháo hoa · <span id="n">0</span> quả</p></div>
+<div class="btns"><button id="auto">✨ Tự động</button><button id="big">💥 Màn chót</button></div>
+<div class="wish" id="w">Chúc Mừng Năm Mới 2027!</div>
+<script>
+(() => {
+  const c = document.getElementById('c'), x = c.getContext('2d');
+  let W, H, rockets = [], parts = [], count = 0, auto = false;
+  const dpr = devicePixelRatio || 1;
+  function size() { W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr; }
+  addEventListener('resize', size); size();
+  const WISHES = ['Chúc Mừng Năm Mới 2027!', 'An Khang Thịnh Vượng', 'Vạn Sự Như Ý', 'Đinh Mùi Phát Tài 🐐', 'Sức Khoẻ Dồi Dào', 'Gia Đình Hạnh Phúc', 'Tiền Vào Như Nước'];
+  const COLORS = [[255, 82, 82], [255, 215, 64], [255, 255, 255], [105, 240, 174], [64, 196, 255], [234, 128, 252], [255, 145, 0]];
+  function launch(tx, ty) {
+    rockets.push({ x: tx + (Math.random() - .5) * 40 * dpr, y: H, tx, ty, c: COLORS[Math.floor(Math.random() * COLORS.length)] });
+    count++; document.getElementById('n').textContent = count;
+    if (count % 5 === 0) { const w = document.getElementById('w'); w.style.opacity = 0; setTimeout(() => { w.textContent = WISHES[Math.floor(Math.random() * WISHES.length)]; w.style.opacity = 1; }, 400); }
+  }
+  function burst(r) {
+    const n = 70 + Math.random() * 50, kind = Math.random();
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, sp = (kind < .3 ? 4 : 1 + Math.random() * 4) * dpr;
+      parts.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 60 + Math.random() * 40, c: Math.random() < .2 ? COLORS[Math.floor(Math.random() * COLORS.length)] : r.c });
+    }
+    boom();
+  }
+  function frame() {
+    x.fillStyle = 'rgba(5,3,15,.22)'; x.fillRect(0, 0, W, H);
+    for (const r of rockets) {
+      r.x += (r.tx - r.x) * .06; r.y += (r.ty - r.y) * .06;
+      x.fillStyle = '#ffe0b2'; x.fillRect(r.x, r.y, 3 * dpr, 6 * dpr);
+      if (Math.abs(r.y - r.ty) < 6 * dpr) { r.done = true; burst(r); }
+    }
+    rockets = rockets.filter((r) => !r.done);
+    for (const p of parts) {
+      p.x += p.vx; p.y += p.vy; p.vy += .04 * dpr; p.vx *= .985; p.vy *= .985; p.life--;
+      x.fillStyle = `rgba(${p.c[0]},${p.c[1]},${p.c[2]},${Math.max(0, p.life / 90)})`;
+      x.fillRect(p.x, p.y, 2.4 * dpr, 2.4 * dpr);
+    }
+    parts = parts.filter((p) => p.life > 0);
+    if (auto && Math.random() < .05) launch(Math.random() * W, H * (.15 + Math.random() * .35));
+    requestAnimationFrame(frame);
+  }
+  frame();
+  c.addEventListener('pointerdown', (e) => launch(e.clientX * dpr, e.clientY * dpr));
+  document.getElementById('auto').onclick = (e) => { auto = !auto; e.target.textContent = auto ? '⏸ Dừng' : '✨ Tự động'; };
+  document.getElementById('big').onclick = () => { for (let i = 0; i < 14; i++) setTimeout(() => launch(Math.random() * W, H * (.1 + Math.random() * .4)), i * 120); };
+  let ac; function boom() { try { ac = ac || new AudioContext(); const len = ac.sampleRate * .35, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = .12; s.buffer = buf; s.connect(g); g.connect(ac.destination); s.start(); } catch (e) {} }
+})();
+</script>
+</body>
+</html>

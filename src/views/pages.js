@@ -368,7 +368,7 @@ export function profile(ctx, { u, projects, isMe, following }) {
 }
 
 /* ---------- Quản trị ---------- */
-export function admin(ctx, { reports, projects, stats, review, challenges = [] }) {
+export function admin(ctx, { reports, projects, stats, review, challenges = [], seedLeft = 0 }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const pct = Math.min(100, Math.round((stats.storageMB / 10240) * 1000) / 10);
@@ -384,6 +384,8 @@ export function admin(ctx, { reports, projects, stats, review, challenges = [] }
     ${tile(stats.review, t('admin.review'), '')}
     ${tile(stats.reports, t('admin.reports'), '')}
   </div>
+
+  ${seedLeft ? `<div class="panel seed-panel"><h2>🧧 ${t('admin.seedTitle')}</h2><p class="muted">${t('admin.seedText', { n: seedLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-tet">${t('admin.seedButton')}</button></div>` : ''}
 
   <div class="panel">
     <h2>⏳ ${t('admin.review')} <small class="muted">${review.length}</small></h2>

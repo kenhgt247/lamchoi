@@ -5,6 +5,7 @@ import { newToken } from './lib/util.js';
 import { appUrl, recordPlay } from './data/repo.js';
 import { RESERVED } from './lib/auth.js';
 import { scanFiles } from './lib/scan.js';
+import { TET_GAMES } from './data/seed-tet.js';
 import { CATEGORIES, LICENSES, AI_TOOLS } from './data/sample.js';
 
 const RESERVED_SLUGS = new Set(['www', 'api', 'admin', 'app', 'mail', 'static', 'cdn', 'assets', 'lamchoi', 'blog', 'help', 'status', 'docs', 'dev', 'test']);
@@ -400,6 +401,28 @@ export async function handleApi(request, env, user, path) {
     }
     return json({ ok: true });
   }
+  if (path === '/api/admin/seed-tet') {
+    // Đăng 10 game Tết làm sẵn dưới tài khoản quản trị viên đang đăng nhập
+    if (!user?.isAdmin) return fail('forbidden', 403);
+    let added = 0;
+    for (const g of TET_GAMES) {
+      if (await env.DB.prepare('SELECT 1 FROM projects WHERE slug = ?').bind(g.slug).first()) continue;
+      const res = await env.ASSETS.fetch(new Request(new URL(`/seed/tet/${g.slug}.html`, request.url)));
+      if (!res.ok) continue;
+      const data = new Uint8Array(await res.arrayBuffer());
+      await storeFiles(env.SITES, g.slug, [{ path: 'index.html', data }]);
+      const t = now() - (TET_GAMES.length - added) * 60000;
+      await env.DB.prepare(
+        `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at, deployed_at, status)
+         VALUES (?, ?, ?, ?, ?, ?, 'game', '["Claude"]', 'remix', 'hosted', ?, ?, ?, 1, ?, ?, ?, ?, 'live')`
+      )
+        .bind(newId(), g.slug, user.id, g.name, g.tagline, g.description, hashHue(g.slug), hashHue(g.slug, 7), g.emoji || glyphFor(g.name), data.length, t, t, t)
+        .run();
+      added++;
+    }
+    return json({ ok: true, added });
+  }
+
   if (path === '/api/admin/challenges') {
     if (!user?.isAdmin) return fail('forbidden', 403);
     const b = await request.json().catch(() => ({}));
