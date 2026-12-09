@@ -176,6 +176,13 @@ async function page(request, env, url, user) {
             R.remixInfo(env, p),
             p.challengeId ? R.getChallenge(env, p.challengeId, lang) : null,
           ]);
+      // "Chơi thêm": dự án cùng loại chạy trên Làm Chơi, thiếu thì lấy dự án đang hot
+      let next = [];
+      if (!p.sample && p.status === 'live') {
+        const pick = (l) => l.filter((x) => x.hosted && x.slug !== p.slug && !next.some((y) => y.slug === x.slug));
+        next = pick(await R.listProjects(env, { category: p.category, sort: 'trending', limit: 12 })).slice(0, 4);
+        if (next.length < 4) next = next.concat(pick(await R.listProjects(env, { sort: 'trending', limit: 12 }))).slice(0, 4);
+      }
       return render({
         title: p.name,
         description: p.tagline,
@@ -183,7 +190,7 @@ async function page(request, env, url, user) {
         canonical: url.origin + L('/p/' + p.slug),
         type: 'article',
         jsonld: p.sample ? null : projectJsonLd(url.origin, L, p),
-        body: P.project(ctx, { p, comments, liked, user, more, following, remix, challenge }),
+        body: P.project(ctx, { p, comments, liked, user, more, following, remix, challenge, next }),
       });
     }
   }

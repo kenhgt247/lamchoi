@@ -834,3 +834,17 @@ html[lang=en] .mode-paste b::after { content: 'NEW'; }
   .prompt-code { height: 54px; }
   .play-now { margin-top: 26px; }
 }
+
+/* ===== PR 06: Chơi thêm + lời mời làm sản phẩm ===== */
+.play-more { margin-top: 28px; }
+.play-more .section-head { margin-bottom: 14px; }
+.play-more .section-head h2 { font-size: 22px; }
+.strip.strip-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.make-cta { margin-top: 24px; padding: 20px 22px; display: flex; align-items: center; gap: 16px 20px; flex-wrap: wrap; border-color: rgba(236,72,153,.35); background: linear-gradient(120deg, rgba(124,58,237,.16), rgba(219,39,119,.12) 60%, rgba(245,158,11,.1)); }
+.make-cta-text { flex: 1 1 280px; min-width: 0; }
+.make-cta-text b { font-size: 17px; }
+.make-cta-text p { margin: 4px 0 0; color: var(--muted); font-size: 14.5px; }
+@media (max-width: 760px) { .make-cta { padding: 16px; } .make-cta .btn { width: 100%; justify-content: center; } }
+.guest-publish { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; text-align: right; }
+.guest-publish p { margin: 0; max-width: 420px; }
+@media (max-width: 760px) { .guest-publish { align-items: stretch; text-align: left; } .guest-publish .btn { justify-content: center; } }

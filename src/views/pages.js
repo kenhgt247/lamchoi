@@ -143,7 +143,7 @@ export function explore(ctx, { list, cat, sort }) {
 }
 
 /* ---------- Trang dự án ---------- */
-export function project(ctx, { p, comments, liked, user, more, following, remix = { source: null, count: 0 }, challenge = null }) {
+export function project(ctx, { p, comments, liked, user, more, following, remix = { source: null, count: 0 }, challenge = null, next = [] }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const u = p.author;
@@ -178,6 +178,16 @@ export function project(ctx, { p, comments, liked, user, more, following, remix 
         }
       </div>
       ${p.hosted ? '' : `<p class="warn">${icons.external}${t('project.externalWarn')}</p>`}
+      ${next.length ? `<div class="play-more">
+        <div class="section-head"><h2>🎮 ${t('project.playMore')}</h2><a class="see-all" href="${L('/explore')}">${t('home.seeAll')} →</a></div>
+        <div class="strip strip-4">${next.map((x) => `<a class="play-tile" href="${L('/p/' + x.slug)}#play" data-next="${esc(x.slug)}">
+          <span class="play-tile-media">${cover(x)}<span class="play-tile-btn">${icons.play}<span>${t('home.play')}</span></span></span>
+          <b>${esc(x.name)}</b></a>`).join('')}</div>
+      </div>` : ''}
+      ${isOwner ? '' : `<div class="make-cta glass">
+        <div class="make-cta-text"><b>✨ ${t('project.makeTitle')}</b><p>${t('project.makeText')}</p></div>
+        <a class="btn btn-primary" href="${L('/submit')}" data-cta-make>${icons.code}<span>${t('project.makeButton')}</span></a>
+      </div>`}
     </div>
 
     <aside class="project-side">
@@ -286,16 +296,7 @@ export function project(ctx, { p, comments, liked, user, more, following, remix 
 /* ---------- Đăng dự án ---------- */
 export function submit(ctx, { user }) {
   const { t } = ctx;
-  if (!user) {
-    return `
-<section class="wrap page-head narrow"><h1>${t('submit.title')}</h1><p class="lead">${t('submit.subtitle')}</p></section>
-<section class="wrap narrow"><div class="panel login-card">
-  <span class="logo-mark big">${icons.spark}</span>
-  <h2>${t('submit.loginTitle')}</h2>
-  <p class="muted">${t('submit.loginText')}</p>
-  <a class="btn btn-light btn-lg" href="${esc(ctx.loginHref)}">${GOOGLE}<span>${t('submit.loginButton')}</span></a>
-</div></section>`;
-  }
+  // Chưa đăng nhập vẫn được dán code và xem thử; chỉ khi bấm Đăng mới cần đăng nhập
   return `
 <section class="wrap page-head narrow">
   <h1>${t('submit.title')}</h1>
@@ -357,7 +358,9 @@ ${projectFields(t, { challengeId: ctx.preChallenge }, ctx.challenges || [])}
     <div class="form-foot">
       <div class="progress" id="progress" hidden><i></i><span id="progress-text"></span></div>
       <p class="form-error" id="form-error" role="alert"></p>
-      <button class="btn btn-primary btn-lg" type="submit" id="publish">${icons.spark}<span>${t('submit.publish')}</span></button>
+      ${user
+        ? `<button class="btn btn-primary btn-lg" type="submit" id="publish">${icons.spark}<span>${t('submit.publish')}</span></button>`
+        : `<div class="guest-publish"><p class="muted small">${t('submit.guestNote')}</p><a class="btn btn-light btn-lg" href="${esc(ctx.loginHref)}" id="publish-login">${GOOGLE}<span>${t('submit.loginToPublish')}</span></a></div>`}
     </div>
   </form>
 </section>`;
@@ -420,6 +423,9 @@ function metricsPanel(ctx, m) {
       ${tile(fmt(T.fail, lang), t('admin.m.fail'))}
       ${tile(fmt(T.signups, lang), t('admin.m.signups'))}
       ${tile(fmt(T.shares, lang), t('admin.m.shares'))}
+      ${tile(fmt(T.nextGame, lang), t('admin.m.nextGame'))}
+      ${tile(fmt(T.ctaMake, lang), t('admin.m.ctaMake'))}
+      ${tile(fmt(T.previews, lang), t('admin.m.previews'))}
     </div>
     ${m.daily.length ? `<div class="tbl-scroll"><table class="tbl metrics-daily"><thead><tr><th>${t('admin.m.day')}</th><th>${t('admin.m.visitors')}</th><th>${t('admin.m.plays')}</th><th>${t('admin.m.players')}</th><th>${t('admin.m.starts')}</th><th>${t('admin.m.ok')}</th><th>${t('admin.m.fail')}</th><th>${t('admin.m.signups')}</th></tr></thead><tbody>
       ${m.daily.map((d) => `<tr><td class="nowrap">${esc(d.day.slice(5).split('-').reverse().join('/'))}</td><td class="num">${d.visitors || 0}</td><td class="num">${d.plays || 0}</td><td class="num">${d.players || 0}</td><td class="num">${d.starts || 0}</td><td class="num">${d.ok || 0}</td><td class="num">${d.fail || 0}</td><td class="num">${d.signups || 0}</td></tr>`).join('')}
