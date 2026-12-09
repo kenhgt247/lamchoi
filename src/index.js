@@ -53,6 +53,12 @@ async function page(request, env, url, user) {
   if (path === '/submit') return render({ title: t('submit.title'), active: 'submit', body: P.submit(ctx, { user }) });
   if (path === '/terms') return render({ title: t('terms.title'), body: P.terms(ctx) });
   if (path === '/guide') return render({ title: t('guide.title'), description: t('guide.intro'), active: 'guide', body: P.guide(ctx) });
+  if (path === '/settings') {
+    if (!user) return redirect(loginHref);
+    let links = {};
+    try { links = JSON.parse(user.links || '{}'); } catch {}
+    return render({ title: t('edit.profileTitle'), active: 'me', body: P.settings(ctx, { me: { ...user, links } }) });
+  }
   if (path === '/me') return user ? redirect(L('/u/' + user.handle)) : redirect(loginHref);
 
   if (path === '/admin') {
@@ -66,7 +72,14 @@ async function page(request, env, url, user) {
     return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { reports, projects }) });
   }
 
-  let m = path.match(/^\/p\/([a-z0-9-]+)$/);
+  let m = path.match(/^\/p\/([a-z0-9-]+)\/edit$/);
+  if (m) {
+    const p = await R.getProject(env, m[1], { includeHidden: true });
+    if (!user) return redirect(loginHref);
+    if (p && !p.sample && p.userId === user.id) return render({ title: t('edit.projectTitle'), body: P.editProject(ctx, { p }) });
+    return render({ body: P.notFound(ctx) }, 404);
+  }
+  m = path.match(/^\/p\/([a-z0-9-]+)$/);
   if (m) {
     const p = await R.getProject(env, m[1], { includeHidden: true });
     if (p && (p.status === 'live' || user?.isAdmin || (user && user.id === p.userId))) {
@@ -80,7 +93,9 @@ async function page(request, env, url, user) {
       return render({
         title: p.name,
         description: p.tagline,
-        image: p.coverUrl ? url.origin + p.coverUrl : null,
+        image: url.origin + (p.ogUrl || p.coverUrl || '/og-default.png'),
+        canonical: url.origin + L('/p/' + p.slug),
+        type: 'article',
         body: P.project(ctx, { p, comments, liked, user, more }),
       });
     }
@@ -119,10 +134,10 @@ export default {
       if (res.status !== 404) return res;
     }
 
-    // 4) Ảnh bìa dự án
-    const m = url.pathname.match(/^\/cover\/([a-f0-9]+)$/);
+    // 4) Ảnh bìa dự án + ảnh chia sẻ Facebook/Zalo
+    const m = url.pathname.match(/^\/(cover|og)\/([a-f0-9]+)(\.png)?$/);
     if (m) {
-      const obj = await env.SITES.get(`c/${m[1]}`);
+      const obj = await env.SITES.get(m[1] === 'og' ? `og/${m[2]}.png` : `c/${m[2]}`);
       if (!obj) return new Response('Not found', { status: 404 });
       const h = new Headers();
       obj.writeHttpMetadata(h);
