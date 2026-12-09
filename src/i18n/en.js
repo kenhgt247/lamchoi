@@ -299,6 +299,9 @@ export default {
     skipped: 'Skipped {n} unsupported files.',
   },
   admin: {
+    seedTitle: '10 ready-made Tết games',
+    seedText: '{n} Tết games not posted yet. One click puts them live under your account (Remix allowed, so anyone can learn from and remix them).',
+    seedButton: 'Post the 10 Tết games',
     challenges: 'Challenges',
     chTitleVi: 'Challenge title (Vietnamese)',
     chTitleEn: 'English title (optional)',

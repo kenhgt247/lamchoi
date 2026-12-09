@@ -100,14 +100,15 @@ ${body}
   <div class="wrap footer-bottom muted">
     <span>© 2026 Làm Chơi</span>
     <span>${t('footer.madeIn')}</span>
+    <span class="footer-lang">🌐 <a href="${href('vi', path)}" data-lang="vi" class="${lang === 'vi' ? 'on' : ''}">Tiếng Việt</a> · <a href="${href('en', path)}" data-lang="en" class="${lang === 'en' ? 'on' : ''}">English</a></span>
   </div>
 </footer>
 <nav class="tabbar" aria-label="mobile">
   <a href="${L('/')}" class="${active === 'home' ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>${t('nav.home')}</span></a>
   <a href="${L('/explore')}" class="${active === 'explore' ? 'on' : ''}">${icons.search}<span>${t('nav.explore')}</span></a>
   <a href="${L('/submit')}" class="tab-post ${active === 'submit' ? 'on' : ''}"><b>${icons.spark}</b><span>${t('nav.post')}</span></a>
+  <a href="${L('/top')}" class="${active === 'top' || active === 'challenges' ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3"/></svg><span>${t('nav.top')}</span></a>
   <a href="${L('/me')}" class="${active === 'me' ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>${t('nav.me')}</span></a>
-  <a href="${href(other, path)}" class="tab-lang" data-lang="${other}"><b class="mono">${other.toUpperCase()}</b><span>${t('nav.language')}</span></a>
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>window.LC=${JSON.stringify({ lang, loggedIn: !!user, login: loginHref, soon: t('common.soon'), copied: t('project.copied'), errors: t('errors'), msg: t('msg'), og: { by: t('edit.ogBy'), run: t('edit.ogRun'), visit: t('edit.ogVisit') }, saved: t('edit.saved'), cd: { d: t('challenge.d'), h: t('challenge.h'), m: t('challenge.m') }, remixDone: t('remix.done') }).replace(/</g, '\\u003c')};</script>

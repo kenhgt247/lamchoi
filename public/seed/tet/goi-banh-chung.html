@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gói Bánh Chưng Cùng Bà</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%;background:linear-gradient(#1b5e20,#0b2e10);font-family:system-ui,-apple-system,sans-serif;color:#f1f8e9;text-align:center}
+  .app{max-width:460px;margin:0 auto;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:14px}
+  h1{margin:0;color:#ffd54f;font-size:28px}
+  .say{min-height:3em;font-size:17px;line-height:1.45;background:rgba(0,0,0,.25);padding:12px 16px;border-radius:14px;width:100%}
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+  .pad button{aspect-ratio:1;border-radius:18px;border:3px solid rgba(255,255,255,.25);font-size:clamp(30px,9vw,44px);background:rgba(255,255,255,.08);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff}
+  .pad button small{font-size:12px;font-weight:600}
+  .pad button.lit{background:#ffd54f;border-color:#fff;transform:scale(1.06);color:#33691e}
+  .pad button:disabled{opacity:.75}
+  .go{font:inherit;font-weight:800;font-size:19px;border:0;border-radius:14px;padding:12px 28px;background:#ffc107;color:#33691e;box-shadow:0 4px 0 #b7860b;cursor:pointer}
+  .lvl{font-weight:800;color:#c5e1a5}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🍃 Gói Bánh Chưng Cùng Bà</h1>
+  <div class="lvl">Cấp <b id="lv">0</b> · Kỷ lục <b id="best">0</b></div>
+  <div class="say" id="say">Bà làm mẫu thứ tự gói bánh, cháu nhớ và làm lại đúng y như vậy nhé! Mỗi cấp bà thêm một bước.</div>
+  <div class="pad" id="pad"></div>
+  <button class="go" id="go">Bắt đầu gói</button>
+</div>
+<script>
+(() => {
+  const STEPS = [['🍃', 'Lá dong'], ['🍚', 'Gạo nếp'], ['🫘', 'Đậu xanh'], ['🥓', 'Thịt'], ['🧂', 'Muối tiêu'], ['🎋', 'Lạt tre']];
+  const TONES = [330, 392, 440, 494, 523, 587];
+  const pad = document.getElementById('pad'), $ = (i) => document.getElementById(i);
+  let seq = [], pos = 0, busy = true;
+  let best = 0; try { best = +localStorage.getItem('banh-chung-best') || 0; } catch (e) {}
+  $('best').textContent = best;
+  const btns = STEPS.map(([e, n], i) => {
+    const b = document.createElement('button'); b.innerHTML = `${e}<small>${n}</small>`; b.disabled = true;
+    b.onclick = () => press(i); pad.appendChild(b); return b;
+  });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function light(i, ms = 420) { btns[i].classList.add('lit'); beep(TONES[i], ms / 1000); await sleep(ms); btns[i].classList.remove('lit'); await sleep(140); }
+  async function show() {
+    busy = true; btns.forEach((b) => (b.disabled = true));
+    $('say').textContent = '👵 Bà làm mẫu, cháu xem kỹ nhé…';
+    await sleep(500);
+    for (const i of seq) await light(i, Math.max(250, 480 - seq.length * 15));
+    $('say').textContent = '🧒 Đến lượt cháu! Bấm đúng thứ tự bà vừa làm.';
+    pos = 0; busy = false; btns.forEach((b) => (b.disabled = false));
+  }
+  function next() { seq.push(Math.floor(Math.random() * STEPS.length)); $('lv').textContent = seq.length; show(); }
+  async function press(i) {
+    if (busy) return;
+    light(i, 220);
+    if (i !== seq[pos]) {
+      busy = true; btns.forEach((b) => (b.disabled = true));
+      const lvl = seq.length - 1;
+      if (lvl > best) { best = lvl; try { localStorage.setItem('banh-chung-best', best); } catch (e) {} $('best').textContent = best; }
+      $('say').innerHTML = `😅 Ôi, nhầm bước rồi! Cháu gói được <b>${lvl}</b> bước liền.<br>${lvl >= 8 ? 'Bà khen cháu khéo tay lắm!' : 'Gói lại với bà nào!'}`;
+      $('go').hidden = false; $('go').textContent = 'Gói lại'; beep(150, .4); return;
+    }
+    pos++;
+    if (pos === seq.length) { busy = true; $('say').textContent = ['👍 Giỏi lắm!', '🌟 Khéo tay quá!', '🥰 Đúng rồi cháu ơi!'][seq.length % 3]; await sleep(700); next(); }
+  }
+  $('go').onclick = () => { $('go').hidden = true; seq = []; next(); };
+  let ac; function beep(f, d) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.value = .07; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+})();
+</script>
+</body>
+</html>

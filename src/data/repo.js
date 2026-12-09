@@ -3,7 +3,7 @@ import * as S from './sample.js';
 import { now } from '../lib/util.js';
 
 // Khi số dự án thật còn ít hơn ngưỡng này, hiện thêm dự án mẫu (có nhãn "Mẫu") cho trang đỡ trống
-const SAMPLE_UNTIL = 8;
+const SAMPLE_UNTIL = 0; // đã bỏ dự án mẫu
 
 export function appUrl(env, slug) {
   // APP_ORIGIN_SUFFIX chỉ dùng khi chạy thử trên máy, ví dụ ":8787"

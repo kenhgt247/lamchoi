@@ -10,6 +10,7 @@ import { CATEGORIES } from './data/sample.js';
 import { currentUser, startGoogle, finishGoogle, logout, upsertUser, createSession } from './lib/auth.js';
 import { serveSite, readSiteFiles } from './lib/sitefiles.js';
 import { createZip } from './lib/zip.js';
+import { TET_GAMES } from './data/seed-tet.js';
 import { handleApi } from './api.js';
 import { redirect } from './lib/util.js';
 
@@ -34,7 +35,7 @@ async function page(request, env, url, user) {
   const loginHref = `/auth/google?next=${encodeURIComponent(L(path))}`;
   const ctx = { lang, t, loginHref, siteUrl: env.SITE_URL || 'https://lamchoi.com', needsBuild: url.searchParams.get('build') === '1' };
   const notifs = user ? await R.listNotifications(env, user.id) : [];
-  const sampleBanner = (await R.realCount(env)) < 8;
+  const sampleBanner = false;
   const render = (o, status = 200) => html(layout({ lang, t, path, user, notifs, showSampleBanner: sampleBanner, origin: url.origin, ...o }), status);
 
   if (path === '/') {
@@ -94,7 +95,8 @@ async function page(request, env, url, user) {
     ).all()).results;
     const { stats, review } = await R.adminData(env);
     const challenges = await R.listChallenges(env, lang);
-    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { reports, projects, stats, review, challenges }) });
+    const seeded = await env.DB.prepare(`SELECT COUNT(*) AS n FROM projects WHERE slug IN (${TET_GAMES.map(() => '?').join(',')})`).bind(...TET_GAMES.map((g) => g.slug)).first();
+    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0) }) });
   }
 
   let m = path.match(/^\/p\/([a-z0-9-]+)\/edit$/);
@@ -162,7 +164,7 @@ export default {
     if (host.startsWith('www.')) return redirect(url.href.replace('://www.', '://'), 301);
 
     // 3) File tĩnh (CSS, JS, ảnh, demo)
-    if (/\.(css|js|svg|png|ico|txt|webmanifest|html)$/.test(url.pathname) || url.pathname.startsWith('/demo/')) {
+    if (/\.(css|js|svg|png|ico|txt|webmanifest|html)$/.test(url.pathname)) {
       const res = await env.ASSETS.fetch(request);
       if (res.status !== 404) return res;
     }
