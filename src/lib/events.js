@@ -3,9 +3,9 @@
 import { getCookie } from './util.js';
 
 // Chỉ nhận đúng các sự kiện này
-export const EVENTS = ['visit', 'play', 'submit_start', 'submit_ok', 'submit_fail', 'signup', 'share', 'paste_preview', 'next_game', 'cta_make'];
+export const EVENTS = ['visit', 'play', 'submit_start', 'submit_ok', 'submit_fail', 'signup', 'share', 'paste_preview', 'next_game', 'cta_make', 'app_install', 'app_open'];
 // Trình duyệt chỉ được tự gửi các sự kiện này; còn lại do máy chủ ghi (không giả mạo được)
-const CLIENT_EVENTS = new Set(['visit', 'submit_start', 'share', 'paste_preview', 'next_game', 'cta_make']);
+const CLIENT_EVENTS = new Set(['visit', 'submit_start', 'share', 'paste_preview', 'next_game', 'cta_make', 'app_install', 'app_open']);
 const KEEP_DAYS = 90;
 
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|curl|wget|python|axios|node-fetch/i;
@@ -130,7 +130,9 @@ export async function eventStats(env, days = 7) {
         SUM(name = 'share') AS shares,
         SUM(name = 'next_game') AS nextGame,
         SUM(name = 'cta_make') AS ctaMake,
-        SUM(name = 'paste_preview') AS previews
+        SUM(name = 'paste_preview') AS previews,
+        SUM(name = 'app_install') AS installs,
+        COUNT(DISTINCT CASE WHEN name = 'app_open' THEN sid END) AS appUsers
       FROM events WHERE created_at > ?`, since),
     // "Chơi tiếp": người chơi đã mở từ 2 dự án khác nhau trở lên
     one(`SELECT COUNT(*) AS n FROM (SELECT sid FROM events WHERE name = 'play' AND created_at > ? AND sid IS NOT NULL GROUP BY sid HAVING COUNT(DISTINCT slug) >= 2)`, since),
@@ -145,7 +147,7 @@ export async function eventStats(env, days = 7) {
     totals: {
       visitors: t.visitors || 0, plays: t.plays || 0, players: t.players || 0, starts: t.starts || 0,
       ok: t.ok || 0, fail: t.fail || 0, signups: t.signups || 0, shares: t.shares || 0,
-      multi: multi?.n || 0, nextGame: t.nextGame || 0, ctaMake: t.ctaMake || 0, previews: t.previews || 0,
+      multi: multi?.n || 0, nextGame: t.nextGame || 0, ctaMake: t.ctaMake || 0, previews: t.previews || 0, installs: t.installs || 0, appUsers: t.appUsers || 0,
     },
   };
   STATS_CACHE = { at: Date.now(), data };

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a14">
+<title>Mất kết nối · Làm Chơi</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0a14; color: #f4f2ff; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  body { display: grid; place-items: center; padding: 24px; box-sizing: border-box; text-align: center;
+    background: radial-gradient(60% 40% at 30% 10%, rgba(124,58,237,.35), transparent), radial-gradient(50% 40% at 80% 90%, rgba(219,39,119,.25), transparent), #0b0a14; }
+  img { width: 84px; height: 84px; border-radius: 22px; box-shadow: 0 14px 40px -10px #db2777; }
+  h1 { font-size: 22px; margin: 22px 0 8px; }
+  p { color: #a39fbd; margin: 0 auto 22px; max-width: 320px; line-height: 1.5; }
+  button { font: inherit; font-weight: 700; color: #fff; border: 0; border-radius: 14px; padding: 13px 26px; cursor: pointer;
+    background: linear-gradient(100deg, #7c3aed, #db2777 55%, #f59e0b 120%); }
+  small { display: block; margin-top: 26px; color: #6b6787; }
+</style>
+</head>
+<body>
+  <div>
+    <img src="/icons/icon-192.png" alt="Làm Chơi">
+    <h1>Bạn đang ngoại tuyến</h1>
+    <p>Kiểm tra Wi-Fi hoặc 4G rồi thử lại nhé. Làm Chơi sẽ tự mở lại khi có mạng.</p>
+    <button onclick="location.reload()">Thử lại</button>
+    <small>You are offline — check your connection and try again.</small>
+  </div>
+  <script>addEventListener('online', function () { location.reload(); });</script>
+</body>
+</html>

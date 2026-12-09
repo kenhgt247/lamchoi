@@ -2,7 +2,7 @@ import { esc, icons, avatar, timeAgo } from './util.js';
 import { href, LANGS } from '../i18n/index.js';
 
 // Đổi số này mỗi khi sửa styles.css / app.js / md.js để trình duyệt tải bản mới
-export const ASSET_V = 14;
+export const ASSET_V = 15;
 
 export function layout({ lang, t, path, title, description, body, active = '', user = null, notifs = [], showSampleBanner = false, image = null, canonical = null, type = 'website', jsonld = null, origin = 'https://lamchoi.com', beacon = '' }) {
   const pageTitle = title ? `${title} · Làm Chơi` : t('meta.title');
@@ -17,7 +17,7 @@ export function layout({ lang, t, path, title, description, body, active = '', u
 <html lang="${lang}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(pageTitle)}</title>
 <meta name="description" content="${esc(desc)}">
 <meta property="og:title" content="${esc(pageTitle)}">
@@ -31,6 +31,14 @@ export function layout({ lang, t, path, title, description, body, active = '', u
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0a14">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Làm Chơi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="application-name" content="Làm Chơi">
 ${Object.keys(LANGS).map((l) => `<link rel="alternate" hreflang="${l}" href="${origin}${href(l, path)}">`).join('\n')}
 <link rel="alternate" hreflang="x-default" href="${origin}${href('vi', path)}">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
@@ -96,6 +104,7 @@ ${body}
       <a href="${L('/top')}">${t('nav.top')}</a>
       ${user?.isAdmin ? `<a href="${L('/admin')}">⚙ ${t('nav.admin')}</a>` : ''}
       ${user ? `<a href="/auth/logout">${t('nav.logout')}</a>` : ''}
+      <a href="#" data-install hidden>📲 ${t('pwa.footer')}</a>
     </div>
     <div>
       <h4>${t('footer.legal')}</h4>
@@ -117,7 +126,21 @@ ${body}
   <a href="${L('/me')}" class="${active === 'me' ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>${t('nav.me')}</span></a>
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>window.LC=${JSON.stringify({ v: ASSET_V, lang, loggedIn: !!user, login: loginHref, soon: t('common.soon'), copied: t('project.copied'), errors: t('errors'), msg: t('msg'), og: { by: t('edit.ogBy'), run: t('edit.ogRun'), visit: t('edit.ogVisit') }, saved: t('edit.saved'), cd: { d: t('challenge.d'), h: t('challenge.h'), m: t('challenge.m') }, remixDone: t('remix.done'), cover: { pasted: t('submit.coverPasted'), bad: t('submit.coverBad') }, paste: t('paste'), pin: { pin: t('project.pin'), unpin: t('project.unpin'), pinned: t('project.pinned'), unpinned: t('project.unpinned') }, forumDel: t('forum.deleteConfirm') }).replace(/</g, '\\u003c')};</script>
+<div class="install-bar" id="install-bar" hidden>
+  <img src="/icons/icon-192.png" alt="" width="40" height="40">
+  <div class="install-text"><b>${t('pwa.title')}</b><span>${t('pwa.text')}</span></div>
+  <button type="button" class="btn btn-primary btn-sm" data-install>${t('pwa.install')}</button>
+  <button type="button" class="install-close" aria-label="${t('common.close')}">✕</button>
+</div>
+<dialog class="modal ios-install" id="ios-install">
+  <form method="dialog">
+    <img src="/icons/icon-192.png" alt="" width="64" height="64">
+    <h3>${t('pwa.iosTitle')}</h3>
+    <ol>${t('pwa.iosSteps').map((s) => `<li>${s}</li>`).join('')}</ol>
+    <div class="modal-foot"><button class="btn btn-primary" value="ok">${t('pwa.gotIt')}</button></div>
+  </form>
+</dialog>
+<script>window.LC=${JSON.stringify({ v: ASSET_V, lang, loggedIn: !!user, login: loginHref, soon: t('common.soon'), copied: t('project.copied'), errors: t('errors'), msg: t('msg'), og: { by: t('edit.ogBy'), run: t('edit.ogRun'), visit: t('edit.ogVisit') }, saved: t('edit.saved'), cd: { d: t('challenge.d'), h: t('challenge.h'), m: t('challenge.m') }, remixDone: t('remix.done'), cover: { pasted: t('submit.coverPasted'), bad: t('submit.coverBad') }, paste: t('paste'), pwa: { installed: t('pwa.installed') }, pin: { pin: t('project.pin'), unpin: t('project.unpin'), pinned: t('project.pinned'), unpinned: t('project.unpinned') }, forumDel: t('forum.deleteConfirm') }).replace(/</g, '\\u003c')};</script>
 <script src="/app.js?v=${ASSET_V}" defer></script>
 ${beacon && /^[a-f0-9]{16,64}$/i.test(beacon) ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${beacon}"}'></script>` : ''}
 </body>

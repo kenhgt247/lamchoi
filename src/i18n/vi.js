@@ -176,6 +176,20 @@ export default {
       short: 'Muốn dùng thì hỏi tác giả trước.',
     },
   },
+  pwa: {
+    title: 'Cài Làm Chơi như một app',
+    text: 'Mở nhanh từ màn hình chính, chơi toàn màn hình.',
+    install: 'Cài',
+    footer: 'Cài app Làm Chơi',
+    iosTitle: 'Thêm Làm Chơi vào màn hình chính',
+    iosSteps: [
+      'Bấm nút <b>Chia sẻ</b> <svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" style=\"vertical-align:-3px\"><path d=\"M12 3v12M7 8l5-5 5 5\"/><path d=\"M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7\"/></svg> ở thanh dưới (hoặc trên) của Safari.',
+      'Kéo xuống, chọn <b>Thêm vào MH chính</b> (Add to Home Screen).',
+      'Bấm <b>Thêm</b>. Biểu tượng Làm Chơi sẽ nằm trên màn hình như một app.',
+    ],
+    gotIt: 'Đã hiểu',
+    installed: 'Đã cài Làm Chơi! Mở từ màn hình chính nhé.',
+  },
   paste: {
     label: 'Dán code AI viết cho bạn',
     step1: 'Dán code',
@@ -387,6 +401,8 @@ export default {
       nextGame: 'Bấm “Chơi thêm”',
       ctaMake: 'Bấm “Bạn cũng muốn làm?”',
       previews: 'Lượt xem thử code dán',
+      installs: 'Lượt cài app',
+      appUsers: 'Người mở bằng app',
       ofPlayers: 'số người chơi',
       ofStarts: 'số người bắt đầu',
       day: 'Ngày',
@@ -618,6 +634,7 @@ export default {
     reasons: { spam: 'Spam, quảng cáo', scam: 'Lừa đảo, mã độc', adult: 'Nội dung người lớn, bạo lực', rude: 'Xúc phạm, công kích', other: 'Lý do khác' },
   },
   common: {
+    close: 'Đóng',
     justNow: 'Vừa xong',
     cancel: 'Huỷ',
     demoBanner: 'Làm Chơi vừa mở cửa: các dự án có nhãn “Mẫu” là dự án minh hoạ, sẽ tự ẩn khi đủ dự án thật.',

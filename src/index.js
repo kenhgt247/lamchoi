@@ -235,7 +235,8 @@ export default {
       if (res.status !== 404) {
         // Có ?v= thì lưu lâu (đổi phiên bản là tải mới), không có thì lưu 1 giờ
         const out = new Response(res.body, res);
-        out.headers.set('cache-control', url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'public, max-age=3600');
+        out.headers.set('cache-control', url.pathname === '/sw.js' ? 'no-cache' : url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'public, max-age=3600');
+        if (url.pathname === '/sw.js') out.headers.set('service-worker-allowed', '/');
         return out;
       }
     }
