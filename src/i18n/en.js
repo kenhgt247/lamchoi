@@ -185,6 +185,7 @@ export default {
     showcase: 'Showcase',
   },
   terms: {
+    privacyText: 'Làm Chơi only uses your Google name, email and profile picture to create your profile. Your email is never shown publicly or shared with third parties. Projects, feedback and likes you post are public. To delete your account and all your data, contact the admin through this site.',
     title: 'Rules & terms',
     intro: 'Draft. The official version will be legally reviewed before launch.',
     items: [
