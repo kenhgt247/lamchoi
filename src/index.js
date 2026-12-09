@@ -12,6 +12,10 @@ import { serveSite, readSiteFiles } from './lib/sitefiles.js';
 import { createZip } from './lib/zip.js';
 import { TET_GAMES } from './data/seed-tet.js';
 import { handleApi } from './api.js';
+import { handleForumApi } from './forum-api.js';
+import * as F from './data/forum.js';
+import * as FV from './views/forum.js';
+import { plainText } from './lib/markdown.js';
 import { redirect } from './lib/util.js';
 
 function html(body, status = 200, extra = {}) {
@@ -39,14 +43,55 @@ async function page(request, env, url, user) {
   const render = (o, status = 200) => html(layout({ lang, t, path, user, notifs, showSampleBanner: sampleBanner, origin: url.origin, ...o }), status);
 
   if (path === '/') {
-    const [trending, newest, stats, topWeek, active] = await Promise.all([
+    const [trending, newest, stats, topWeek, active, forumLatest] = await Promise.all([
       R.listProjects(env, { sort: 'trending', limit: 4 }),
       R.listProjects(env, { sort: 'new', limit: 4 }),
       R.siteStats(env),
       R.topWeek(env, 4),
       R.activeChallenges(env, lang),
+      F.listPosts(env, { sort: 'active', limit: 5 }),
     ]);
-    return render({ active: 'home', canonical: url.origin + L('/'), jsonld: siteJsonLd(url.origin), body: P.home(ctx, { trending, newest, stats, topWeek, challenge: active[0] || null }) });
+    return render({ active: 'home', canonical: url.origin + L('/'), jsonld: siteJsonLd(url.origin), body: P.home(ctx, { trending, newest, stats, topWeek, challenge: active[0] || null }) + FV.forumHomeSection(ctx, forumLatest.posts) });
+  }
+  if (path === '/forum') {
+    const cat = F.FORUM_CATS.includes(url.searchParams.get('cat')) ? url.searchParams.get('cat') : null;
+    const sort = ['new', 'top', 'unsolved'].includes(url.searchParams.get('sort')) ? url.searchParams.get('sort') : 'active';
+    const q = (url.searchParams.get('q') || '').trim().slice(0, 80);
+    const page = Math.max(1, Math.min(100, parseInt(url.searchParams.get('page') || '1', 10) || 1));
+    const [{ posts, more }, counts] = await Promise.all([F.listPosts(env, { cat, sort, q, limit: 30, offset: (page - 1) * 30 }), F.catCounts(env)]);
+    return render({ title: cat ? `${t('forum.cats.' + cat)} · ${t('forum.title')}` : t('forum.title'), description: t('forum.lead'), active: 'forum', body: FV.forumIndex(ctx, { posts, more, cat, sort, q, counts, page }) });
+  }
+  if (path === '/forum/new') {
+    if (!user) return redirect(loginHref);
+    const myProjects = await R.listProjects(env, { userId: user.id, sort: 'new', limit: 50 });
+    return render({ title: t('forum.newPost'), active: 'forum', body: FV.forumEditor(ctx, { cat: F.FORUM_CATS.includes(url.searchParams.get('cat')) ? url.searchParams.get('cat') : 'ask', myProjects }) });
+  }
+  const fe = path.match(/^\/forum\/([a-z0-9-]+)\/edit$/);
+  if (fe) {
+    if (!user) return redirect(loginHref);
+    const post = await F.getPost(env, fe[1]);
+    if (!post || (post.userId !== user.id && !user.isAdmin)) return render({ body: P.notFound(ctx) }, 404);
+    const proj = post.projectId ? await env.DB.prepare('SELECT slug FROM projects WHERE id = ?').bind(post.projectId).first() : null;
+    const myProjects = await R.listProjects(env, { userId: user.id, sort: 'new', limit: 50 });
+    return render({ title: t('forum.editTitle'), active: 'forum', body: FV.forumEditor(ctx, { post: { ...post, projectSlug: proj?.slug || '' }, myProjects }) });
+  }
+  const fp = path.match(/^\/forum\/([a-z0-9-]+)$/);
+  if (fp) {
+    const post = await F.getPost(env, fp[1]);
+    if (post && (post.status === 'live' || user?.isAdmin || user?.id === post.userId)) {
+      const replies = await F.listReplies(env, post.id);
+      const voted = await F.myVotes(env, user?.id, [post.id, ...replies.map((r) => r.id)]);
+      const project = post.projectId ? await env.DB.prepare("SELECT slug, name FROM projects WHERE id = ? AND status = 'live'").bind(post.projectId).first() : null;
+      await F.bumpView(env, post.id);
+      return render({
+        title: post.title,
+        description: plainText(post.body, 160),
+        active: 'forum',
+        type: 'article',
+        jsonld: forumJsonLd(url.origin, L, post, replies),
+        body: FV.forumPost(ctx, { post, replies, voted, user, project }),
+      });
+    }
   }
   if (path === '/top') {
     const period = url.searchParams.get('all') ? 'all' : 'week';
@@ -95,8 +140,10 @@ async function page(request, env, url, user) {
     ).all()).results;
     const { stats, review } = await R.adminData(env);
     const challenges = await R.listChallenges(env, lang);
+    const forum = await F.forumAdmin(env);
+    const forumSeeded = await env.DB.prepare('SELECT COUNT(*) AS n FROM forum_posts').first();
     const seeded = await env.DB.prepare(`SELECT COUNT(*) AS n FROM projects WHERE slug IN (${TET_GAMES.map(() => '?').join(',')})`).bind(...TET_GAMES.map((g) => g.slug)).first();
-    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0) }) });
+    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0), forum, forumEmpty: !(forumSeeded?.n) }) });
   }
 
   let m = path.match(/^\/p\/([a-z0-9-]+)\/edit$/);
@@ -170,9 +217,9 @@ export default {
     }
 
     // 4) Ảnh bìa dự án + ảnh chia sẻ Facebook/Zalo
-    const m = url.pathname.match(/^\/(cover|og)\/([a-f0-9]+)(\.png)?$/);
+    const m = url.pathname.match(/^\/(cover|og|media)\/([a-f0-9]+)(\.png)?$/);
     if (m) {
-      const obj = await env.SITES.get(m[1] === 'og' ? `og/${m[2]}.png` : `c/${m[2]}`);
+      const obj = await env.SITES.get(m[1] === 'og' ? `og/${m[2]}.png` : m[1] === 'media' ? `m/${m[2]}` : `c/${m[2]}`);
       if (!obj) return new Response('Not found', { status: 404 });
       const h = new Headers();
       obj.writeHttpMetadata(h);
@@ -215,7 +262,15 @@ export default {
     }
 
     // 6) API
-    if (url.pathname.startsWith('/api/')) return handleApi(request, env, user, url.pathname);
+    if (url.pathname.startsWith('/api/')) {
+      if (/^\/api\/(forum\/|admin\/forum|admin\/seed-forum)/.test(url.pathname)) {
+        if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+        if (request.headers.get('origin') && request.headers.get('origin') !== url.origin) return new Response('Forbidden', { status: 403 });
+        const r = await handleForumApi(request, env, user, url.pathname);
+        if (r) return r;
+      }
+      return handleApi(request, env, user, url.pathname);
+    }
 
     // 7) Gợi ý tiếng Anh cho khách nước ngoài lần đầu vào trang chủ
     if (url.pathname === '/' && !request.headers.get('cookie')?.includes('lc_lang=')) {
@@ -243,6 +298,8 @@ async function sitemap(env, origin) {
   d.projects.forEach((p) => add('/p/' + p.slug, p.updated_at));
   d.users.forEach((u) => add('/u/' + u.handle));
   d.challenges.forEach((c) => add('/c/' + c.slug, c.created_at));
+  add('/forum');
+  (await F.forumSitemap(env)).forEach((f) => add('/forum/' + f.slug, f.updated_at));
   return new Response(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join('')}</urlset>`,
     { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } }
@@ -271,5 +328,29 @@ function projectJsonLd(origin, L, p) {
       { '@type': 'InteractionCounter', interactionType: 'https://schema.org/LikeAction', userInteractionCount: p.likes },
       { '@type': 'InteractionCounter', interactionType: 'https://schema.org/PlayAction', userInteractionCount: p.plays },
     ],
+  };
+}
+
+function forumJsonLd(origin, L, p, replies) {
+  const person = (a) => ({ '@type': 'Person', name: a.name, url: origin + L('/u/' + a.handle) });
+  const answer = (r) => ({ '@type': 'Answer', text: plainText(r.body, 500), upvoteCount: r.votes, dateCreated: new Date(r.createdAt).toISOString(), author: person(r.author), url: origin + L('/forum/' + p.slug) + '#r-' + r.id });
+  if (p.category === 'ask') {
+    const accepted = replies.find((r) => r.id === p.solvedReplyId);
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'QAPage',
+      mainEntity: {
+        '@type': 'Question', name: p.title, text: plainText(p.body, 500), answerCount: replies.length, upvoteCount: p.votes,
+        dateCreated: new Date(p.createdAt).toISOString(), author: person(p.author),
+        ...(accepted ? { acceptedAnswer: answer(accepted) } : {}),
+        ...(replies.length ? { suggestedAnswer: replies.filter((r) => r !== accepted).slice(0, 5).map(answer) } : {}),
+      },
+    };
+  }
+  return {
+    '@context': 'https://schema.org', '@type': 'DiscussionForumPosting', headline: p.title, text: plainText(p.body, 500),
+    url: origin + L('/forum/' + p.slug), datePublished: new Date(p.createdAt).toISOString(), dateModified: new Date(p.updatedAt).toISOString(),
+    author: person(p.author),
+    interactionStatistic: { '@type': 'InteractionCounter', interactionType: 'https://schema.org/CommentAction', userInteractionCount: p.replies },
   };
 }

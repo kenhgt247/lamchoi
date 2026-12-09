@@ -448,6 +448,100 @@
     catch (err) { $('#ch-error').textContent = E(err.message); }
   });
 
+  /* ===== Diễn đàn ===== */
+  // Nút chép trong khung code
+  $$('.code-copy').forEach((b) => b.addEventListener('click', async () => {
+    const code = b.parentElement.querySelector('code').textContent;
+    try { await navigator.clipboard.writeText(code); toast(LC.copied); } catch (e) {}
+  }));
+
+  // Trình soạn thảo: thanh công cụ, xem trước, chèn ảnh
+  $$('[data-editor]').forEach((ed) => {
+    const ta = ed.querySelector('textarea');
+    const pv = ed.querySelector('.ed-preview');
+    const wrap = (spec) => {
+      const [a, b] = spec.split('|');
+      const s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e);
+      ta.setRangeText(a + sel + (b || ''), s, e, 'end');
+      if (!sel) ta.selectionStart = ta.selectionEnd = s + a.length;
+      ta.focus();
+    };
+    ed.querySelectorAll('[data-md]').forEach((b) => b.addEventListener('click', () => wrap(b.dataset.md)));
+    ed.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', async () => {
+      ed.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
+      const prev = b.dataset.tab === 'preview';
+      ta.hidden = prev; pv.hidden = !prev;
+      if (prev) {
+        const { renderMarkdown } = await import('/md.js');
+        pv.innerHTML = renderMarkdown(ta.value || '…', { copyLabel: '⧉' });
+      }
+    }));
+    async function upload(file) {
+      if (!file || !/^image\//.test(file.type)) return;
+      if (!LC.loggedIn) { location.href = LC.login; return; }
+      const fd = new FormData(); fd.append('image', file);
+      const ph = `![${file.name}…]()`;
+      wrap(ph + '|');
+      try {
+        const res = await fetch('/api/forum/upload', { method: 'POST', body: fd });
+        const r = await res.json();
+        ta.value = ta.value.replace(ph, r.ok ? `![${file.name.replace(/[\[\]]/g, '')}](${r.url})` : '');
+        if (!r.ok) toast(E(r.error));
+      } catch (e) { ta.value = ta.value.replace(ph, ''); toast(E('generic')); }
+    }
+    const fi = ed.querySelector('.ed-img input');
+    fi.addEventListener('change', () => { upload(fi.files[0]); fi.value = ''; });
+    ta.addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])][0]; if (f) { e.preventDefault(); upload(f); } });
+    ta.addEventListener('drop', (e) => { const f = [...(e.dataTransfer?.files || [])][0]; if (f) { e.preventDefault(); upload(f); } });
+  });
+
+  // Đăng / sửa bài
+  const ff = $('#forum-form');
+  if (ff) ff.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#form-error'); err.textContent = '';
+    const btn = $('#publish'); btn.disabled = true;
+    const body = { category: (ff.querySelector('input[name=category]:checked') || {}).value, title: ff.title.value, body: $('#f-body').value, tags: ff.tags.value, project: ff.project.value };
+    const slugE = ff.dataset.slug;
+    try {
+      const res = await fetch(slugE ? '/api/forum/posts/' + slugE + '/edit' : '/api/forum/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await res.json().catch(() => ({}));
+      if (res.status === 401) { location.href = LC.login; return; }
+      if (!r.ok) { err.textContent = E(r.error); btn.disabled = false; return; }
+      location.href = (LC.lang === 'en' ? '/en' : '') + '/forum/' + r.slug;
+    } catch (x) { err.textContent = E('generic'); btn.disabled = false; }
+  });
+
+  const fpost = $('.f-post[data-slug]');
+  if (fpost) {
+    const fslug = fpost.dataset.slug;
+    const fapi = (a) => '/api/forum/posts/' + fslug + '/' + a;
+    const sr = $('#send-reply');
+    if (sr) sr.addEventListener('click', async () => {
+      const ta = $('#reply-body'); $('#form-error').textContent = '';
+      sr.disabled = true;
+      try { const r = await post(fapi('replies'), { body: ta.value }); location.hash = 'r-' + r.id; location.reload(); }
+      catch (x) { sr.disabled = false; $('#form-error').textContent = E(x.message); }
+    });
+    $$('[data-vote]').forEach((b) => b.addEventListener('click', async () => {
+      if (!LC.loggedIn) { location.href = LC.login; return; }
+      const r = await post('/api/forum/vote/' + b.dataset.vote);
+      b.classList.toggle('on', r.voted); b.querySelector('b').textContent = r.votes;
+    }));
+    $$('[data-solve]').forEach((b) => b.addEventListener('click', async () => { await post(fapi('solve'), { replyId: b.dataset.solve }); location.reload(); }));
+    const fdel = $('[data-fdelete]');
+    if (fdel) fdel.addEventListener('click', async () => { if (!confirm(LC.forumDel)) return; await post(fapi('delete')); location.href = (LC.lang === 'en' ? '/en' : '') + '/forum'; });
+    $$('[data-rdelete]').forEach((b) => b.addEventListener('click', async () => { if (!confirm(LC.forumDel)) return; await post('/api/forum/replies/' + b.dataset.rdelete + '/delete'); location.reload(); }));
+    const fr = $('#freport-dialog');
+    let reportReply = '';
+    $$('[data-freport]').forEach((b) => b.addEventListener('click', () => { reportReply = b.dataset.freport; fr.showModal(); }));
+    if (fr) fr.addEventListener('close', async () => {
+      if (fr.returnValue !== 'send') return;
+      await post(fapi('report'), { reason: $('#freport-form').reason.value, replyId: reportReply || null });
+      toast(LC.msg.reportSent);
+    });
+  }
+
   /* Quản trị */
   $$('[data-admin]').forEach((b) =>
     b.addEventListener('click', async () => {
