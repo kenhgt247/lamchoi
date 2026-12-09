@@ -1,25 +1,104 @@
-// Chạy thử trên máy không cần cài gì thêm: `node scripts/dev.mjs` rồi mở http://localhost:8787
+// Chạy thử trên máy, không cần tài khoản Cloudflare: `node scripts/dev.mjs` rồi mở http://localhost:8787
+// - D1 được giả lập bằng SQLite có sẵn trong Node (file .dev/db.sqlite)
+// - R2 được giả lập bằng thư mục .dev/r2
+// - Đăng nhập thử: http://localhost:8787/auth/dev?name=Tên
+// - Dự án tải lên chạy ở http://<slug>.lamchoi.localhost:8787
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { join, extname, normalize } from 'node:path';
+import { readFile, writeFile, mkdir, rm, readdir, stat } from 'node:fs/promises';
+import { join, extname, normalize, dirname } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import worker from '../src/index.js';
 
-const PUBLIC = new URL('../public/', import.meta.url).pathname;
-const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.json': 'application/json' };
-const PORT = process.env.PORT || 8787;
+const ROOT = new URL('..', import.meta.url).pathname;
+const PUBLIC = join(ROOT, 'public');
+const DEV = join(ROOT, '.dev');
+const PORT = +(process.env.PORT || 8787);
+await mkdir(join(DEV, 'r2'), { recursive: true });
+
+/* ---- D1 giả lập ---- */
+const sqlite = new DatabaseSync(join(DEV, 'db.sqlite'));
+sqlite.exec(await readFile(join(ROOT, 'migrations/0001_init.sql'), 'utf8'));
+class Stmt {
+  constructor(sql, args = []) { this.sql = sql; this.args = args; }
+  bind(...a) { return new Stmt(this.sql, a); }
+  async first() { return sqlite.prepare(this.sql).get(...this.args) ?? null; }
+  async all() { return { results: sqlite.prepare(this.sql).all(...this.args) }; }
+  async run() { const r = sqlite.prepare(this.sql).run(...this.args); return { meta: { changes: r.changes } }; }
+}
+const DB = { prepare: (sql) => new Stmt(sql), batch: async (list) => Promise.all(list.map((s) => s.run())) };
+
+/* ---- R2 giả lập ---- */
+const r2path = (k) => join(DEV, 'r2', encodeURIComponent(k));
+const SITES = {
+  async put(key, data, opts = {}) {
+    const buf = data instanceof ArrayBuffer ? Buffer.from(data) : Buffer.from(data.buffer ? data : await new Response(data).arrayBuffer());
+    await writeFile(r2path(key), buf);
+    await writeFile(r2path(key) + '.meta', JSON.stringify(opts.httpMetadata || {}));
+  },
+  async get(key) {
+    try {
+      const body = await readFile(r2path(key));
+      const meta = JSON.parse(await readFile(r2path(key) + '.meta', 'utf8'));
+      return {
+        body,
+        httpEtag: `"${body.length}"`,
+        writeHttpMetadata: (h) => meta.contentType && h.set('content-type', meta.contentType),
+      };
+    } catch { return null; }
+  },
+  async delete(keys) {
+    for (const k of [].concat(keys)) { await rm(r2path(k), { force: true }); await rm(r2path(k) + '.meta', { force: true }); }
+  },
+  async list({ prefix }) {
+    const names = (await readdir(join(DEV, 'r2'))).filter((n) => !n.endsWith('.meta')).map(decodeURIComponent);
+    return { objects: names.filter((k) => k.startsWith(prefix)).map((key) => ({ key })), truncated: false };
+  },
+};
+
+/* ---- File tĩnh ---- */
+const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.html': 'text/html; charset=utf-8', '.png': 'image/png' };
+const ASSETS = {
+  async fetch(req) {
+    let p = normalize(decodeURIComponent(new URL(req.url).pathname)).replace(/^(\.\.[/\\])+/, '');
+    if (p.endsWith('/')) p += 'index.html';
+    try {
+      const f = await readFile(join(PUBLIC, p));
+      return new Response(f, { headers: { 'content-type': TYPES[extname(p)] || 'application/octet-stream' } });
+    } catch { return new Response('Not found', { status: 404 }); }
+  },
+};
+
+const env = {
+  DB, SITES, ASSETS,
+  SITE_URL: `http://localhost:${PORT}`,
+  APP_DOMAIN: 'lamchoi.localhost',
+  APP_PROTO: 'http',
+  APP_ORIGIN_SUFFIX: `:${PORT}`,
+  DEV_LOGIN: '1',
+  ADMIN_EMAILS: process.env.ADMIN_EMAILS || 'admin@dev.local',
+};
 
 http
   .createServer(async (req, res) => {
-    const url = new URL(req.url, `http://localhost:${PORT}`);
-    let p = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
-    if (p.endsWith('/')) p += 'index.html';
     try {
-      const file = await readFile(join(PUBLIC, p));
-      res.writeHead(200, { 'content-type': TYPES[extname(p)] || 'application/octet-stream' });
-      return res.end(file);
-    } catch {}
-    const r = await worker.fetch(new Request(url, { headers: req.headers }));
-    res.writeHead(r.status, Object.fromEntries(r.headers));
-    res.end(Buffer.from(await r.arrayBuffer()));
+      const host = (req.headers.host || `localhost:${PORT}`).split(':')[0];
+      const url = new URL(req.url, `http://${host}:${PORT}`);
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      const body = chunks.length ? Buffer.concat(chunks) : undefined;
+      const headers = { ...req.headers };
+      if (headers.origin) headers.origin = headers.origin; // giữ nguyên
+      const request = new Request(url, { method: req.method, headers, body: ['GET', 'HEAD'].includes(req.method) ? undefined : body, duplex: 'half' });
+      const r = await worker.fetch(request, env);
+      const h = {};
+      r.headers.forEach((v, k) => { if (k === 'set-cookie') return; h[k] = v; });
+      const cookies = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
+      if (cookies.length) h['set-cookie'] = cookies;
+      res.writeHead(r.status, h);
+      res.end(r.body ? Buffer.from(await r.arrayBuffer()) : undefined);
+    } catch (e) {
+      console.error(e);
+      res.writeHead(500); res.end(String(e.stack));
+    }
   })
   .listen(PORT, () => console.log(`Làm Chơi chạy ở http://localhost:${PORT}`));

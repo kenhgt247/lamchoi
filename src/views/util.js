@@ -15,18 +15,32 @@ export function ago(days, t) {
   return days === 0 ? t('common.today') : t('common.daysAgo', { n: days });
 }
 
-/** Ảnh bìa tự tạo: dải màu + chữ lớn, không cần file ảnh */
-export function cover(c, size = '') {
-  return `<div class="cover ${size}" style="--h1:${c.a};--h2:${c.b}"><span class="cover-glyph">${esc(c.glyph)}</span><span class="cover-grid"></span></div>`;
+/** Ảnh bìa: ảnh người dùng tải lên, hoặc tự tạo (dải màu + chữ lớn) */
+export function cover(p, size = '') {
+  const c = p.cover || p;
+  if (p.coverUrl) return `<div class="cover ${size}"><img src="${esc(p.coverUrl)}" alt="" loading="lazy"></div>`;
+  return `<div class="cover ${size}" style="--h1:${+c.a || 0};--h2:${+c.b || 0}"><span class="cover-glyph">${esc(c.glyph)}</span><span class="cover-grid"></span></div>`;
 }
 
 export function avatar(u, size = '') {
-  const initials = u.name
+  if (u.avatar) return `<img class="avatar ${size}" src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer" loading="lazy">`;
+  const initials = String(u.name || '?')
     .split(' ')
+    .filter(Boolean)
     .slice(-2)
-    .map((w) => w[0])
-    .join('');
-  return `<span class="avatar ${size}" style="--h:${u.hue}" aria-hidden="true">${esc(initials)}</span>`;
+    .map((w) => [...w][0])
+    .join('')
+    .toUpperCase();
+  return `<span class="avatar ${size}" style="--h:${+u.hue || 0}" aria-hidden="true">${esc(initials)}</span>`;
+}
+
+export function timeAgo(ms, t) {
+  const m = Math.floor((Date.now() - ms) / 60000);
+  if (m < 1) return t('common.justNow');
+  if (m < 60) return t('notif.minutesAgo', { n: m });
+  const h = Math.floor(m / 60);
+  if (h < 24) return t('notif.hoursAgo', { n: h });
+  return t('common.daysAgo', { n: Math.floor(h / 24) });
 }
 
 export const icons = {
