@@ -119,6 +119,6 @@ function notifItem(n, t, L) {
     text: esc(n.data?.text || ''),
   };
   const pic = n.actor ? avatar(n.actor, 'sm') : `<span class="avatar sm notif-star">★</span>`;
-  const link = n.project ? L('/p/' + n.project.slug) + (n.type === 'comment' ? '#comments' : '') : '#';
+  const link = n.type === 'follow' && n.actor ? L('/u/' + n.actor.handle) : n.project ? L('/p/' + n.project.slug) + (n.type === 'comment' ? '#comments' : '') : '#';
   return `<li class="${n.unread ? 'unread' : ''}"><a href="${link}" class="notif-a">${pic}<div><p>${t('notif.' + n.type + 'One', vars)}</p><small class="muted">${timeAgo(n.at, t)}</small></div></a></li>`;
 }

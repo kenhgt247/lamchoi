@@ -394,6 +394,27 @@
     await fetch(api('og'), { method: 'POST', headers: { 'content-type': 'image/png' }, body: png });
   }
 
+  /* Theo dõi tác giả */
+  $$('[data-follow]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      if (!LC.loggedIn) { location.href = LC.login; return; }
+      b.disabled = true;
+      try {
+        const r = await post('/api/users/' + b.dataset.follow + '/follow');
+        b.dataset.on = r.following ? 1 : 0;
+        b.textContent = r.following ? b.dataset.lFollowing : b.dataset.lFollow;
+        b.classList.toggle('btn-primary', !r.following);
+        b.classList.toggle('btn-ghost', r.following);
+        const c = $('[data-followers]');
+        if (c) c.textContent = new Intl.NumberFormat(LC.lang === 'en' ? 'en-US' : 'vi-VN').format(r.followers);
+      } finally { b.disabled = false; }
+    })
+  );
+
+  /* Mở hộp báo cáo khi đến từ nút ⚑ trên lamchoi.app */
+  if (location.hash === '#report' && rdlg) setTimeout(() => (isSample ? null : rdlg.showModal()), 300);
+  try { if (sessionStorage.getItem('lc_review')) { sessionStorage.removeItem('lc_review'); toast(LC.msg.review); } } catch (e) {}
+
   /* Quản trị */
   $$('[data-admin]').forEach((b) =>
     b.addEventListener('click', async () => {
@@ -458,6 +479,7 @@
         try { r = JSON.parse(xhr.responseText); } catch (err) {}
         if (r.ok) {
           if (r.skipped) toast(tpl(LC.msg.skipped, { n: r.skipped }));
+          if (r.review) { try { sessionStorage.setItem('lc_review', '1'); } catch (e) {} }
           location.href = (LC.lang === 'en' ? '/en' : '') + '/p/' + r.slug + (r.needsBuild ? '?build=1#auto' : '?new=1');
         } else {
           if (xhr.status === 401) { location.href = LC.login; return; }

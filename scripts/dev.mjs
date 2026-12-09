@@ -46,6 +46,8 @@ const SITES = {
       const meta = JSON.parse(await readFile(r2path(key) + '.meta', 'utf8'));
       return {
         body,
+        size: body.length,
+        text: async () => body.toString('utf8'),
         httpEtag: `"${body.length}"`,
         writeHttpMetadata: (h) => meta.contentType && h.set('content-type', meta.contentType),
       };
