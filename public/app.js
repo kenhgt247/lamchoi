@@ -58,6 +58,49 @@
     }
   }
 
+  /* ===== App (PWA): cài lên màn hình chính, mở như app thật ===== */
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone) document.documentElement.classList.add('is-app');
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  }
+  try {
+    if (standalone && !sessionStorage.getItem('lc_app')) { sessionStorage.setItem('lc_app', '1'); track('app_open'); }
+  } catch (e) {}
+  (function installUi() {
+    if (standalone) return;
+    const ua = navigator.userAgent;
+    const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const barEl = $('#install-bar');
+    const dlg = $('#ios-install');
+    let deferred = null;
+    const KEY = 'lc_install_hide';
+    const hidden = () => { try { return Date.now() < +(localStorage.getItem(KEY) || 0); } catch (e) { return false; } };
+    const showButtons = () => $$('[data-install]').forEach((b) => (b.hidden = false));
+    // Thanh mời cài: chỉ trên điện thoại, từ lần ghé thứ 2, ẩn 30 ngày khi bấm ✕
+    const offerBar = () => {
+      if (!barEl || hidden() || !matchMedia('(max-width: 760px)').matches || $('.paste-field')) return;
+      let n = 0;
+      try { n = +(localStorage.getItem('lc_visits') || 0); } catch (e) {}
+      if (n >= 2) barEl.hidden = false;
+    };
+    try { if (!sessionStorage.getItem('lc_counted')) { sessionStorage.setItem('lc_counted', '1'); localStorage.setItem('lc_visits', String(+(localStorage.getItem('lc_visits') || 0) + 1)); } } catch (e) {}
+    addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; showButtons(); offerBar(); });
+    if (ios) { showButtons(); offerBar(); }
+    $$('[data-install]').forEach((b) => b.addEventListener('click', async (e) => {
+      e.preventDefault();
+      if (deferred) {
+        deferred.prompt();
+        const r = await deferred.userChoice.catch(() => null);
+        deferred = null;
+        if (r && r.outcome === 'accepted' && barEl) barEl.hidden = true;
+      } else if (dlg) dlg.showModal();
+    }));
+    const x = $('.install-close', barEl || document);
+    if (x) x.addEventListener('click', () => { barEl.hidden = true; try { localStorage.setItem(KEY, String(Date.now() + 30 * 864e5)); } catch (e) {} });
+    addEventListener('appinstalled', () => { if (barEl) barEl.hidden = true; toast(LC.pwa.installed); track('app_install'); });
+  })();
+
   /* Nhớ ngôn ngữ người dùng chọn */
   $$('.lang-switch a, .footer-lang a').forEach((a) =>
     a.addEventListener('click', () => {

@@ -438,6 +438,8 @@ function metricsPanel(ctx, m) {
       ${tile(fmt(T.nextGame, lang), t('admin.m.nextGame'))}
       ${tile(fmt(T.ctaMake, lang), t('admin.m.ctaMake'))}
       ${tile(fmt(T.previews, lang), t('admin.m.previews'))}
+      ${tile(fmt(T.installs, lang), t('admin.m.installs'))}
+      ${tile(fmt(T.appUsers, lang), t('admin.m.appUsers'))}
     </div>
     ${m.daily.length ? `<div class="tbl-scroll"><table class="tbl metrics-daily"><thead><tr><th>${t('admin.m.day')}</th><th>${t('admin.m.visitors')}</th><th>${t('admin.m.plays')}</th><th>${t('admin.m.players')}</th><th>${t('admin.m.starts')}</th><th>${t('admin.m.ok')}</th><th>${t('admin.m.fail')}</th><th>${t('admin.m.signups')}</th></tr></thead><tbody>
       ${m.daily.map((d) => `<tr><td class="nowrap">${esc(d.day.slice(5).split('-').reverse().join('/'))}</td><td class="num">${d.visitors || 0}</td><td class="num">${d.plays || 0}</td><td class="num">${d.players || 0}</td><td class="num">${d.starts || 0}</td><td class="num">${d.ok || 0}</td><td class="num">${d.fail || 0}</td><td class="num">${d.signups || 0}</td></tr>`).join('')}

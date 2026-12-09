@@ -40,7 +40,7 @@ function projectView(env, r) {
     comments: r.comments || 0,
     days: Math.max(0, Math.floor((now() - r.created_at) / 864e5)),
     cover: { a: r.hue1 ?? 280, b: r.hue2 ?? 330, glyph: r.glyph || '✦' },
-    coverUrl: r.cover_key ? `/cover/${r.id}` : null,
+    coverUrl: r.cover_key ? `/cover/${r.id}?v=${r.updated_at || 0}` : null, // đổi ảnh là đổi link → không bị ảnh cũ trong bộ nhớ đệm
     status: r.status,
     userId: r.user_id,
     githubRepo: r.github_repo || null,

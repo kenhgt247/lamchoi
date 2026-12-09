@@ -175,6 +175,20 @@ export default {
       short: 'Contact the author before using it.',
     },
   },
+  pwa: {
+    title: 'Install Làm Chơi as an app',
+    text: 'Open it from your home screen, play full screen.',
+    install: 'Install',
+    footer: 'Install the Làm Chơi app',
+    iosTitle: 'Add Làm Chơi to your Home Screen',
+    iosSteps: [
+      'Tap the <b>Share</b> button <svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" style=\"vertical-align:-3px\"><path d=\"M12 3v12M7 8l5-5 5 5\"/><path d=\"M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7\"/></svg> in Safari’s toolbar.',
+      'Scroll down and choose <b>Add to Home Screen</b>.',
+      'Tap <b>Add</b>. Làm Chơi will sit on your home screen like an app.',
+    ],
+    gotIt: 'Got it',
+    installed: 'Làm Chơi is installed! Open it from your home screen.',
+  },
   paste: {
     label: 'Paste the code AI wrote for you',
     step1: 'Paste code',
@@ -386,6 +400,8 @@ export default {
       nextGame: 'Clicked “Play more”',
       ctaMake: 'Clicked “Want to make one?”',
       previews: 'Pasted-code previews',
+      installs: 'App installs',
+      appUsers: 'People using the app',
       ofPlayers: 'of players',
       ofStarts: 'of starters',
       day: 'Day',
@@ -617,6 +633,7 @@ export default {
     reasons: { spam: 'Spam, ads', scam: 'Scam, malware', adult: 'Adult or violent content', rude: 'Insults, harassment', other: 'Something else' },
   },
   common: {
+    close: 'Close',
     justNow: 'Just now',
     cancel: 'Cancel',
     demoBanner: 'Làm Chơi just opened: projects marked “Sample” are for illustration and disappear once there are enough real ones.',
