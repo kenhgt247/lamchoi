@@ -871,3 +871,14 @@ html[lang=en] .mode-paste b::after { content: 'NEW'; }
 /* Nút đổi ngôn ngữ nhỏ ở chân trang (điện thoại) */
 .footer-bottom .footer-lang a { margin-left: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 38px; min-height: 30px; padding: 0 10px; border-radius: 99px; font-size: 12.5px; font-weight: 700; letter-spacing: .04em; color: var(--muted); text-decoration: none; }
 .footer-bottom .footer-lang a.on { background: #fff; color: #0b0a14; text-decoration: none; }
+
+/* ===== Chơi toàn màn hình trên điện thoại ===== */
+.stage-frame.play-full { position: fixed; inset: 0; z-index: 2000; aspect-ratio: auto; width: 100vw; height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: #000; }
+.stage-frame.play-full iframe { position: relative; inset: auto; flex: 1; width: 100%; height: auto; min-height: 0; }
+.play-full-bar { display: none; }
+.play-full .play-full-bar { display: flex; align-items: center; gap: 10px; flex-shrink: 0; padding: calc(6px + env(safe-area-inset-top)) 8px 6px 14px; background: #0b0a14; border-bottom: 1px solid var(--line); }
+.play-full-name { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.play-full-close { width: 44px; height: 40px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(255,255,255,.08); color: #fff; font-size: 18px; cursor: pointer; }
+html.play-full-on, html.play-full-on body { overflow: hidden; }
+html.play-full-on .tabbar, html.play-full-on .site-header { display: none; }
+.pf-anc { transform: none !important; filter: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; overflow: visible !important; contain: none !important; animation: none !important; }
