@@ -576,3 +576,30 @@ code { font-family: var(--mono); font-size: .88em; padding: 1px 6px; border-radi
   .me-link { display: none; }
   .site-footer { padding-bottom: 20px; }
 }
+
+/* ===== Điện thoại: hero gọn hơn để thấy khung "viết mã" và "Bạn muốn xem gì" ===== */
+@media (max-width: 760px) {
+  .hero { padding: 18px 0 0; gap: 18px; }
+  .badge { padding: 4px 12px 4px 8px; font-size: 12px; }
+  .hero-title { font-size: 27px; margin: 12px 0 10px; line-height: 1.18; }
+  .lead { font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .hero-cta { flex-wrap: nowrap; gap: 8px; margin: 16px 0 6px; }
+  .hero-cta .btn-lg { padding: 11px 14px; font-size: 14px; flex: 1; }
+  .hero-cta .btn-lg svg { width: 16px; height: 16px; }
+  .stats { display: none; }
+  .hero-demo { min-height: 0; }
+  .prompt-box { padding: 12px 14px; }
+  .prompt-line { font-size: 14px; min-height: 40px; }
+  .prompt-code { height: 74px; font-size: 11px; margin: 6px 0 8px; padding: 8px 10px; }
+  .live-card { width: 52%; bottom: -10px; padding: 6px; }
+  .live-preview { height: 60px; font-size: 28px; }
+  .section { margin-top: 40px; }
+  .hero + .section, .hero ~ .section:first-of-type { margin-top: 30px; }
+}
+@media (max-width: 1024px) { .hero { grid-template-columns: minmax(0, 1fr); } .hero-copy, .hero-demo { min-width: 0; } }
+@media (max-width: 760px) {
+  .hero-cta .btn-lg { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.2; text-align: center; }
+  .prompt-line { overflow-wrap: anywhere; }
+}
+.sm-only { display: none; }
+@media (max-width: 760px) { .lg-only { display: none; } .sm-only { display: inline; } .hero-cta .btn-lg { white-space: nowrap; } }

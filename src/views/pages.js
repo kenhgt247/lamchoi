@@ -44,8 +44,8 @@ export function home(ctx, { trending, newest, stats: s, topWeek = [], challenge 
     </h1>
     <p class="lead">${t('home.subtitle')}</p>
     <div class="hero-cta">
-      <a href="${L('/submit')}" class="btn btn-primary btn-lg">${icons.spark}<span>${t('home.ctaSubmit')}</span></a>
-      <a href="${L('/explore')}" class="btn btn-ghost btn-lg">${t('home.ctaExplore')} →</a>
+      <a href="${L('/submit')}" class="btn btn-primary btn-lg">${icons.spark}<span class="lg-only">${t('home.ctaSubmit')}</span><span class="sm-only">${t('nav.submit')}</span></a>
+      <a href="${L('/explore')}" class="btn btn-ghost btn-lg"><span class="lg-only">${t('home.ctaExplore')}</span><span class="sm-only">${t('nav.explore')}</span> →</a>
     </div>
     ${s.projects >= 50 ? `<dl class="stats">
       <div><dt>${fmt(s.projects, lang)}</dt><dd>${t('home.statProjects')}</dd></div>
@@ -338,7 +338,7 @@ ${projectFields(t, { challengeId: ctx.preChallenge }, ctx.challenges || [])}
 }
 
 /* ---------- Hồ sơ ---------- */
-export function profile(ctx, { u, projects, isMe, following }) {
+export function profile(ctx, { u, projects, isMe, following, isAdmin = false }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   return `
@@ -354,7 +354,7 @@ export function profile(ctx, { u, projects, isMe, following }) {
       <div class="kv"><span><b>${u.projectCount}</b> ${t('profile.projects').toLowerCase()}</span><span><b data-followers>${fmt(u.followers || 0, lang)}</b> ${t('profile.followers')}</span></div>
     </div>
     ${!isMe && !u.sample ? `<div class="profile-btns">${followBtn(t, u.handle, following)}</div>` : ''}
-    ${isMe ? `<div class="profile-btns"><a class="btn btn-primary" href="${L('/settings')}">${t('edit.editProfile')}</a><a class="btn btn-ghost" href="/auth/logout">${t('nav.logout')}</a></div>` : ''}
+    ${isMe ? `<div class="profile-btns"><a class="btn btn-primary" href="${L('/settings')}">${t('edit.editProfile')}</a>${isAdmin ? `<a class="btn btn-ghost" href="${L('/admin')}">⚙ ${t('nav.admin')}</a>` : ''}<a class="btn btn-ghost" href="/auth/logout">${t('nav.logout')}</a></div>` : ''}
   </div>
 </section>
 <section class="wrap section">

@@ -141,7 +141,7 @@ async function page(request, env, url, user) {
       const projects = u.sample ? R.sampleProjectsOf(u.handle) : await R.listProjects(env, { userId: u.id, sort: 'new', limit: 96 });
       const isMe = !!user && user.id === u.id;
       const following = await R.isFollowing(env, user?.id, u.id);
-      return render({ title: u.name, description: u.bio, active: isMe ? 'me' : '', body: P.profile(ctx, { u, projects, isMe, following }) });
+      return render({ title: u.name, description: u.bio, active: isMe ? 'me' : '', body: P.profile(ctx, { u, projects, isMe, following, isAdmin: isMe && !!user?.isAdmin }) });
     }
   }
   return render({ title: t('common.notFoundTitle'), body: P.notFound(ctx) }, 404);
