@@ -409,7 +409,7 @@ function metricsPanel(ctx, m) {
   </div>`;
 }
 
-export function admin(ctx, { metrics = null, reports, projects, stats, review, challenges = [], seedLeft = 0, forum = { reports: [], posts: [] }, forumEmpty = false }) {
+export function admin(ctx, { metrics = null, reports, projects, stats, review, challenges = [], seedLeft = 0, seedNoCover = 0, forum = { reports: [], posts: [] }, forumEmpty = false }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const pct = Math.min(100, Math.round((stats.storageMB / 10240) * 1000) / 10);
@@ -428,7 +428,8 @@ export function admin(ctx, { metrics = null, reports, projects, stats, review, c
 
   ${metricsPanel(ctx, metrics)}
 
-  ${seedLeft ? `<div class="panel seed-panel"><h2>🧧 ${t('admin.seedTitle')}</h2><p class="muted">${t('admin.seedText', { n: seedLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-tet">${t('admin.seedButton')}</button></div>` : ''}
+  ${seedLeft ? `<div class="panel seed-panel"><h2>🧧 ${t('admin.seedTitle')}</h2><p class="muted">${t('admin.seedText', { n: seedLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-tet">${t('admin.seedButton')}</button></div>`
+    : seedNoCover ? `<div class="panel seed-panel"><h2>🖼️ ${t('admin.seedCoverTitle')}</h2><p class="muted">${t('admin.seedCoverText', { n: seedNoCover })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-tet">${t('admin.seedCoverButton')}</button></div>` : ''}
 
   <div class="panel">
     <h2>⏳ ${t('admin.review')} <small class="muted">${review.length}</small></h2>
@@ -680,10 +681,22 @@ function projectFields(t, v = {}, challenges = []) {
         ).join('')}
       </div>
     </div>
-    <div class="field-row">
-      <div class="field"><label for="gh">${t('submit.github')}</label><input id="gh" name="github" type="url" value="${esc(v.github || '')}" placeholder="https://github.com/…"></div>
-      <div class="field"><label for="cover">${t('submit.cover')}</label><input id="cover" name="cover" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
-        ${v.coverUrl ? `<label class="agree small"><input type="checkbox" name="removeCover"> <span>${t('edit.removeCover')}</span></label>` : `<p class="hint">${t('submit.coverHint')}</p>`}</div>
+    <div class="field"><label for="gh">${t('submit.github')}</label><input id="gh" name="github" type="url" value="${esc(v.github || '')}" placeholder="https://github.com/…"></div>
+    <div class="field cover-field" data-cover>
+      <label for="cover">${t('submit.cover')}</label>
+      <div class="cover-box" tabindex="0" role="button" aria-label="${esc(t('submit.coverPick'))}">
+        <canvas class="cover-canvas" width="1200" height="750" hidden></canvas>
+        ${v.coverUrl ? `<img class="cover-current" src="${esc(v.coverUrl)}" alt="">` : ''}
+        <div class="cover-empty"${v.coverUrl ? ' hidden' : ''}><span class="cover-ico">🖼️</span><b>${t('submit.coverPick')}</b><small>${t('submit.coverPickHint')}</small></div>
+      </div>
+      <input id="cover" name="cover" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+      <div class="cover-tools" hidden>
+        <label class="cover-zoom-wrap">🔍 <input type="range" class="cover-zoom" min="1" max="3" step="0.01" value="1" aria-label="Zoom"></label>
+        <span class="muted small cover-drag-hint">${t('submit.coverDrag')}</span>
+        <button type="button" class="link-btn cover-change">${t('submit.coverChange')}</button>
+        <button type="button" class="link-btn cover-clear">${t('submit.coverRemove')}</button>
+      </div>
+      ${v.coverUrl ? `<label class="agree small"><input type="checkbox" name="removeCover"> <span>${t('edit.removeCover')}</span></label>` : `<p class="hint">${t('submit.coverHint')}</p>`}
     </div>`;
 }
 
