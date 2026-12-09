@@ -48,6 +48,11 @@ function projectView(env, r) {
     deployedAt: r.deployed_at || null,
     ogUrl: r.og_key ? `/og/${r.id}.png?v=${r.og_at}` : null,
     flags: r.flags ? JSON.parse(r.flags) : [],
+    challengeId: r.challenge_id || null,
+    remixOf: r.remix_of || null,
+    score: r.score ?? null,
+    updatedAt: r.updated_at,
+    createdAt: r.created_at,
     ogStale: !r.og_at || r.og_at < r.updated_at,
     author: userView(r, 'u_'),
     sample: false,
@@ -199,4 +204,92 @@ export async function adminData(env) {
     },
     review,
   };
+}
+
+/* ---------- Top tuần & thử thách ---------- */
+export const vnDay = (ms) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
+
+/** Điểm = lượt chạy + lượt thích × 5 + số người góp ý × 8, tính trong khoảng thời gian */
+async function ranked(env, { from, to, extraWhere = '', binds = [], limit = 20 }) {
+  const sql = `SELECT * FROM (
+      SELECT p.*, u.handle AS u_handle, u.name AS u_name, u.hue AS u_hue, u.avatar_url AS u_avatar_url, u.id AS u_id,
+        COALESCE(pl.n, 0) + COALESCE(lk.n, 0) * 5 + COALESCE(cm.n, 0) * 8 AS score
+      FROM projects p JOIN users u ON u.id = p.user_id
+      LEFT JOIN (SELECT project_id, SUM(n) AS n FROM plays_daily WHERE day >= ? AND day <= ? GROUP BY project_id) pl ON pl.project_id = p.id
+      LEFT JOIN (SELECT project_id, COUNT(*) AS n FROM likes WHERE created_at >= ? AND created_at <= ? GROUP BY project_id) lk ON lk.project_id = p.id
+      LEFT JOIN (SELECT project_id, COUNT(DISTINCT user_id) AS n FROM comments WHERE created_at >= ? AND created_at <= ? GROUP BY project_id) cm ON cm.project_id = p.id
+      WHERE p.status = 'live' ${extraWhere}
+    ) WHERE score > 0 ORDER BY score DESC, created_at DESC LIMIT ?`;
+  const { results } = await env.DB.prepare(sql).bind(vnDay(from), vnDay(to), from, to, from, to, ...binds, limit).all();
+  return results.map((x) => projectView(env, x));
+}
+
+export function topWeek(env, limit = 20) {
+  const to = now();
+  return ranked(env, { from: to - 7 * 864e5, to, limit });
+}
+
+export async function topAll(env, limit = 20) {
+  const { results } = await env.DB.prepare(
+    `${SELECT} WHERE p.status = 'live' ORDER BY (p.plays + p.likes * 5 + p.comments * 8) DESC LIMIT ?`
+  ).bind(limit).all();
+  return results.map((x) => projectView(env, x));
+}
+
+export async function recordPlay(env, projectId) {
+  await env.DB.batch([
+    env.DB.prepare('UPDATE projects SET plays = plays + 1 WHERE id = ?').bind(projectId),
+    env.DB.prepare('INSERT INTO plays_daily (project_id, day, n) VALUES (?, ?, 1) ON CONFLICT(project_id, day) DO UPDATE SET n = n + 1').bind(projectId, vnDay(now())),
+  ]);
+}
+
+function challengeView(c, lang) {
+  if (!c) return null;
+  const t = now();
+  return {
+    ...c,
+    title: lang === 'en' ? c.title_en || c.title_vi : c.title_vi,
+    desc: lang === 'en' ? c.desc_en || c.desc_vi : c.desc_vi,
+    state: t < c.starts_at ? 'upcoming' : t > c.ends_at ? 'ended' : 'active',
+  };
+}
+
+export async function listChallenges(env, lang) {
+  const { results } = await env.DB.prepare('SELECT * FROM challenges ORDER BY starts_at DESC LIMIT 50').all();
+  return results.map((c) => challengeView(c, lang));
+}
+
+export async function activeChallenges(env, lang) {
+  const t = now();
+  const { results } = await env.DB.prepare('SELECT * FROM challenges WHERE starts_at <= ? AND ends_at >= ? ORDER BY ends_at ASC').bind(t, t).all();
+  return results.map((c) => challengeView(c, lang));
+}
+
+export async function getChallenge(env, slugOrId, lang) {
+  const c = await env.DB.prepare('SELECT * FROM challenges WHERE slug = ? OR id = ?').bind(slugOrId, slugOrId).first();
+  return challengeView(c, lang);
+}
+
+export async function challengeEntries(env, c) {
+  const scored = await ranked(env, { from: c.starts_at, to: c.ends_at, extraWhere: 'AND p.challenge_id = ?', binds: [c.id], limit: 200 });
+  const { results } = await env.DB.prepare(`${SELECT} WHERE p.status = 'live' AND p.challenge_id = ? ORDER BY p.created_at DESC LIMIT 200`).bind(c.id).all();
+  const seen = new Set(scored.map((p) => p.id));
+  return scored.concat(results.filter((x) => !seen.has(x.id)).map((x) => ({ ...projectView(env, x), score: 0 })));
+}
+
+/* ---------- Làm lại (remix) ---------- */
+export async function remixInfo(env, p) {
+  const src = p.remixOf
+    ? await env.DB.prepare('SELECT p.slug, p.name, u.name AS author, u.handle FROM projects p JOIN users u ON u.id = p.user_id WHERE p.id = ?').bind(p.remixOf).first()
+    : null;
+  const c = await env.DB.prepare("SELECT COUNT(*) AS n FROM projects WHERE remix_of = ? AND status = 'live'").bind(p.id).first();
+  return { source: src, count: c?.n || 0 };
+}
+
+/* ---------- SEO ---------- */
+export async function sitemapData(env) {
+  const p = (await env.DB.prepare("SELECT slug, updated_at FROM projects WHERE status = 'live' ORDER BY updated_at DESC LIMIT 5000").all()).results;
+  const u = (await env.DB.prepare("SELECT DISTINCT u.handle FROM users u JOIN projects p ON p.user_id = u.id WHERE p.status = 'live' LIMIT 5000").all()).results;
+  const c = (await env.DB.prepare('SELECT slug, created_at FROM challenges LIMIT 500').all()).results;
+  return { projects: p, users: u, challenges: c };
 }

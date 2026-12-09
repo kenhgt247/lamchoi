@@ -415,6 +415,39 @@
   if (location.hash === '#report' && rdlg) setTimeout(() => (isSample ? null : rdlg.showModal()), 300);
   try { if (sessionStorage.getItem('lc_review')) { sessionStorage.removeItem('lc_review'); toast(LC.msg.review); } } catch (e) {}
 
+  /* Đếm ngược thử thách */
+  const cds = $$('.countdown[data-ends]');
+  if (cds.length) {
+    const tick = () => cds.forEach((el) => {
+      let s = Math.max(0, Math.floor((+el.dataset.ends - Date.now()) / 1000));
+      const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+      el.querySelector('b').textContent = (d ? d + ' ' + LC.cd.d + ' ' : '') + h + ' ' + LC.cd.h + ' ' + m + ' ' + LC.cd.m;
+    });
+    tick(); setInterval(tick, 30000);
+  }
+
+  /* Làm lại (remix) */
+  const rx = $('[data-remix]');
+  if (rx) rx.addEventListener('click', async () => {
+    if (!LC.loggedIn) { location.href = LC.login; return; }
+    rx.classList.add('busy');
+    try {
+      const r = await post(api('remix'));
+      try { sessionStorage.setItem('lc_remix', '1'); } catch (e) {}
+      location.href = (LC.lang === 'en' ? '/en' : '') + '/p/' + r.slug + '/edit';
+    } catch (e) { rx.classList.remove('busy'); }
+  });
+  try { if (sessionStorage.getItem('lc_remix')) { sessionStorage.removeItem('lc_remix'); toast(LC.remixDone); } } catch (e) {}
+
+  /* Quản trị: tạo thử thách */
+  const chf = $('#challenge-form');
+  if (chf) chf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('#ch-error').textContent = '';
+    try { await post('/api/admin/challenges', Object.fromEntries(new FormData(chf))); location.reload(); }
+    catch (err) { $('#ch-error').textContent = E(err.message); }
+  });
+
   /* Quản trị */
   $$('[data-admin]').forEach((b) =>
     b.addEventListener('click', async () => {

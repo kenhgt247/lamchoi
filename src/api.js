@@ -1,8 +1,8 @@
 // Các API (đăng dự án, thích, góp ý, báo cáo, xoá, quản trị)
 import { json, newId, now, slugify, hashHue, glyphFor, isHttpUrl, sameOrigin } from './lib/util.js';
-import { prepareFiles, prepareZip, fetchGithubZip, storeFiles, deletePrefix, UploadError } from './lib/sitefiles.js';
+import { prepareFiles, prepareZip, fetchGithubZip, storeFiles, deletePrefix, readSiteFiles, UploadError } from './lib/sitefiles.js';
 import { newToken } from './lib/util.js';
-import { appUrl } from './data/repo.js';
+import { appUrl, recordPlay } from './data/repo.js';
 import { RESERVED } from './lib/auth.js';
 import { scanFiles } from './lib/scan.js';
 import { CATEGORIES, LICENSES, AI_TOOLS } from './data/sample.js';
@@ -28,6 +28,14 @@ async function notify(env, { userId, type, actorId, projectId, data = {} }) {
   await env.DB.prepare('INSERT INTO notifications (id, user_id, type, actor_id, project_id, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .bind(newId(), userId, type, actorId, projectId, JSON.stringify(data), now())
     .run();
+}
+
+/** Thử thách đang mở mà dự án muốn tham gia (hoặc null) */
+async function pickChallenge(env, id) {
+  if (!id) return null;
+  const t = now();
+  const c = await env.DB.prepare('SELECT id FROM challenges WHERE id = ? AND starts_at <= ? AND ends_at >= ?').bind(id, t, t).first();
+  return c ? c.id : null;
 }
 
 async function notifyFollowers(env, ownerId, projectId) {
@@ -99,17 +107,18 @@ async function createProject(request, env, user) {
   }
   if (prepared) await storeFiles(env.SITES, slug, prepared.files);
 
+  const challengeId = await pickChallenge(env, get('challenge'));
   const t = now();
   const scan = prepared ? scanFiles(prepared.files) : { suspicious: false, reasons: [] };
   const status = scan.suspicious ? 'review' : 'live';
   await env.DB.prepare(
-    `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, url, github, github_repo, cover_key, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at, deployed_at, status, flags)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, url, github, github_repo, cover_key, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at, deployed_at, status, flags, challenge_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(id, slug, user.id, name, tagline, description, category, JSON.stringify(tools), license, mode, mode === 'link' ? url : null,
       github || (repo ? `https://github.com/${repo}` : null), repo, coverKey,
       hashHue(slug), hashHue(slug, 7), glyphFor(name), prepared?.files.length || 0, prepared?.size || 0, t, t, prepared ? t : null,
-      status, scan.reasons.length ? JSON.stringify(scan.reasons) : null)
+      status, scan.reasons.length ? JSON.stringify(scan.reasons) : null, challengeId)
     .run();
   if (status === 'live') await notifyFollowers(env, user.id, id);
 
@@ -210,14 +219,14 @@ export async function handleApi(request, env, user, path) {
     }
   }
 
-  m = path.match(/^\/api\/projects\/([a-z0-9-]+)\/(like|comments|play|report|delete|update|token|edit|og)$/);
+  m = path.match(/^\/api\/projects\/([a-z0-9-]+)\/(like|comments|play|report|delete|update|token|edit|og|remix)$/);
   if (m) {
     const [, slug, action] = m;
     const p = await projectRow(env, slug);
     if (!p) return action === 'play' ? json({ ok: true }) : fail('sample', 404);
 
     if (action === 'play') {
-      await env.DB.prepare('UPDATE projects SET plays = plays + 1 WHERE id = ?').bind(p.id).run();
+      if (p.status === 'live') await recordPlay(env, p.id);
       return json({ ok: true });
     }
     if (action === 'report') {
@@ -260,6 +269,27 @@ export async function handleApi(request, env, user, path) {
       await notify(env, { userId: p.user_id, type: 'comment', actorId: user.id, projectId: p.id, data: { text: text.slice(0, 140) } });
       return json({ ok: true });
     }
+    if (action === 'remix') {
+      if (p.status !== 'live' || p.mode !== 'hosted' || !['remix', 'commercial'].includes(p.license)) return fail('no_remix', 403);
+      const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM projects WHERE user_id = ? AND created_at > ?').bind(user.id, now() - 864e5).first();
+      if ((n?.n || 0) >= DAILY_LIMIT) return fail('daily_limit', 429);
+      const files = await readSiteFiles(env.SITES, p.slug);
+      if (!files.length) return fail('upload_empty');
+      const id = newId();
+      const name = `${p.name} (làm lại)`.slice(0, 60);
+      const slug = await uniqueSlug(env, `${p.slug}-lam-lai`);
+      await storeFiles(env.SITES, slug, files);
+      const t = now();
+      const size = files.reduce((s, f) => s + f.data.length, 0);
+      await env.DB.prepare(
+        `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at, deployed_at, status, remix_of)
+         VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, 'hosted', ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?)`
+      )
+        .bind(id, slug, user.id, name, p.tagline, p.category, p.tools, p.license, hashHue(slug), hashHue(slug, 7), glyphFor(name), files.length, size, t, t, t, p.id)
+        .run();
+      await notify(env, { userId: p.user_id, type: 'remix', actorId: user.id, projectId: p.id });
+      return json({ ok: true, slug });
+    }
     if (action === 'edit') {
       if (p.user_id !== user.id) return fail('forbidden', 403);
       let form;
@@ -285,9 +315,10 @@ export async function handleApi(request, env, user, path) {
         coverKey = null;
       }
       await env.DB.prepare(
-        'UPDATE projects SET name = ?, tagline = ?, description = ?, category = ?, tools = ?, license = ?, github = ?, cover_key = ?, glyph = ?, updated_at = ? WHERE id = ?'
+        'UPDATE projects SET name = ?, tagline = ?, description = ?, category = ?, tools = ?, license = ?, github = ?, cover_key = ?, glyph = ?, challenge_id = ?, updated_at = ? WHERE id = ?'
       )
-        .bind(name, get('tagline').slice(0, 120), get('description').slice(0, 3000), category, JSON.stringify(tools), license, github || null, coverKey, glyphFor(name), now(), p.id)
+        .bind(name, get('tagline').slice(0, 120), get('description').slice(0, 3000), category, JSON.stringify(tools), license, github || null, coverKey, glyphFor(name),
+          form.has('challenge') ? (await pickChallenge(env, get('challenge'))) || (get('challenge') === p.challenge_id ? p.challenge_id : null) : p.challenge_id, now(), p.id)
         .run();
       return json({ ok: true });
     }
@@ -369,6 +400,33 @@ export async function handleApi(request, env, user, path) {
     }
     return json({ ok: true });
   }
+  if (path === '/api/admin/challenges') {
+    if (!user?.isAdmin) return fail('forbidden', 403);
+    const b = await request.json().catch(() => ({}));
+    const titleVi = String(b.title_vi || '').trim().slice(0, 80);
+    const starts = Date.parse(b.starts + 'T00:00:00+07:00');
+    const ends = Date.parse(b.ends + 'T23:59:59+07:00');
+    if (titleVi.length < 3 || !starts || !ends || ends <= starts) return fail('challenge');
+    let slug = slugify(b.slug || titleVi, 40) || 'thu-thach';
+    for (let i = 2; await env.DB.prepare('SELECT 1 FROM challenges WHERE slug = ?').bind(slug).first(); i++) slug = `${slugify(b.slug || titleVi, 36)}-${i}`;
+    await env.DB.prepare(
+      'INSERT INTO challenges (id, slug, emoji, title_vi, title_en, desc_vi, desc_en, starts_at, ends_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    )
+      .bind(newId(), slug, String(b.emoji || '🏆').slice(0, 8), titleVi, String(b.title_en || '').trim().slice(0, 80) || titleVi,
+        String(b.desc_vi || '').slice(0, 2000), String(b.desc_en || '').slice(0, 2000), starts, ends, now())
+      .run();
+    return json({ ok: true, slug });
+  }
+  m = path.match(/^\/api\/admin\/challenges\/([a-f0-9]+)\/delete$/);
+  if (m) {
+    if (!user?.isAdmin) return fail('forbidden', 403);
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM challenges WHERE id = ?').bind(m[1]),
+      env.DB.prepare('UPDATE projects SET challenge_id = NULL WHERE challenge_id = ?').bind(m[1]),
+    ]);
+    return json({ ok: true });
+  }
+
   m = path.match(/^\/api\/admin\/reports\/([a-f0-9]+)\/resolve$/);
   if (m) {
     if (!user?.isAdmin) return fail('forbidden', 403);
