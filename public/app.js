@@ -209,6 +209,10 @@
       if (!isSample) fetch(api('play'), { method: 'POST' }).catch(() => {});
     });
   }
+  // Đo lường "Chơi thêm" và lời mời "Bạn cũng muốn làm?"
+  $$('[data-next]').forEach((a) => a.addEventListener('click', () => track('next_game', { s: a.dataset.next })));
+  const ctaMake = $('[data-cta-make]');
+  if (ctaMake) ctaMake.addEventListener('click', () => track('cta_make', { s: ($('.project') || {}).dataset?.slug || '' }));
   // Đến từ "Chơi ngay" → chạy luôn, không phải bấm thêm
   if (runBtn && location.hash === '#play') { history.replaceState(null, '', location.pathname + location.search); runBtn.click(); }
   const fsBtn = $('[data-fullscreen]');
@@ -948,6 +952,8 @@
     const tpl = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
     form.addEventListener('submit', (e) => {
       e.preventDefault();
+      // Khách chưa đăng nhập: code đã dán được giữ lại, đăng nhập xong quay về đây
+      if (!LC.loggedIn) { location.href = LC.login; return; }
       errEl.textContent = '';
       const fd = new FormData(form);
       if (fd.get('mode') === 'paste') {
