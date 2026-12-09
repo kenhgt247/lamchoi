@@ -285,7 +285,7 @@ export default {
     terms: 'Quy định',
     privacy: 'Quyền riêng tư',
     report: 'Báo cáo vi phạm',
-    madeIn: 'Làm tại Việt Nam, cùng AI',
+    rights: 'Bảo lưu mọi quyền.',
   },
   notif: {
     forum_replyOne: '<b>{name}</b> đã trả lời bài <b>{project}</b>: “{text}”',
