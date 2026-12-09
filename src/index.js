@@ -8,7 +8,7 @@ import * as P from './views/pages.js';
 import * as R from './data/repo.js';
 import { CATEGORIES } from './data/sample.js';
 import { currentUser, startGoogle, finishGoogle, logout, upsertUser, createSession } from './lib/auth.js';
-import { serveSite, readSiteFiles } from './lib/sitefiles.js';
+import { serveSite, readSiteFiles, edgeCached } from './lib/sitefiles.js';
 import { createZip } from './lib/zip.js';
 import { TET_GAMES } from './data/seed-tet.js';
 import { handleApi } from './api.js';
@@ -213,19 +213,26 @@ export default {
     // 3) File tĩnh (CSS, JS, ảnh, demo)
     if (/\.(css|js|svg|png|ico|txt|webmanifest|html)$/.test(url.pathname)) {
       const res = await env.ASSETS.fetch(request);
-      if (res.status !== 404) return res;
+      if (res.status !== 404) {
+        // Có ?v= thì lưu lâu (đổi phiên bản là tải mới), không có thì lưu 1 giờ
+        const out = new Response(res.body, res);
+        out.headers.set('cache-control', url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'public, max-age=3600');
+        return out;
+      }
     }
 
     // 4) Ảnh bìa dự án + ảnh chia sẻ Facebook/Zalo
     const m = url.pathname.match(/^\/(cover|og|media)\/([a-f0-9]+)(\.png)?$/);
     if (m) {
-      const obj = await env.SITES.get(m[1] === 'og' ? `og/${m[2]}.png` : m[1] === 'media' ? `m/${m[2]}` : `c/${m[2]}`);
-      if (!obj) return new Response('Not found', { status: 404 });
-      const h = new Headers();
-      obj.writeHttpMetadata(h);
-      h.set('cache-control', 'public, max-age=86400');
-      h.set('x-content-type-options', 'nosniff');
-      return new Response(obj.body, { headers: h });
+      return edgeCached(request, 86400, async () => {
+        const obj = await env.SITES.get(m[1] === 'og' ? `og/${m[2]}.png` : m[1] === 'media' ? `m/${m[2]}` : `c/${m[2]}`);
+        if (!obj) return new Response('Not found', { status: 404 });
+        const h = new Headers();
+        obj.writeHttpMetadata(h);
+        h.set('cache-control', 'public, max-age=86400');
+        h.set('x-content-type-options', 'nosniff');
+        return new Response(obj.body, { headers: h });
+      });
     }
 
     // 4b) SEO: sitemap + robots

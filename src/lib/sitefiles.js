@@ -150,11 +150,19 @@ function notFound(msg) {
 /** Phục vụ dự án ở <slug>.lamchoi.app */
 export async function serveSite(request, env, slug) {
   if (!/^[a-z0-9-]{1,60}$/.test(slug)) return notFound('Không tìm thấy dự án.');
-  const row = await env.DB.prepare("SELECT status FROM projects WHERE slug = ? AND mode = 'hosted'").bind(slug).first();
+  const row = await projectStatus(env, slug);
   if (!row) return notFound('Không tìm thấy dự án này.');
   if (row.status === 'review') return notFound('Dự án này đang chờ quản trị viên duyệt. Quay lại sau ít phút nhé.<br>This project is waiting for review.');
   if (row.status !== 'live') return notFound('Dự án này đã bị tạm ẩn.');
 
+  // Lấy từ bộ nhớ đệm của Cloudflare gần người dùng (R2 ở xa nên đây là phần tăng tốc lớn nhất)
+  if (request.method === 'GET' && !request.headers.get('if-none-match')) {
+    return edgeCached(request, 120, () => readSite(request, env, slug));
+  }
+  return readSite(request, env, slug);
+}
+
+async function readSite(request, env, slug) {
   const url = new URL(request.url);
   let path;
   try { path = cleanPath(decodeURIComponent(url.pathname)); } catch { path = null; }
@@ -207,4 +215,31 @@ export async function readSiteFiles(bucket, slug) {
     files.push(...got.filter(Boolean));
   }
   return files;
+}
+
+/* ---------- Bộ nhớ đệm ---------- */
+const STATUS = new Map(); // slug -> { row, at }
+async function projectStatus(env, slug) {
+  const hit = STATUS.get(slug);
+  if (hit && Date.now() - hit.at < 20000) return hit.row;
+  const row = await env.DB.prepare("SELECT status FROM projects WHERE slug = ? AND mode = 'hosted'").bind(slug).first();
+  STATUS.set(slug, { row, at: Date.now() });
+  if (STATUS.size > 5000) STATUS.clear();
+  return row;
+}
+
+/** Lưu phản hồi GET vào bộ nhớ đệm Cloudflare (caches.default) trong `ttl` giây */
+export async function edgeCached(request, ttl, make) {
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  if (!cache || request.method !== 'GET') return make();
+  const key = new Request(new URL(request.url).toString(), { method: 'GET' });
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const res = await make();
+  if (res.status === 200) {
+    const copy = new Response(res.clone().body, res);
+    copy.headers.set('cache-control', `public, max-age=${ttl}`);
+    await cache.put(key, copy);
+  }
+  return res;
 }

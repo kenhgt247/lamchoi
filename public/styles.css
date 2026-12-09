@@ -715,3 +715,15 @@ code { font-family: var(--mono); font-size: .88em; padding: 1px 6px; border-radi
   .f-toolbar .seg { overflow-x: auto; scrollbar-width: none; }
   .f-toolbar .seg a { flex: 0 0 auto; }
 }
+
+/* ===== Bấm nhanh hơn trên điện thoại ===== */
+a, button, label, summary, .btn, .card-link { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.btn:active, .cat-pill:active, .tabbar a:active, .vote:active, .icon-btn:active { transform: scale(.96); transition-duration: .05s; }
+.tabbar a:active { opacity: .7; }
+.btn.loading:disabled, .btn.loading.busy { position: relative; color: transparent !important; }
+.btn.loading:disabled::after, .btn.loading.busy::after { content: ''; position: absolute; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; animation: spin .7s linear infinite; }
+.card:active { transform: scale(.98); }
+
+/* Thanh chạy trên đầu khi chuyển trang */
+.nav-bar { position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 200; background: var(--grad-btn); box-shadow: 0 0 10px #ec4899; transition: width 8s cubic-bezier(.1,.7,.1,1); }
+body.nav-loading .nav-bar { width: 90%; }
