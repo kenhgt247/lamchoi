@@ -89,14 +89,24 @@
 
   /* Thanh chạy trên đầu ngay khi bấm sang trang khác */
   const bar = document.createElement('div'); bar.className = 'nav-bar'; document.body.appendChild(bar);
+  let navTo = '';
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href]');
     if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || a.target || a.hasAttribute('download')) return;
     const u = new URL(a.href, location.href);
     if (u.origin !== location.origin || u.pathname.startsWith('/download/') || (u.pathname === location.pathname && u.hash)) return;
+    // Bấm lại cùng link khi trang đang tải: bỏ qua (bấm nhiều lần sẽ làm trình duyệt tải lại từ đầu, càng chậm)
+    if (navTo === u.href) { e.preventDefault(); return; }
+    navTo = u.href;
     document.body.classList.add('nav-loading');
+    $$('a.is-going').forEach((x) => x.classList.remove('is-going'));
+    a.classList.add('is-going'); // link vừa bấm mờ đi + vòng xoay nhỏ: biết ngay là đã nhận lệnh
   });
-  addEventListener('pageshow', () => document.body.classList.remove('nav-loading'));
+  addEventListener('pageshow', () => {
+    navTo = '';
+    document.body.classList.remove('nav-loading');
+    $$('a.is-going').forEach((x) => x.classList.remove('is-going'));
+  });
 
   /* Phản hồi tức thì khi bấm: nút gửi form hiện vòng xoay */
   document.addEventListener('click', (e) => {
