@@ -47,6 +47,7 @@ function projectView(env, r) {
     hasToken: !!r.deploy_token_hash,
     deployedAt: r.deployed_at || null,
     ogUrl: r.og_key ? `/og/${r.id}.png?v=${r.og_at}` : null,
+    flags: r.flags ? JSON.parse(r.flags) : [],
     ogStale: !r.og_at || r.og_at < r.updated_at,
     author: userView(r, 'u_'),
     sample: false,
@@ -121,13 +122,14 @@ export async function getUserByHandle(env, handle) {
   const r = await env.DB.prepare('SELECT * FROM users WHERE handle = ? AND banned = 0').bind(handle).first();
   if (r) {
     const c = await env.DB.prepare("SELECT COUNT(*) AS n FROM projects WHERE user_id = ? AND status = 'live'").bind(r.id).first();
+    const fl = await env.DB.prepare('SELECT COUNT(*) AS n FROM follows WHERE followee_id = ?').bind(r.id).first();
     let links = {};
     try { links = JSON.parse(r.links || '{}'); } catch {}
-    return { id: r.id, handle: r.handle, name: r.name, hue: r.hue, avatar: r.avatar_url, bio: r.bio || '', links, joined: r.created_at, projectCount: c?.n || 0, sample: false };
+    return { id: r.id, handle: r.handle, name: r.name, hue: r.hue, avatar: r.avatar_url, bio: r.bio || '', links, joined: r.created_at, projectCount: c?.n || 0, followers: fl?.n || 0, sample: false };
   }
   const s = S.getUser(handle);
   if (!s) return null;
-  return { ...s, id: null, avatar: null, joined: new Date(s.joined).getTime(), projectCount: S.projects.filter((p) => p.author === s.handle).length, sample: true };
+  return { ...s, id: null, avatar: null, joined: new Date(s.joined).getTime(), projectCount: S.projects.filter((p) => p.author === s.handle).length, followers: s.followers, sample: true };
 }
 
 export function sampleProjectsOf(handle) {
@@ -166,4 +168,35 @@ export async function listNotifications(env, userId) {
     actor: n.actor_id ? { name: n.a_name, hue: n.a_hue, avatar: n.a_avatar, handle: n.a_handle } : null,
     project: n.p_slug ? { name: n.p_name, slug: n.p_slug } : null,
   }));
+}
+
+export async function isFollowing(env, followerId, followeeId) {
+  if (!followerId || !followeeId || followerId === followeeId) return false;
+  return !!(await env.DB.prepare('SELECT 1 FROM follows WHERE follower_id = ? AND followee_id = ?').bind(followerId, followeeId).first());
+}
+
+export async function adminData(env) {
+  const day = now() - 864e5;
+  const one = (sql, ...b) => env.DB.prepare(sql).bind(...b).first();
+  const [users, usersToday, projects, projectsToday, storage, reportsOpen, reviewCount] = await Promise.all([
+    one('SELECT COUNT(*) AS n FROM users'),
+    one('SELECT COUNT(*) AS n FROM users WHERE created_at > ?', day),
+    one('SELECT COUNT(*) AS n FROM projects'),
+    one('SELECT COUNT(*) AS n FROM projects WHERE created_at > ?', day),
+    one('SELECT COALESCE(SUM(size_bytes),0) AS n FROM projects'),
+    one('SELECT COUNT(*) AS n FROM reports WHERE resolved = 0'),
+    one("SELECT COUNT(*) AS n FROM projects WHERE status = 'review'"),
+  ]);
+  const review = (await env.DB.prepare(
+    `SELECT p.slug, p.name, p.flags, p.created_at, u.handle, u.email FROM projects p JOIN users u ON u.id = p.user_id WHERE p.status = 'review' ORDER BY p.updated_at DESC LIMIT 100`
+  ).all()).results.map((x) => ({ ...x, flags: x.flags ? JSON.parse(x.flags) : [] }));
+  return {
+    stats: {
+      users: users?.n || 0, usersToday: usersToday?.n || 0,
+      projects: projects?.n || 0, projectsToday: projectsToday?.n || 0,
+      storageMB: Math.round(((storage?.n || 0) / 1048576) * 10) / 10,
+      reports: reportsOpen?.n || 0, review: reviewCount?.n || 0,
+    },
+    review,
+  };
 }

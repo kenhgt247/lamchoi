@@ -81,6 +81,7 @@ export default {
     empty: 'Nothing matches yet. Try another keyword.',
   },
   project: {
+    reviewNote: 'This project is waiting for review: we spotted a password field, banking terms or content that needs checking. An admin will review it soon and you will be notified.',
     manage: 'Manage project',
     updateTitle: 'Publish a new version',
     updateFile: 'Upload new file (.html / .zip)',
@@ -200,6 +201,7 @@ export default {
     preview: 'Card preview',
   },
   profile: {
+    following: 'Following',
     noProjects: 'No projects yet.',
     firstProject: 'Post your first project',
     projects: 'Projects',
@@ -231,6 +233,9 @@ export default {
     madeIn: 'Made in Vietnam, with AI',
   },
   notif: {
+    followOne: '<b>{name}</b> started following you',
+    new_projectOne: '<b>{name}</b> just posted a new project: <b>{project}</b>',
+    approvedOne: 'Your project <b>{project}</b> was approved and is live 🎉',
     commentOne: '<b>{name}</b> left feedback on <b>{project}</b>: “{text}”',
     likeOne: '<b>{name}</b> liked <b>{project}</b>',
     title: 'Notifications',
@@ -280,6 +285,7 @@ export default {
     generic: 'Something went wrong, please try again.',
   },
   msg: {
+    review: 'Your project is waiting for admin review; you will be notified when it goes live.',
     updated: 'Updated! Reloading…',
     uploading: 'Uploading… {p}%',
     processing: 'Putting it live…',
@@ -288,6 +294,16 @@ export default {
     skipped: 'Skipped {n} unsupported files.',
   },
   admin: {
+    users: 'Users',
+    projectsCount: 'Projects',
+    today: 'today',
+    storage: 'R2 storage',
+    free: 'free',
+    review: 'Awaiting review',
+    reviewHint: 'Projects showing signs of scams, impersonation or gambling land here automatically. Open them, then Approve or Hide.',
+    noReview: 'Nothing waiting for review.',
+    approve: 'Approve',
+    flags: { password: 'Password field', card: 'Card number', otp: 'OTP code', bank: 'Bank/wallet', brand_login: 'Fake login', crypto: 'Crypto wallet', exfil: 'Sends data to Telegram/Discord', gambling: 'Gambling' },
     title: 'Admin',
     reports: 'Open reports',
     noReports: 'No reports. All quiet!',

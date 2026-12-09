@@ -4,6 +4,7 @@ import { prepareFiles, prepareZip, fetchGithubZip, storeFiles, deletePrefix, Upl
 import { newToken } from './lib/util.js';
 import { appUrl } from './data/repo.js';
 import { RESERVED } from './lib/auth.js';
+import { scanFiles } from './lib/scan.js';
 import { CATEGORIES, LICENSES, AI_TOOLS } from './data/sample.js';
 
 const RESERVED_SLUGS = new Set(['www', 'api', 'admin', 'app', 'mail', 'static', 'cdn', 'assets', 'lamchoi', 'blog', 'help', 'status', 'docs', 'dev', 'test']);
@@ -26,6 +27,15 @@ async function notify(env, { userId, type, actorId, projectId, data = {} }) {
   if (!userId || userId === actorId) return;
   await env.DB.prepare('INSERT INTO notifications (id, user_id, type, actor_id, project_id, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .bind(newId(), userId, type, actorId, projectId, JSON.stringify(data), now())
+    .run();
+}
+
+async function notifyFollowers(env, ownerId, projectId) {
+  await env.DB.prepare(
+    `INSERT INTO notifications (id, user_id, type, actor_id, project_id, data, is_read, created_at)
+     SELECT lower(hex(randomblob(12))), follower_id, 'new_project', ?, ?, '{}', 0, ? FROM follows WHERE followee_id = ? LIMIT 2000`
+  )
+    .bind(ownerId, projectId, now(), ownerId)
     .run();
 }
 
@@ -90,16 +100,20 @@ async function createProject(request, env, user) {
   if (prepared) await storeFiles(env.SITES, slug, prepared.files);
 
   const t = now();
+  const scan = prepared ? scanFiles(prepared.files) : { suspicious: false, reasons: [] };
+  const status = scan.suspicious ? 'review' : 'live';
   await env.DB.prepare(
-    `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, url, github, github_repo, cover_key, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at, deployed_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, url, github, github_repo, cover_key, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at, deployed_at, status, flags)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(id, slug, user.id, name, tagline, description, category, JSON.stringify(tools), license, mode, mode === 'link' ? url : null,
       github || (repo ? `https://github.com/${repo}` : null), repo, coverKey,
-      hashHue(slug), hashHue(slug, 7), glyphFor(name), prepared?.files.length || 0, prepared?.size || 0, t, t, prepared ? t : null)
+      hashHue(slug), hashHue(slug, 7), glyphFor(name), prepared?.files.length || 0, prepared?.size || 0, t, t, prepared ? t : null,
+      status, scan.reasons.length ? JSON.stringify(scan.reasons) : null)
     .run();
+  if (status === 'live') await notifyFollowers(env, user.id, id);
 
-  return json({ ok: true, slug, skipped: prepared?.skipped || 0, needsBuild });
+  return json({ ok: true, slug, skipped: prepared?.skipped || 0, needsBuild, review: status === 'review' });
 }
 
 async function sha256(text) {
@@ -111,9 +125,12 @@ async function sha256(text) {
 async function replaceFiles(env, p, prepared) {
   await deletePrefix(env.SITES, `s/${p.slug}/`);
   await storeFiles(env.SITES, p.slug, prepared.files);
-  await env.DB.prepare("UPDATE projects SET mode = 'hosted', url = NULL, file_count = ?, size_bytes = ?, deployed_at = ?, updated_at = ? WHERE id = ?")
-    .bind(prepared.files.length, prepared.size, now(), now(), p.id)
+  const scan = scanFiles(prepared.files);
+  const status = p.status === 'live' && scan.suspicious ? 'review' : p.status;
+  await env.DB.prepare("UPDATE projects SET mode = 'hosted', url = NULL, file_count = ?, size_bytes = ?, deployed_at = ?, updated_at = ?, status = ?, flags = ? WHERE id = ?")
+    .bind(prepared.files.length, prepared.size, now(), now(), status, scan.reasons.length ? JSON.stringify(scan.reasons) : null, p.id)
     .run();
+  return status;
 }
 
 /** Nhận file mới: từ form (file .zip/.html) hoặc kéo lại từ GitHub */
@@ -182,11 +199,11 @@ export async function handleApi(request, env, user, path) {
     const p = await projectRow(env, m[1]);
     const auth = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
     if (!p || !auth || !p.deploy_token_hash || (await sha256(auth)) !== p.deploy_token_hash) return fail('bad_token', 401);
-    if (p.status !== 'live') return fail('forbidden', 403);
+    if (p.status === 'hidden') return fail('forbidden', 403);
     try {
       const { prepared } = await filesFromRequest(request, p);
-      await replaceFiles(env, p, prepared);
-      return json({ ok: true, url: appUrl(env, p.slug), files: prepared.files.length, skipped: prepared.skipped });
+      const st = await replaceFiles(env, p, prepared);
+      return json({ ok: true, url: appUrl(env, p.slug), files: prepared.files.length, skipped: prepared.skipped, review: st === 'review' });
     } catch (e) {
       if (e instanceof UploadError) return fail('upload_' + e.code);
       throw e;
@@ -293,9 +310,9 @@ export async function handleApi(request, env, user, path) {
       }
       try {
         const { prepared, repo } = await filesFromRequest(request, p);
-        await replaceFiles(env, p, prepared);
+        const st = await replaceFiles(env, p, prepared);
         if (repo) await env.DB.prepare('UPDATE projects SET github_repo = ?, github = COALESCE(github, ?) WHERE id = ?').bind(repo, `https://github.com/${repo}`, p.id).run();
-        return json({ ok: true, skipped: prepared.skipped });
+        return json({ ok: true, skipped: prepared.skipped, review: st === 'review' });
       } catch (e) {
         if (e instanceof UploadError) return fail('upload_' + e.code);
         throw e;
@@ -316,11 +333,40 @@ export async function handleApi(request, env, user, path) {
     }
   }
 
+  // Theo dõi tác giả
+  m = path.match(/^\/api\/users\/([a-z0-9._-]+)\/follow$/i);
+  if (m) {
+    if (!user) return fail('login', 401);
+    const target = await env.DB.prepare('SELECT id FROM users WHERE handle = ? AND banned = 0').bind(m[1]).first();
+    if (!target || target.id === user.id) return fail('forbidden', 403);
+    const had = await env.DB.prepare('SELECT 1 FROM follows WHERE follower_id = ? AND followee_id = ?').bind(user.id, target.id).first();
+    if (had) {
+      await env.DB.prepare('DELETE FROM follows WHERE follower_id = ? AND followee_id = ?').bind(user.id, target.id).run();
+    } else {
+      await env.DB.prepare('INSERT INTO follows (follower_id, followee_id, created_at) VALUES (?, ?, ?)').bind(user.id, target.id, now()).run();
+      const recent = await env.DB.prepare("SELECT 1 FROM notifications WHERE user_id = ? AND actor_id = ? AND type = 'follow' AND created_at > ?")
+        .bind(target.id, user.id, now() - 864e5)
+        .first();
+      if (!recent) await notify(env, { userId: target.id, type: 'follow', actorId: user.id, projectId: null });
+    }
+    const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM follows WHERE followee_id = ?').bind(target.id).first();
+    return json({ ok: true, following: !had, followers: c?.n || 0 });
+  }
+
   // Quản trị
   m = path.match(/^\/api\/admin\/projects\/([a-z0-9-]+)\/(hide|show)$/);
   if (m) {
     if (!user?.isAdmin) return fail('forbidden', 403);
-    await env.DB.prepare('UPDATE projects SET status = ? WHERE slug = ?').bind(m[2] === 'hide' ? 'hidden' : 'live', m[1]).run();
+    const p = await projectRow(env, m[1]);
+    if (!p) return fail('not_found', 404);
+    await env.DB.prepare('UPDATE projects SET status = ? WHERE id = ?').bind(m[2] === 'hide' ? 'hidden' : 'live', p.id).run();
+    if (m[2] === 'show' && p.status === 'review') {
+      // Duyệt xong: báo chủ dự án và người theo dõi
+      await env.DB.prepare("INSERT INTO notifications (id, user_id, type, actor_id, project_id, data, created_at) VALUES (?, ?, 'approved', NULL, ?, '{}', ?)")
+        .bind(newId(), p.user_id, p.id, now())
+        .run();
+      await notifyFollowers(env, p.user_id, p.id);
+    }
     return json({ ok: true });
   }
   m = path.match(/^\/api\/admin\/reports\/([a-f0-9]+)\/resolve$/);

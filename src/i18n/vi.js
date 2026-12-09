@@ -82,6 +82,7 @@ export default {
     empty: 'Chưa có dự án nào khớp. Thử từ khoá khác nhé.',
   },
   project: {
+    reviewNote: 'Dự án đang chờ duyệt: hệ thống thấy có ô nhập mật khẩu, ngân hàng hoặc nội dung cần kiểm tra. Quản trị viên sẽ duyệt sớm, bạn sẽ nhận thông báo.',
     manage: 'Quản lý dự án',
     updateTitle: 'Cập nhật phiên bản mới',
     updateFile: 'Tải file mới (.html / .zip)',
@@ -201,6 +202,7 @@ export default {
     preview: 'Xem trước thẻ dự án',
   },
   profile: {
+    following: 'Đang theo dõi',
     noProjects: 'Chưa có dự án nào.',
     firstProject: 'Đăng dự án đầu tiên',
     projects: 'Dự án',
@@ -232,6 +234,9 @@ export default {
     madeIn: 'Làm tại Việt Nam, cùng AI',
   },
   notif: {
+    followOne: '<b>{name}</b> bắt đầu theo dõi bạn',
+    new_projectOne: '<b>{name}</b> vừa đăng dự án mới: <b>{project}</b>',
+    approvedOne: 'Dự án <b>{project}</b> đã được duyệt và lên sóng 🎉',
     commentOne: '<b>{name}</b> đã góp ý về <b>{project}</b>: “{text}”',
     likeOne: '<b>{name}</b> đã thích <b>{project}</b>',
     title: 'Thông báo',
@@ -281,6 +286,7 @@ export default {
     generic: 'Có lỗi xảy ra, thử lại nhé.',
   },
   msg: {
+    review: 'Dự án đang chờ quản trị viên duyệt, bạn sẽ nhận thông báo khi lên sóng.',
     updated: 'Đã cập nhật! Đang tải lại…',
     uploading: 'Đang tải lên… {p}%',
     processing: 'Đang đưa lên sóng…',
@@ -289,6 +295,16 @@ export default {
     skipped: 'Đã bỏ qua {n} file không được hỗ trợ.',
   },
   admin: {
+    users: 'Người dùng',
+    projectsCount: 'Dự án',
+    today: 'hôm nay',
+    storage: 'Dung lượng R2',
+    free: 'miễn phí',
+    review: 'Chờ duyệt',
+    reviewHint: 'Hệ thống tự đưa vào đây các dự án có dấu hiệu lừa đảo, giả mạo, cờ bạc. Mở xem thử rồi Duyệt hoặc Ẩn.',
+    noReview: 'Không có dự án nào chờ duyệt.',
+    approve: 'Duyệt',
+    flags: { password: 'Ô mật khẩu', card: 'Số thẻ', otp: 'Mã OTP', bank: 'Ngân hàng/ví', brand_login: 'Giả đăng nhập', crypto: 'Ví crypto', exfil: 'Gửi dữ liệu ra Telegram/Discord', gambling: 'Cờ bạc' },
     title: 'Quản trị',
     reports: 'Báo cáo chưa xử lý',
     noReports: 'Không có báo cáo nào. Yên bình!',

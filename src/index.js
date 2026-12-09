@@ -69,7 +69,8 @@ async function page(request, env, url, user) {
     const projects = (await env.DB.prepare(
       `SELECT p.slug, p.name, p.mode, p.status, p.created_at, u.handle, u.email FROM projects p JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC LIMIT 100`
     ).all()).results;
-    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { reports, projects }) });
+    const { stats, review } = await R.adminData(env);
+    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { reports, projects, stats, review }) });
   }
 
   let m = path.match(/^\/p\/([a-z0-9-]+)\/edit$/);
@@ -83,12 +84,13 @@ async function page(request, env, url, user) {
   if (m) {
     const p = await R.getProject(env, m[1], { includeHidden: true });
     if (p && (p.status === 'live' || user?.isAdmin || (user && user.id === p.userId))) {
-      const [comments, liked, more] = p.sample
-        ? [[], false, R.sampleProjectsOf(p.author.handle).filter((x) => x.slug !== p.slug).slice(0, 3)]
+      const [comments, liked, more, following] = p.sample
+        ? [[], false, R.sampleProjectsOf(p.author.handle).filter((x) => x.slug !== p.slug).slice(0, 3), false]
         : await Promise.all([
             R.listComments(env, p.id),
             R.hasLiked(env, user?.id, p.id),
             R.listProjects(env, { userId: p.userId, sort: 'new', limit: 4 }).then((l) => l.filter((x) => x.slug !== p.slug).slice(0, 3)),
+            R.isFollowing(env, user?.id, p.userId),
           ]);
       return render({
         title: p.name,
@@ -96,7 +98,7 @@ async function page(request, env, url, user) {
         image: url.origin + (p.ogUrl || p.coverUrl || '/og-default.png'),
         canonical: url.origin + L('/p/' + p.slug),
         type: 'article',
-        body: P.project(ctx, { p, comments, liked, user, more }),
+        body: P.project(ctx, { p, comments, liked, user, more, following }),
       });
     }
   }
@@ -106,7 +108,8 @@ async function page(request, env, url, user) {
     if (u) {
       const projects = u.sample ? R.sampleProjectsOf(u.handle) : await R.listProjects(env, { userId: u.id, sort: 'new', limit: 96 });
       const isMe = !!user && user.id === u.id;
-      return render({ title: u.name, description: u.bio, active: isMe ? 'me' : '', body: P.profile(ctx, { u, projects, isMe }) });
+      const following = await R.isFollowing(env, user?.id, u.id);
+      return render({ title: u.name, description: u.bio, active: isMe ? 'me' : '', body: P.profile(ctx, { u, projects, isMe, following }) });
     }
   }
   return render({ title: t('common.notFoundTitle'), body: P.notFound(ctx) }, 404);

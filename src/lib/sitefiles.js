@@ -152,6 +152,7 @@ export async function serveSite(request, env, slug) {
   if (!/^[a-z0-9-]{1,60}$/.test(slug)) return notFound('Không tìm thấy dự án.');
   const row = await env.DB.prepare("SELECT status FROM projects WHERE slug = ? AND mode = 'hosted'").bind(slug).first();
   if (!row) return notFound('Không tìm thấy dự án này.');
+  if (row.status === 'review') return notFound('Dự án này đang chờ quản trị viên duyệt. Quay lại sau ít phút nhé.<br>This project is waiting for review.');
   if (row.status !== 'live') return notFound('Dự án này đã bị tạm ẩn.');
 
   const url = new URL(request.url);
@@ -171,5 +172,18 @@ export async function serveSite(request, env, slug) {
   headers.set('x-content-type-options', 'nosniff');
   headers.set('referrer-policy', 'strict-origin-when-cross-origin');
   if (request.headers.get('if-none-match') === obj.httpEtag) return new Response(null, { status: 304, headers });
-  return new Response(request.method === 'HEAD' ? null : obj.body, { headers });
+  if (request.method === 'HEAD') return new Response(null, { headers });
+  // Trang HTML: gắn nút nhỏ "Làm Chơi · Báo cáo" ở góc (tự ẩn khi đang chạy trong khung của lamchoi.com)
+  if ((headers.get('content-type') || '').startsWith('text/html') && obj.size < 5 * 1024 * 1024) {
+    const html = await obj.text();
+    const tag = badge(env.SITE_URL || 'https://lamchoi.com', slug);
+    const i = html.toLowerCase().lastIndexOf('</body>');
+    return new Response(i >= 0 ? html.slice(0, i) + tag + html.slice(i) : html + tag, { headers });
+  }
+  return new Response(obj.body, { headers });
+}
+
+function badge(site, slug) {
+  const href = `${site}/p/${slug}`;
+  return `<script>/* Làm Chơi */(function(){try{if(window.self!==window.top)return}catch(e){return}var d=document,h=d.createElement('div');h.style.cssText='position:fixed;right:10px;bottom:10px;z-index:2147483647';var s=h.attachShadow({mode:'closed'});s.innerHTML='<style>.w{display:flex;align-items:center;gap:2px;font:600 12px system-ui,-apple-system,sans-serif;background:rgba(20,17,34,.85);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:2px;backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.3)}a{color:#fff;text-decoration:none;padding:5px 9px;border-radius:999px}a:hover{background:rgba(255,255,255,.12)}b{color:#f9a8d4}.r{color:#fca5a5}button{border:0;background:none;color:#aaa;cursor:pointer;font:13px system-ui;padding:4px 8px 4px 2px}</style><div class="w"><a href="${href}" target="_blank" rel="noopener">✦ <b>Làm Chơi</b></a><a class="r" href="${href}#report" target="_blank" rel="noopener" title="Báo cáo / Report">⚑</a><button title="Ẩn / Hide">✕</button></div>';s.querySelector('button').onclick=function(){h.remove()};(d.body||d.documentElement).appendChild(h)})();</script>`;
 }

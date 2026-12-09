@@ -132,7 +132,7 @@ export function explore(ctx, { list, cat, sort }) {
 }
 
 /* ---------- Trang dự án ---------- */
-export function project(ctx, { p, comments, liked, user, more }) {
+export function project(ctx, { p, comments, liked, user, more, following }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const u = p.author;
@@ -144,7 +144,7 @@ export function project(ctx, { p, comments, liked, user, more }) {
   return `
 <section class="wrap project" data-slug="${esc(p.slug)}" data-sample="${p.sample ? 1 : 0}"${isOwner && p.ogStale ? ` data-og="1" data-og-name="${esc(p.name)}" data-og-tagline="${esc(p.tagline)}" data-og-author="${esc(u.name)}" data-og-host="${esc(shownUrl)}" data-og-glyph="${esc(p.cover.glyph)}" data-og-h1="${+p.cover.a}" data-og-h2="${+p.cover.b}" data-og-cover="${esc(p.coverUrl || '')}" data-og-runs="${p.hosted ? 1 : 0}"` : ''}>
   <a href="${L('/explore')}" class="back muted">← ${t('common.back')}</a>
-  ${p.status !== 'live' ? `<p class="warn">${t('project.hiddenNote')}</p>` : ''}
+  ${p.status === 'review' ? `<p class="warn review-note">⏳ ${t('project.reviewNote')}${p.flags.length && user?.isAdmin ? ` <code>${esc(p.flags.join(', '))}</code>` : ''}</p>` : p.status !== 'live' ? `<p class="warn">${t('project.hiddenNote')}</p>` : ''}
   <div class="project-grid">
     <div class="project-main">
       <div class="stage glass">
@@ -176,7 +176,8 @@ export function project(ctx, { p, comments, liked, user, more }) {
         ${isOwner ? `<span class="chip chip-own">${t('project.yours')}</span>` : ''}
         <h1 class="project-title">${esc(p.name)}</h1>
         <p class="lead-sm">${esc(p.tagline)}</p>
-        <a href="${L('/u/' + u.handle)}" class="author">${avatar(u, 'sm')}<span><b>${esc(u.name)}</b><small class="muted">@${esc(u.handle)} · ${t('project.published')} ${ago(p.days, t)}</small></span></a>
+        <div class="author-row"><a href="${L('/u/' + u.handle)}" class="author">${avatar(u, 'sm')}<span><b>${esc(u.name)}</b><small class="muted">@${esc(u.handle)} · ${t('project.published')} ${ago(p.days, t)}</small></span></a>
+        ${!p.sample && !isOwner ? followBtn(t, u.handle, following, true) : ''}</div>
         <div class="actions">
           <button class="btn btn-ghost${liked ? ' liked' : ''}" data-like>${icons.heart}<span>${t('project.like')}</span><b>${fmt(p.likes, lang)}</b></button>
           <button class="btn btn-ghost" data-share>${icons.share}<span>${t('project.share')}</span></button>
@@ -322,7 +323,7 @@ ${projectFields(t)}
 }
 
 /* ---------- Hồ sơ ---------- */
-export function profile(ctx, { u, projects, isMe }) {
+export function profile(ctx, { u, projects, isMe, following }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   return `
@@ -335,8 +336,9 @@ export function profile(ctx, { u, projects, isMe }) {
       <p class="muted">@${esc(u.handle)} · ${t('profile.joined')} ${new Date(u.joined).toLocaleDateString(lang === 'en' ? 'en-US' : 'vi-VN', { month: 'long', year: 'numeric' })}</p>
       ${u.bio ? `<p class="pre">${esc(u.bio)}</p>` : ''}
       ${Object.keys(u.links || {}).length ? `<div class="social">${Object.entries(u.links).map(([k, v]) => `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer nofollow ugc">${t('edit.link_' + k)}</a>`).join('')}</div>` : ''}
-      <div class="kv"><span><b>${u.projectCount}</b> ${t('profile.projects').toLowerCase()}</span></div>
+      <div class="kv"><span><b>${u.projectCount}</b> ${t('profile.projects').toLowerCase()}</span><span><b data-followers>${fmt(u.followers || 0, lang)}</b> ${t('profile.followers')}</span></div>
     </div>
+    ${!isMe && !u.sample ? `<div class="profile-btns">${followBtn(t, u.handle, following)}</div>` : ''}
     ${isMe ? `<div class="profile-btns"><a class="btn btn-primary" href="${L('/settings')}">${t('edit.editProfile')}</a><a class="btn btn-ghost" href="/auth/logout">${t('nav.logout')}</a></div>` : ''}
   </div>
 </section>
@@ -351,31 +353,57 @@ export function profile(ctx, { u, projects, isMe }) {
 }
 
 /* ---------- Quản trị ---------- */
-export function admin(ctx, { reports, projects }) {
+export function admin(ctx, { reports, projects, stats, review }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
+  const pct = Math.min(100, Math.round((stats.storageMB / 10240) * 1000) / 10);
+  const tile = (n, label, extra = '') => `<div class="stat-tile glass"><b>${n}</b><span>${label}</span>${extra}</div>`;
+  const btn = (slug, status) => `<button class="btn btn-ghost btn-sm" data-admin="/api/admin/projects/${esc(slug)}/${status === 'live' ? 'hide' : 'show'}">${status === 'live' ? t('admin.hide') : status === 'review' ? t('admin.approve') : t('admin.show')}</button>`;
   return `
 <section class="wrap page-head"><h1>${t('admin.title')}</h1></section>
 <section class="wrap section-tight admin">
+  <div class="stat-grid">
+    ${tile(fmt(stats.users, lang), t('admin.users'), `<small>+${stats.usersToday} ${t('admin.today')}</small>`)}
+    ${tile(fmt(stats.projects, lang), t('admin.projectsCount'), `<small>+${stats.projectsToday} ${t('admin.today')}</small>`)}
+    ${tile(stats.storageMB + ' MB', t('admin.storage'), `<div class="meter"><i style="width:${Math.max(pct, 1)}%"></i></div><small>${pct}% / 10 GB ${t('admin.free')}</small>`)}
+    ${tile(stats.review, t('admin.review'), '')}
+    ${tile(stats.reports, t('admin.reports'), '')}
+  </div>
+
   <div class="panel">
-    <h2>${t('admin.reports')} <small class="muted">${reports.length}</small></h2>
+    <h2>⏳ ${t('admin.review')} <small class="muted">${review.length}</small></h2>
+    <p class="muted small">${t('admin.reviewHint')}</p>
+    ${review.length ? `<table class="tbl"><tbody>${review.map((r) => `<tr>
+      <td><a href="${L('/p/' + r.slug)}"><b>${esc(r.name)}</b></a><br><small class="muted">${esc(r.slug)}</small></td>
+      <td>${r.flags.map((f) => `<span class="flag">${t('admin.flags.' + f)}</span>`).join(' ')}</td>
+      <td><a href="${L('/u/' + r.handle)}">@${esc(r.handle)}</a><br><small class="muted">${esc(r.email)}</small></td>
+      <td class="nowrap">${btn(r.slug, 'review')} <button class="btn btn-ghost btn-sm" data-admin="/api/admin/projects/${esc(r.slug)}/hide">${t('admin.hide')}</button></td></tr>`).join('')}</tbody></table>` : `<p class="muted">${t('admin.noReview')}</p>`}
+  </div>
+
+  <div class="panel">
+    <h2>⚑ ${t('admin.reports')} <small class="muted">${reports.length}</small></h2>
     ${reports.length ? `<table class="tbl"><tbody>${reports.map((r) => `<tr>
       <td><a href="${L('/p/' + r.slug)}"><b>${esc(r.name)}</b></a><br><small class="muted">${esc(r.slug)}</small></td>
       <td>${t('project.reasons.' + r.reason)}${r.note ? `<br><small class="muted">${esc(r.note)}</small>` : ''}</td>
       <td><small class="muted">${timeAgo(r.created_at, t)}</small></td>
-      <td class="nowrap"><button class="btn btn-ghost btn-sm" data-admin="/api/admin/projects/${esc(r.slug)}/${r.status === 'live' ? 'hide' : 'show'}">${r.status === 'live' ? t('admin.hide') : t('admin.show')}</button>
+      <td class="nowrap">${btn(r.slug, r.status)}
       <button class="btn btn-ghost btn-sm" data-admin="/api/admin/reports/${esc(r.id)}/resolve">${t('admin.resolve')}</button></td></tr>`).join('')}</tbody></table>` : `<p class="muted">${t('admin.noReports')}</p>`}
   </div>
+
   <div class="panel">
     <h2>${t('admin.projects')}</h2>
     <table class="tbl"><tbody>${projects.map((p) => `<tr>
       <td><a href="${L('/p/' + p.slug)}"><b>${esc(p.name)}</b></a><br><small class="muted">${esc(p.slug)} · ${p.mode}</small></td>
       <td><a href="${L('/u/' + p.handle)}">@${esc(p.handle)}</a><br><small class="muted">${esc(p.email)}</small></td>
       <td><small class="muted">${timeAgo(p.created_at, t)}</small></td>
-      <td>${p.status === 'live' ? t('admin.live') : `<b class="danger">${t('admin.hidden')}</b>`}</td>
-      <td class="nowrap"><button class="btn btn-ghost btn-sm" data-admin="/api/admin/projects/${esc(p.slug)}/${p.status === 'live' ? 'hide' : 'show'}">${p.status === 'live' ? t('admin.hide') : t('admin.show')}</button></td></tr>`).join('')}</tbody></table>
+      <td>${p.status === 'live' ? t('admin.live') : p.status === 'review' ? `<b class="warn-text">${t('admin.review')}</b>` : `<b class="danger">${t('admin.hidden')}</b>`}</td>
+      <td class="nowrap">${btn(p.slug, p.status)}</td></tr>`).join('')}</tbody></table>
   </div>
 </section>`;
+}
+
+function followBtn(t, handle, following, small = false) {
+  return `<button class="btn ${following ? 'btn-ghost' : 'btn-primary'} ${small ? 'btn-sm' : ''}" data-follow="${esc(handle)}" data-on="${following ? 1 : 0}" data-l-follow="${esc(t('profile.follow'))}" data-l-following="${esc(t('profile.following'))}">${following ? t('profile.following') : t('profile.follow')}</button>`;
 }
 
 /* ---------- Quy định (bản nháp) ---------- */

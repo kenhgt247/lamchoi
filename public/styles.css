@@ -511,3 +511,18 @@ code { font-family: var(--mono); font-size: .88em; padding: 1px 6px; border-radi
 .profile-row { align-items: flex-start; }
 .profile-row .profile-btns { margin-top: 70px; }
 @media (max-width: 760px) { .profile-row .profile-btns { margin-top: 0; } }
+
+/* ===== An toàn + theo dõi ===== */
+.author-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.author-row .author { min-width: 0; }
+.review-note { padding: 12px 14px; border-radius: 12px; background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.3); }
+.stat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 20px; }
+.stat-tile { padding: 18px; display: flex; flex-direction: column; gap: 2px; }
+.stat-tile b { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+.stat-tile span { color: var(--muted); font-size: 14px; }
+.stat-tile small { color: #a7f3d0; font-size: 12px; margin-top: 4px; }
+.meter { height: 6px; border-radius: 99px; background: var(--panel-2); margin-top: 8px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--grad-btn); }
+.flag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; margin: 2px 2px 2px 0; background: rgba(239,68,68,.14); color: #fca5a5; border: 1px solid rgba(239,68,68,.3); }
+.warn-text { color: #fcd34d; }
+@media (max-width: 1024px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
