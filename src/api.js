@@ -53,8 +53,9 @@ async function notifyFollowers(env, ownerId, projectId) {
 }
 
 async function createProject(request, env, user) {
+  // Quản trị viên không bị giới hạn (10 game Tết đăng sẵn cũng tính vào tài khoản quản trị)
   const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM projects WHERE user_id = ? AND created_at > ?').bind(user.id, now() - 864e5).first();
-  if ((n?.n || 0) >= DAILY_LIMIT) return fail('daily_limit', 429);
+  if (!user.isAdmin && (n?.n || 0) >= DAILY_LIMIT) return fail('daily_limit', 429);
 
   let form;
   try { form = await request.formData(); } catch { return fail('bad_form'); }
@@ -338,7 +339,7 @@ export async function handleApi(request, env, user, path, ctx) {
     if (action === 'remix') {
       if (p.status !== 'live' || p.mode !== 'hosted' || !['remix', 'commercial'].includes(p.license)) return fail('no_remix', 403);
       const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM projects WHERE user_id = ? AND created_at > ?').bind(user.id, now() - 864e5).first();
-      if ((n?.n || 0) >= DAILY_LIMIT) return fail('daily_limit', 429);
+      if (!user.isAdmin && (n?.n || 0) >= DAILY_LIMIT) return fail('daily_limit', 429);
       const files = await readSiteFiles(env.SITES, p.slug, p.files_ver);
       if (!files.length) return fail('upload_empty');
       const id = newId();
