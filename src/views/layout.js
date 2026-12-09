@@ -88,6 +88,7 @@ ${body}
       <a href="${L('/explore')}">${t('nav.explore')}</a>
       <a href="${L('/submit')}">${t('nav.submit')}</a>
       <a href="${L('/guide')}">${t('nav.guide')}</a>
+      ${user?.isAdmin ? `<a href="${L('/admin')}">⚙ ${t('nav.admin')}</a>` : ''}
       ${user ? `<a href="/auth/logout">${t('nav.logout')}</a>` : ''}
     </div>
     <div>
