@@ -298,15 +298,34 @@ export function submit(ctx, { user }) {
 <section class="wrap narrow">
   <form class="submit-form" id="submit-form" novalidate>
     <div class="mode-tabs" role="tablist">
-      <label class="mode glass"><input type="radio" name="mode" value="link" checked>
+      <label class="mode glass mode-paste"><input type="radio" name="mode" value="paste"${ctx.submitMode === 'paste' ? ' checked' : ''}>
+        <span class="mode-icon">${icons.code}</span><b>${t('submit.modePaste')}</b><small>${t('submit.modePasteHint')}</small></label>
+      <label class="mode glass"><input type="radio" name="mode" value="link"${ctx.submitMode === 'link' ? ' checked' : ''}>
         <span class="mode-icon">${icons.link}</span><b>${t('submit.modeLink')}</b><small>${t('submit.modeLinkHint')}</small></label>
-      <label class="mode glass"><input type="radio" name="mode" value="upload">
+      <label class="mode glass"><input type="radio" name="mode" value="upload"${ctx.submitMode === 'upload' ? ' checked' : ''}>
         <span class="mode-icon">${icons.upload}</span><b>${t('submit.modeUpload')}</b><small>${t('submit.modeUploadHint')}</small></label>
-      <label class="mode glass"><input type="radio" name="mode" value="github">
+      <label class="mode glass"><input type="radio" name="mode" value="github"${ctx.submitMode === 'github' ? ' checked' : ''}>
         <span class="mode-icon">${icons.github}</span><b>${t('submit.modeGithub')}</b><small>${t('submit.modeGithubHint')}</small></label>
     </div>
 
-    <div class="field" data-show="link">
+    <div class="field paste-field" data-show="paste">
+      <label for="code">${t('paste.label')}</label>
+      <ol class="paste-steps"><li class="on">${t('paste.step1')}</li><li>${t('paste.step2')}</li><li>${t('paste.step3')}</li></ol>
+      <textarea id="code" class="code-input" spellcheck="false" autocomplete="off" autocapitalize="off" rows="10" placeholder="${esc(t('paste.placeholder'))}"></textarea>
+      <div class="paste-bar">
+        <button type="button" class="btn btn-ghost btn-sm" id="paste-clip">📋 <span>${t('paste.fromClipboard')}</span></button>
+        <button type="button" class="btn btn-primary btn-sm" id="paste-run">${icons.play}<span>${t('paste.preview')}</span></button>
+        <span class="muted small" id="paste-info"></span>
+        <button type="button" class="link-btn" id="paste-clear">${t('paste.clear')}</button>
+      </div>
+      <div class="paste-note" id="paste-note" role="status" hidden></div>
+      <div class="paste-preview" id="paste-preview" hidden>
+        <div class="paste-preview-head"><b>👀 ${t('paste.previewTitle')}</b><small class="muted">${t('paste.previewSafe')}</small><button type="button" class="link-btn" id="paste-full">${icons.expand}</button></div>
+        <iframe id="paste-frame" title="${esc(t('paste.previewTitle'))}" sandbox="allow-scripts allow-modals allow-pointer-lock" allow="fullscreen; autoplay; gamepad"></iframe>
+      </div>
+      <p class="hint">${t('paste.hint')}</p>
+    </div>
+    <div class="field" data-show="link" hidden>
       <label for="url">${t('submit.url')}</label>
       <input id="url" name="url" type="url" placeholder="${esc(t('submit.urlPlaceholder'))}">
     </div>

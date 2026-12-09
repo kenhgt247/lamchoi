@@ -3,9 +3,9 @@
 import { getCookie } from './util.js';
 
 // Chỉ nhận đúng các sự kiện này
-export const EVENTS = ['visit', 'play', 'submit_start', 'submit_ok', 'submit_fail', 'signup', 'share'];
+export const EVENTS = ['visit', 'play', 'submit_start', 'submit_ok', 'submit_fail', 'signup', 'share', 'paste_preview'];
 // Trình duyệt chỉ được tự gửi các sự kiện này; còn lại do máy chủ ghi (không giả mạo được)
-const CLIENT_EVENTS = new Set(['visit', 'submit_start', 'share']);
+const CLIENT_EVENTS = new Set(['visit', 'submit_start', 'share', 'paste_preview']);
 const KEEP_DAYS = 90;
 
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|curl|wget|python|axios|node-fetch/i;

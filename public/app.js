@@ -733,6 +733,178 @@
     zoomEl.addEventListener('input', () => { zoom = +zoomEl.value; draw(); exportSoon(); });
   }
 
+  /* ===== Dán code: lọc code từ câu trả lời của AI → xem thử cách ly → lên sóng ===== */
+  const Paste = (function () {
+    const fence = /```[ \t]*([\w+#.-]*)[^\n]*\n([\s\S]*?)```/g;
+    const looksHtml = (s) => /<!doctype html|<html[\s>]|<head[\s>]|<body[\s>]|<(div|canvas|script|style|main|section|h1|button|svg)[\s>]/i.test(s);
+    const isLocal = (u) => u && !/^(https?:|\/\/|data:|blob:|#|mailto:|javascript:)/i.test(u.trim());
+
+    function extract(text) {
+      const raw = String(text || '').replace(/\r\n?/g, '\n').replace(/^﻿/, '');
+      const blocks = [];
+      let m;
+      fence.lastIndex = 0;
+      while ((m = fence.exec(raw))) blocks.push({ lang: m[1].toLowerCase(), code: m[2] });
+      let html = '', css = [], js = [], cleaned = false, merged = 0;
+      if (blocks.length) {
+        cleaned = raw.replace(fence, '').trim().length > 0;
+        const htmls = blocks.filter((b) => /^(html?|xml|xhtml|svg)$/.test(b.lang) || (!b.lang && looksHtml(b.code)) || (/^(vue|svelte|markup)$/.test(b.lang) && looksHtml(b.code)));
+        css = blocks.filter((b) => /^(css|scss|style)$/.test(b.lang)).map((b) => b.code);
+        js = blocks.filter((b) => /^(js|javascript|mjs)$/.test(b.lang)).map((b) => b.code);
+        html = htmls.sort((a, b) => b.code.length - a.code.length)[0]?.code || '';
+        merged = (html ? 1 : 0) + css.length + js.length;
+        if (!html && !css.length && !js.length) return { kind: kindOf(raw, blocks), code: '' };
+      } else {
+        html = raw;
+        // Chữ thừa trước/sau code (lời chào, giải thích của AI)
+        const start = html.search(/<!doctype html|<html[\s>]/i);
+        if (start > 0) { html = html.slice(start); cleaned = true; }
+        const end = html.toLowerCase().lastIndexOf('</html>');
+        if (end > 0 && end + 7 < html.trimEnd().length) { html = html.slice(0, end + 7); cleaned = true; }
+      }
+      const bad = kindOf(raw, blocks);
+      if (bad) return { kind: bad, code: '' };
+      // Gộp CSS / JS rời vào trang: thay <link href="style.css"> và <script src="script.js"> nếu có
+      const skeleton = !html;
+      if (!html) html = '<!DOCTYPE html>\n<html lang="vi">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Dự án của tôi</title>\n</head>\n<body>\n</body>\n</html>';
+      for (const c of css) {
+        const link = html.match(/<link\b[^>]*href=["']([^"']+\.css)["'][^>]*>/i);
+        const tag = '<style>\n' + c + '\n</style>';
+        if (link && isLocal(link[1])) html = html.replace(link[0], () => tag);
+        else if (/<\/head>/i.test(html)) html = html.replace(/<\/head>/i, () => tag + '\n</head>');
+        else html = tag + '\n' + html;
+      }
+      for (const c of js) {
+        const s = html.match(/<script\b[^>]*src=["']([^"']+\.m?js)["'][^>]*>\s*<\/script>/i);
+        const tag = '<script>\n' + c.replace(/<\/script/gi, '<\\/script') + '\n</script>';
+        if (s && isLocal(s[1])) html = html.replace(s[0], () => tag);
+        else if (/<\/body>/i.test(html)) html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => tag + '\n</body>');
+        else html += '\n' + tag;
+      }
+      if (!looksHtml(html)) return { kind: 'nohtml', code: '' };
+      if (!/<meta[^>]+charset/i.test(html)) html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + '\n<meta charset="utf-8">') : '<meta charset="utf-8">\n' + html;
+      // File khác mà code gọi tới nhưng không có
+      const missing = new Set();
+      for (const r of html.matchAll(/<(?:script|img|link|audio|video|source)\b[^>]*(?:src|href)=["']([^"']+)["']/gi)) {
+        if (isLocal(r[1]) && !/^\.?\/?$/.test(r[1])) missing.add(r[1].split(/[?#]/)[0]);
+      }
+      const title = skeleton ? '' : (html.match(/<title[^>]*>([^<]{2,80})<\/title>/i) || [])[1];
+      return { kind: 'ok', code: html, cleaned, merged: merged > 1 ? merged : 0, missing: [...missing].slice(0, 5), title: title && title.trim() };
+    }
+    // Những loại code không chạy được trên trình duyệt
+    function kindOf(raw, blocks) {
+      const langs = blocks.map((b) => b.lang);
+      if (/<\?php/i.test(raw) || langs.includes('php')) return 'php';
+      const hasHtml = looksHtml(raw);
+      if (langs.some((l) => /^(py|python)$/.test(l)) && !hasHtml) return 'python';
+      if (!hasHtml && /^\s*(def |import \w+$|from \w+ import |print\()/m.test(raw)) return 'python';
+      if (/require\(\s*['"](express|http|fs|path|mongoose)['"]\s*\)|from\s+['"]express['"]|\bapp\.listen\(/.test(raw) && !/<script/i.test(raw)) return 'node';
+      const babelOk = /type=["']text\/babel["']|esm\.sh|unpkg\.com|cdn\.jsdelivr|importmap/i.test(raw);
+      if (!babelOk && (/import\s+React\b|from\s+['"]react(-dom)?(\/client)?['"]|from\s+['"]next\//.test(raw) || langs.some((l) => /^(jsx|tsx)$/.test(l)))) return 'react';
+      if (!blocks.length && !hasHtml) return 'nohtml';
+      return '';
+    }
+    // Chạy trong khung cách ly: không có quyền đọc cookie/trang Làm Chơi.
+    // Thêm bộ nhớ giả cho localStorage (khung cách ly không có) và báo lỗi về cho trang mẹ.
+    const shim = '<script>(function(){try{localStorage.getItem("_")}catch(e){var m={},s={getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}};try{Object.defineProperty(window,"localStorage",{value:s});Object.defineProperty(window,"sessionStorage",{value:s})}catch(_){}}var sent=0;function rep(msg,line){if(sent++<3)parent.postMessage({lcPaste:1,msg:String(msg).slice(0,200),line:line||0},"*")}window.addEventListener("error",function(e){rep(e.message||"Error",e.lineno)});window.addEventListener("unhandledrejection",function(e){rep((e.reason&&e.reason.message)||e.reason)})})();<\/script>';
+    function previewDoc(code) {
+      return /<head[^>]*>/i.test(code) ? code.replace(/<head[^>]*>/i, (h) => h + shim) : shim + code;
+    }
+    return { extract, previewDoc };
+  })();
+
+  const pasteField = $('.paste-field');
+  let pasteResult = null;
+  if (pasteField) {
+    const P = LC.paste || {};
+    const ta = $('#code');
+    const note = $('#paste-note');
+    const info = $('#paste-info');
+    const box = $('#paste-preview');
+    const frame = $('#paste-frame');
+    const steps = $$('.paste-steps li', pasteField);
+    const tplP = (s, v) => String(s || '').replace(/\{(\w+)\}/g, (_, k) => v[k]);
+    const KEY = 'lc_paste_draft';
+    const setStep = (n) => steps.forEach((li, i) => { li.classList.toggle('done', i < n); li.classList.toggle('on', i === n); });
+    let errs = [];
+    function showNote(kind, html) {
+      note.hidden = !html;
+      note.className = 'paste-note' + (kind ? ' ' + kind : '');
+      note.innerHTML = html || '';
+      const cp = $('[data-copy-prompt]', note);
+      if (cp) cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(P.prompt); toast(LC.copied); } catch (e) {} });
+    }
+    const askAi = () => `<p>${P.askAi}</p><div class="paste-prompt"><span>${escH(P.prompt)}</span><button type="button" class="link-btn" data-copy-prompt>${P.copyPrompt}</button></div>`;
+    function escH(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+    function analyse() {
+      const v = ta.value;
+      info.textContent = v ? tplP(P.chars, { n: v.length.toLocaleString() }) : '';
+      if (!v.trim()) { pasteResult = null; showNote('', ''); box.hidden = true; setStep(0); return null; }
+      const r = Paste.extract(v);
+      pasteResult = r;
+      if (r.kind !== 'ok') {
+        box.hidden = true; setStep(0);
+        showNote('err', `<p><b>${escH(E('paste_' + r.kind))}</b></p>` + (r.kind !== 'nohtml' ? askAi() : ''));
+        return r;
+      }
+      const msgs = [];
+      if (r.merged) msgs.push(escH(tplP(P.merged, { n: r.merged })));
+      else if (r.cleaned) msgs.push(escH(P.cleaned));
+      if (r.missing.length) msgs.push(escH(tplP(P.missing, { files: r.missing.join(', ') })));
+      showNote(r.missing.length ? '' : 'ok', msgs.length ? msgs.map((x) => `<p>${x}</p>`).join('') + (r.missing.length ? askAi() : '') : '');
+      const nameEl = $('#submit-form input[name=name]');
+      if (r.title && nameEl && !nameEl.value) nameEl.value = r.title.slice(0, 60);
+      return r;
+    }
+    function run() {
+      clearTimeout(anaT); // không để lần kiểm tra trễ xóa mất thông báo lỗi khi chạy
+      const r = analyse();
+      if (!r || r.kind !== 'ok') return;
+      errs = [];
+      box.hidden = false;
+      frame.srcdoc = Paste.previewDoc(r.code);
+      setStep(2);
+      track('paste_preview');
+    }
+    window.addEventListener('message', (e) => {
+      if (e.source !== frame.contentWindow || !e.data || !e.data.lcPaste) return;
+      if (errs.length) return;
+      errs.push(e.data.msg);
+      const extra = `<p>⚠️ ${escH(tplP(P.runError, { msg: e.data.msg }))}</p>`;
+      note.hidden = false;
+      note.className = 'paste-note';
+      note.insertAdjacentHTML('beforeend', extra);
+    });
+    let saveT, anaT;
+    ta.addEventListener('input', () => {
+      clearTimeout(saveT); clearTimeout(anaT);
+      saveT = setTimeout(() => { try { localStorage.setItem(KEY, ta.value.slice(0, 2e6)); } catch (e) {} }, 400);
+      anaT = setTimeout(analyse, 300);
+      if (steps[2] && steps[2].classList.contains('on')) setStep(1);
+    });
+    // Vừa dán xong → tự xem thử luôn
+    ta.addEventListener('paste', () => setTimeout(run, 50));
+    $('#paste-run').addEventListener('click', run);
+    $('#paste-clip').addEventListener('click', async () => {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt) { ta.value = txt; ta.dispatchEvent(new Event('input')); run(); }
+      } catch (e) { toast(P.clipDenied); ta.focus(); }
+    });
+    $('#paste-clear').addEventListener('click', () => { ta.value = ''; ta.dispatchEvent(new Event('input')); frame.srcdoc = ''; ta.focus(); });
+    $('#paste-full').addEventListener('click', () => {
+      box.classList.toggle('full');
+      document.body.style.overflow = box.classList.contains('full') ? 'hidden' : '';
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && box.classList.contains('full')) { box.classList.remove('full'); document.body.style.overflow = ''; } });
+    // Giữ code đã dán nếu lỡ tải lại trang hoặc đăng lỗi
+    try {
+      const d = localStorage.getItem(KEY);
+      if (d && !ta.value) { ta.value = d; analyse(); if (pasteResult && pasteResult.kind === 'ok') { setStep(1); toast(P.draft); } }
+    } catch (e) {}
+    pasteField.clearDraft = () => { try { localStorage.removeItem(KEY); } catch (e) {} };
+  }
+
   /* Đăng dự án */
   const form = $('#submit-form');
   if (form) {
@@ -776,7 +948,13 @@
       e.preventDefault();
       errEl.textContent = '';
       const fd = new FormData(form);
-      if (fd.get('mode') !== 'upload') fd.delete('file');
+      if (fd.get('mode') === 'paste') {
+        // Code đã dán → file index.html, đi chung đường kiểm tra với "Tải file lên"
+        const r = pasteField && $('#code').value.trim() ? Paste.extract($('#code').value) : null;
+        if (!r) { errEl.textContent = E('paste_empty'); $('#code').focus(); return; }
+        if (r.kind !== 'ok') { errEl.textContent = E('paste_' + r.kind); $('#code').scrollIntoView({ block: 'center' }); return; }
+        fd.set('file', new File([r.code], 'index.html', { type: 'text/html' }));
+      } else if (fd.get('mode') !== 'upload') fd.delete('file');
       if (fd.get('mode') !== 'github') fd.delete('repo');
       if (fd.get('cover') && !fd.get('cover').size) fd.delete('cover');
       btn.disabled = true;
@@ -794,6 +972,7 @@
         try { r = JSON.parse(xhr.responseText); } catch (err) {}
         if (r.ok) {
           if (r.skipped) toast(tpl(LC.msg.skipped, { n: r.skipped }));
+          if (pasteField && pasteField.clearDraft && fd.get('mode') === 'paste') pasteField.clearDraft();
           if (r.review) { try { sessionStorage.setItem('lc_review', '1'); } catch (e) {} }
           if (r.warn && r.warn.length) { try { sessionStorage.setItem('lc_warn', '1'); } catch (e) {} }
           location.href = (LC.lang === 'en' ? '/en' : '') + '/p/' + r.slug + (r.needsBuild ? '?build=1#auto' : '?new=1');

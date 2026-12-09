@@ -2,7 +2,7 @@ import { esc, icons, avatar, timeAgo } from './util.js';
 import { href, LANGS } from '../i18n/index.js';
 
 // Đổi số này mỗi khi sửa styles.css / app.js / md.js để trình duyệt tải bản mới
-export const ASSET_V = 7;
+export const ASSET_V = 8;
 
 export function layout({ lang, t, path, title, description, body, active = '', user = null, notifs = [], showSampleBanner = false, image = null, canonical = null, type = 'website', jsonld = null, origin = 'https://lamchoi.com', beacon = '' }) {
   const pageTitle = title ? `${title} · Làm Chơi` : t('meta.title');
@@ -118,7 +118,7 @@ ${body}
   <a href="${L('/me')}" class="${active === 'me' ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>${t('nav.me')}</span></a>
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>window.LC=${JSON.stringify({ v: ASSET_V, lang, loggedIn: !!user, login: loginHref, soon: t('common.soon'), copied: t('project.copied'), errors: t('errors'), msg: t('msg'), og: { by: t('edit.ogBy'), run: t('edit.ogRun'), visit: t('edit.ogVisit') }, saved: t('edit.saved'), cd: { d: t('challenge.d'), h: t('challenge.h'), m: t('challenge.m') }, remixDone: t('remix.done'), cover: { pasted: t('submit.coverPasted'), bad: t('submit.coverBad') }, forumDel: t('forum.deleteConfirm') }).replace(/</g, '\\u003c')};</script>
+<script>window.LC=${JSON.stringify({ v: ASSET_V, lang, loggedIn: !!user, login: loginHref, soon: t('common.soon'), copied: t('project.copied'), errors: t('errors'), msg: t('msg'), og: { by: t('edit.ogBy'), run: t('edit.ogRun'), visit: t('edit.ogVisit') }, saved: t('edit.saved'), cd: { d: t('challenge.d'), h: t('challenge.h'), m: t('challenge.m') }, remixDone: t('remix.done'), cover: { pasted: t('submit.coverPasted'), bad: t('submit.coverBad') }, paste: t('paste'), forumDel: t('forum.deleteConfirm') }).replace(/</g, '\\u003c')};</script>
 <script src="/app.js?v=${ASSET_V}" defer></script>
 ${beacon && /^[a-f0-9]{16,64}$/i.test(beacon) ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${beacon}"}'></script>` : ''}
 </body>

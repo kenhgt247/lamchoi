@@ -59,7 +59,7 @@ async function createProject(request, env, user) {
   let form;
   try { form = await request.formData(); } catch { return fail('bad_form'); }
   const get = (k) => String(form.get(k) || '').trim();
-  const kind = ['upload', 'github', 'link'].includes(get('mode')) ? get('mode') : 'link';
+  const kind = ['upload', 'github', 'link', 'paste'].includes(get('mode')) ? get('mode') : 'link';
   const mode = kind === 'link' ? 'link' : 'hosted';
   const name = get('name');
   const tagline = get('tagline').slice(0, 120);
@@ -82,7 +82,8 @@ async function createProject(request, env, user) {
   let repo = null;
   let needsBuild = false;
   try {
-    if (kind === 'upload') prepared = await prepareFiles(form.get('file'));
+    // "Dán code": trình duyệt gửi code thành file index.html → đi chung đường kiểm tra, quét, duyệt với tải file
+    if (kind === 'upload' || kind === 'paste') prepared = await prepareFiles(form.get('file'));
     if (kind === 'github') {
       const g = await fetchGithubZip(repoUrl);
       repo = g.repo;

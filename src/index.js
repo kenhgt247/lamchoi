@@ -118,6 +118,7 @@ async function page(request, env, url, user) {
   }
   if (path === '/submit') {
     ctx.challenges = await R.activeChallenges(env, lang);
+    ctx.submitMode = ['paste', 'link', 'upload', 'github'].includes(url.searchParams.get('mode')) ? url.searchParams.get('mode') : 'paste';
     ctx.preChallenge = url.searchParams.get('challenge');
     return render({ title: t('submit.title'), active: 'submit', body: P.submit(ctx, { user }) });
   }
