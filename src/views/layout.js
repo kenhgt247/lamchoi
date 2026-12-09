@@ -78,6 +78,13 @@ ${body}
     <a href="${href(other, path)}">${other === 'en' ? 'English' : 'Tiếng Việt'}</a>
   </div>
 </footer>
+<nav class="tabbar" aria-label="mobile">
+  <a href="${L('/')}" class="${active === 'home' ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>${t('nav.home')}</span></a>
+  <a href="${L('/explore')}" class="${active === 'explore' ? 'on' : ''}">${icons.search}<span>${t('nav.explore')}</span></a>
+  <a href="${L('/submit')}" class="tab-post ${active === 'submit' ? 'on' : ''}"><b>${icons.spark}</b><span>${t('nav.post')}</span></a>
+  <a href="${L('/u/bac.lamchoi')}" class="${active === 'me' ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>${t('nav.me')}</span></a>
+  <a href="${href(other, path)}" class="tab-lang" data-lang="${other}"><b class="mono">${other.toUpperCase()}</b><span>${t('nav.language')}</span></a>
+</nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>window.LC={lang:${JSON.stringify(lang)},soon:${JSON.stringify(t('common.soon'))},copied:${JSON.stringify(t('project.copied'))}};</script>
 <script src="/app.js?v=1" defer></script>

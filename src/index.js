@@ -24,9 +24,9 @@ export function route(url) {
   const ctx = { lang, t };
   const page = (o) => html(layout({ lang, t, path, ...o }));
 
-  if (path === '/') return page({ body: P.home(ctx) });
+  if (path === '/') return page({ active: 'home', body: P.home(ctx) });
   if (path === '/explore') return page({ title: t('explore.title'), active: 'explore', body: P.explore(ctx, url.searchParams) });
-  if (path === '/submit') return page({ title: t('submit.title'), body: P.submit(ctx) });
+  if (path === '/submit') return page({ title: t('submit.title'), active: 'submit', body: P.submit(ctx) });
   if (path === '/terms') return page({ title: t('terms.title'), body: P.terms(ctx) });
 
   let m = path.match(/^\/p\/([a-z0-9-]+)$/);

@@ -16,7 +16,7 @@
   }
 
   /* Nhớ ngôn ngữ người dùng chọn */
-  $$('.lang-switch a').forEach((a) =>
+  $$('.lang-switch a, .tab-lang').forEach((a) =>
     a.addEventListener('click', () => {
       document.cookie = 'lc_lang=' + a.dataset.lang + ';path=/;max-age=31536000;samesite=lax';
     })

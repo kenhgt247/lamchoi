@@ -7,6 +7,9 @@ export default {
       'Đăng web, game, phần mềm bạn làm cùng AI. Bấm một lần là có link chạy được, có điều khoản sử dụng rõ ràng, có cộng đồng góp ý.',
   },
   nav: {
+    home: 'Trang chủ',
+    post: 'Đăng',
+    me: 'Tôi',
     explore: 'Khám phá',
     submit: 'Đăng dự án',
     how: 'Cách hoạt động',

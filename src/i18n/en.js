@@ -6,6 +6,9 @@ export default {
       'Share the web apps, games and tools you built with AI. One click gets you a live link, clear usage terms and a community that gives feedback.',
   },
   nav: {
+    home: 'Home',
+    post: 'Post',
+    me: 'Me',
     explore: 'Explore',
     submit: 'Submit project',
     how: 'How it works',
