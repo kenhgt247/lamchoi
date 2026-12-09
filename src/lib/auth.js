@@ -2,7 +2,7 @@
 import { newId, newToken, now, getCookie, setCookie, redirect, slugify, hashHue } from './util.js';
 
 const SESSION_DAYS = 30;
-const RESERVED = new Set(['admin', 'api', 'auth', 'me', 'lamchoi', 'www', 'support', 'help', 'root', 'system']);
+export const RESERVED = new Set(['admin', 'api', 'auth', 'me', 'lamchoi', 'www', 'support', 'help', 'root', 'system']);
 
 export async function currentUser(request, env) {
   const token = getCookie(request, 'lc_sess');
@@ -77,8 +77,10 @@ export async function finishGoogle(request, env) {
 export async function upsertUser(env, { sub, email, name, picture }) {
   const existing = await env.DB.prepare('SELECT * FROM users WHERE google_sub = ?').bind(sub).first();
   if (existing) {
-    // Chưa có chức năng đổi tên trong hồ sơ nên lấy lại tên mới nhất từ Google mỗi lần đăng nhập
-    await env.DB.prepare('UPDATE users SET email = ?, avatar_url = ?, name = ? WHERE id = ?').bind(email, picture, name.slice(0, 60), existing.id).run();
+    // Lấy lại tên mới nhất từ Google, trừ khi người dùng đã tự đổi tên trong hồ sơ
+    await env.DB.prepare('UPDATE users SET email = ?, avatar_url = ?, name = CASE WHEN name_locked = 1 THEN name ELSE ? END WHERE id = ?')
+      .bind(email, picture, name.slice(0, 60), existing.id)
+      .run();
     return existing;
   }
   let base = slugify(email.split('@')[0] || name, 20).replace(/-/g, '.') || 'ban';

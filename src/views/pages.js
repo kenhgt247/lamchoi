@@ -139,10 +139,10 @@ export function project(ctx, { p, comments, liked, user, more }) {
   const canEmbed = p.embeddable;
   const isOwner = user && p.userId && user.id === p.userId;
   const canDelete = isOwner || user?.isAdmin;
-  const shownUrl = p.hosted && !p.sample ? p.url.replace(/^https:\/\//, '').replace(/\/$/, '') : p.hosted ? `${p.slug}.lamchoi.app` : p.url;
+  const shownUrl = p.hosted && !p.sample ? p.url.replace(/^https?:\/\//, '').replace(/\/$/, '') : p.hosted ? `${p.slug}.lamchoi.app` : p.url;
 
   return `
-<section class="wrap project" data-slug="${esc(p.slug)}" data-sample="${p.sample ? 1 : 0}">
+<section class="wrap project" data-slug="${esc(p.slug)}" data-sample="${p.sample ? 1 : 0}"${isOwner && p.ogStale ? ` data-og="1" data-og-name="${esc(p.name)}" data-og-tagline="${esc(p.tagline)}" data-og-author="${esc(u.name)}" data-og-host="${esc(shownUrl)}" data-og-glyph="${esc(p.cover.glyph)}" data-og-h1="${+p.cover.a}" data-og-h2="${+p.cover.b}" data-og-cover="${esc(p.coverUrl || '')}" data-og-runs="${p.hosted ? 1 : 0}"` : ''}>
   <a href="${L('/explore')}" class="back muted">← ${t('common.back')}</a>
   ${p.status !== 'live' ? `<p class="warn">${t('project.hiddenNote')}</p>` : ''}
   <div class="project-grid">
@@ -203,6 +203,7 @@ export function project(ctx, { p, comments, liked, user, more }) {
             : `<p class="muted">${t('project.sourceClosed')}</p>`
         }
       </div>
+      ${isOwner ? `<a class="btn btn-ghost btn-edit" href="${L('/p/' + p.slug + '/edit')}">${t('edit.editProject')}</a>` : ''}
       ${canDelete ? `<button class="btn btn-ghost btn-danger" data-delete>${t('project.delete')}</button>` : ''}
     </aside>
 
@@ -309,34 +310,7 @@ export function submit(ctx, { user }) {
       <p class="hint">${t('submit.noExe')}</p>
     </div>
 
-    <div class="field-row">
-      <div class="field"><label for="name">${t('submit.name')}</label><input id="name" name="name" maxlength="60" required placeholder="${esc(t('submit.namePlaceholder'))}"></div>
-      <div class="field"><label for="cat">${t('submit.category')}</label>
-        <select id="cat" name="category">${CATEGORIES.map((c) => `<option value="${c}">${t('categories.' + c)}</option>`).join('')}</select></div>
-    </div>
-    <div class="field"><label for="tagline">${t('submit.tagline')}</label><input id="tagline" name="tagline" maxlength="120" placeholder="${esc(t('submit.taglinePlaceholder'))}"></div>
-    <div class="field"><label for="desc">${t('submit.description')}</label><textarea id="desc" name="description" rows="4" maxlength="3000" placeholder="${esc(t('submit.descriptionPlaceholder'))}"></textarea></div>
-
-    <div class="field">
-      <label>${t('submit.tools')} <small class="muted">${t('submit.toolsHint')}</small></label>
-      <div class="chips-select">${AI_TOOLS.map((x) => `<label class="chip-check"><input type="checkbox" name="tools" value="${esc(x)}"><span>${esc(x)}</span></label>`).join('')}</div>
-    </div>
-
-    <div class="field">
-      <label>${t('submit.license')} <small class="muted">${t('submit.licenseHint')}</small></label>
-      <div class="lic-grid">
-        ${LICENSES.map(
-          (l, i) => `<label class="lic-opt lic-${l}"><input type="radio" name="license" value="${l}" ${i === 2 ? 'checked' : ''}>
-            <span class="lic-dot"></span><b>${t('licenses.' + l + '.name')}</b><small>${t('licenses.' + l + '.short')}</small></label>`
-        ).join('')}
-      </div>
-    </div>
-
-    <div class="field-row">
-      <div class="field"><label for="gh">${t('submit.github')}</label><input id="gh" name="github" type="url" placeholder="https://github.com/…"></div>
-      <div class="field"><label for="cover">${t('submit.cover')}</label><input id="cover" name="cover" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><p class="hint">${t('submit.coverHint')}</p></div>
-    </div>
-
+${projectFields(t)}
     <label class="agree"><input type="checkbox" id="agree" name="agree"> <span>${t('submit.agree')}</span></label>
     <div class="form-foot">
       <div class="progress" id="progress" hidden><i></i><span id="progress-text"></span></div>
@@ -359,10 +333,11 @@ export function profile(ctx, { u, projects, isMe }) {
     <div class="profile-info">
       <h1>${esc(u.name)}</h1>
       <p class="muted">@${esc(u.handle)} · ${t('profile.joined')} ${new Date(u.joined).toLocaleDateString(lang === 'en' ? 'en-US' : 'vi-VN', { month: 'long', year: 'numeric' })}</p>
-      ${u.bio ? `<p>${esc(u.bio)}</p>` : ''}
+      ${u.bio ? `<p class="pre">${esc(u.bio)}</p>` : ''}
+      ${Object.keys(u.links || {}).length ? `<div class="social">${Object.entries(u.links).map(([k, v]) => `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer nofollow ugc">${t('edit.link_' + k)}</a>`).join('')}</div>` : ''}
       <div class="kv"><span><b>${u.projectCount}</b> ${t('profile.projects').toLowerCase()}</span></div>
     </div>
-    ${isMe ? `<a class="btn btn-ghost" href="/auth/logout">${t('nav.logout')}</a>` : ''}
+    ${isMe ? `<div class="profile-btns"><a class="btn btn-primary" href="${L('/settings')}">${t('edit.editProfile')}</a><a class="btn btn-ghost" href="/auth/logout">${t('nav.logout')}</a></div>` : ''}
   </div>
 </section>
 <section class="wrap section">
@@ -540,5 +515,89 @@ export function guide(ctx) {
     <h2>${t('guide.faqTitle')}</h2>
     ${t('guide.faq').map(([q, a]) => `<details class="faq"><summary>${q}</summary><p>${a}</p></details>`).join('')}
   </div>
+</section>`;
+}
+
+/* ---------- Các ô thông tin dự án (dùng chung cho Đăng và Sửa) ---------- */
+function projectFields(t, v = {}) {
+  const tools = v.tools || [];
+  const lic = v.license || 'remix';
+  return `
+    <div class="field-row">
+      <div class="field"><label for="name">${t('submit.name')}</label><input id="name" name="name" maxlength="60" required value="${esc(v.name || '')}" placeholder="${esc(t('submit.namePlaceholder'))}"></div>
+      <div class="field"><label for="cat">${t('submit.category')}</label>
+        <select id="cat" name="category">${CATEGORIES.map((c) => `<option value="${c}" ${v.category === c ? 'selected' : ''}>${t('categories.' + c)}</option>`).join('')}</select></div>
+    </div>
+    <div class="field"><label for="tagline">${t('submit.tagline')}</label><input id="tagline" name="tagline" maxlength="120" value="${esc(v.tagline || '')}" placeholder="${esc(t('submit.taglinePlaceholder'))}"></div>
+    <div class="field"><label for="desc">${t('submit.description')}</label><textarea id="desc" name="description" rows="5" maxlength="3000" placeholder="${esc(t('submit.descriptionPlaceholder'))}">${esc(v.description || '')}</textarea></div>
+    <div class="field">
+      <label>${t('submit.tools')} <small class="muted">${t('submit.toolsHint')}</small></label>
+      <div class="chips-select">${AI_TOOLS.map((x) => `<label class="chip-check"><input type="checkbox" name="tools" value="${esc(x)}" ${tools.includes(x) ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>
+    </div>
+    <div class="field">
+      <label>${t('submit.license')} <small class="muted">${t('submit.licenseHint')}</small></label>
+      <div class="lic-grid">
+        ${LICENSES.map(
+          (l) => `<label class="lic-opt lic-${l}"><input type="radio" name="license" value="${l}" ${l === lic ? 'checked' : ''}>
+            <span class="lic-dot"></span><b>${t('licenses.' + l + '.name')}</b><small>${t('licenses.' + l + '.short')}</small></label>`
+        ).join('')}
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label for="gh">${t('submit.github')}</label><input id="gh" name="github" type="url" value="${esc(v.github || '')}" placeholder="https://github.com/…"></div>
+      <div class="field"><label for="cover">${t('submit.cover')}</label><input id="cover" name="cover" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+        ${v.coverUrl ? `<label class="agree small"><input type="checkbox" name="removeCover"> <span>${t('edit.removeCover')}</span></label>` : `<p class="hint">${t('submit.coverHint')}</p>`}</div>
+    </div>`;
+}
+
+/* ---------- Sửa thông tin dự án ---------- */
+export function editProject(ctx, { p }) {
+  const { t, lang } = ctx;
+  return `
+<section class="wrap page-head narrow">
+  <a href="${href(lang, '/p/' + p.slug)}" class="back muted">← ${esc(p.name)}</a>
+  <h1>${t('edit.projectTitle')}</h1>
+  <p class="lead">${t('edit.projectLead')}</p>
+</section>
+<section class="wrap narrow">
+  <form class="submit-form" id="edit-form" data-slug="${esc(p.slug)}" novalidate>
+    ${projectFields(t, p)}
+    <div class="form-foot">
+      <p class="form-error" id="form-error" role="alert"></p>
+      <a class="btn btn-ghost btn-lg" href="${href(lang, '/p/' + p.slug)}">${t('common.cancel')}</a>
+      <button class="btn btn-primary btn-lg" type="submit" id="publish">${t('edit.save')}</button>
+    </div>
+  </form>
+</section>`;
+}
+
+/* ---------- Sửa hồ sơ ---------- */
+export function settings(ctx, { me }) {
+  const { t, lang } = ctx;
+  const links = me.links || {};
+  const linkField = (k, ph) => `<div class="field"><label for="l-${k}">${t('edit.link_' + k)}</label><input id="l-${k}" name="link_${k}" type="url" value="${esc(links[k] || '')}" placeholder="${ph}"></div>`;
+  return `
+<section class="wrap page-head narrow">
+  <h1>${t('edit.profileTitle')}</h1>
+  <p class="lead">${t('edit.profileLead')}</p>
+</section>
+<section class="wrap narrow">
+  <form class="submit-form" id="settings-form" novalidate>
+    <div class="profile-preview">${avatar({ name: me.name, hue: me.hue, avatar: me.avatar_url }, 'xl')}<p class="muted small">${t('edit.avatarNote')}</p></div>
+    <div class="field-row">
+      <div class="field"><label for="s-name">${t('edit.name')}</label><input id="s-name" name="name" maxlength="60" required value="${esc(me.name)}"></div>
+      <div class="field"><label for="s-handle">${t('edit.handle')}</label>
+        <div class="prefix-input"><span class="mono">lamchoi.com/u/</span><input id="s-handle" name="handle" maxlength="24" required value="${esc(me.handle)}" pattern="[a-z0-9._]{3,24}"></div>
+        <p class="hint">${t('edit.handleHint')}</p></div>
+    </div>
+    <div class="field"><label for="s-bio">${t('edit.bio')}</label><textarea id="s-bio" name="bio" rows="3" maxlength="300" placeholder="${esc(t('edit.bioPlaceholder'))}">${esc(me.bio || '')}</textarea></div>
+    <div class="field-row">${linkField('facebook', 'https://facebook.com/…')}${linkField('youtube', 'https://youtube.com/@…')}</div>
+    <div class="field-row">${linkField('tiktok', 'https://tiktok.com/@…')}${linkField('website', 'https://…')}</div>
+    <div class="form-foot">
+      <p class="form-error" id="form-error" role="alert"></p>
+      <a class="btn btn-ghost btn-lg" href="${href(lang, '/u/' + me.handle)}">${t('common.cancel')}</a>
+      <button class="btn btn-primary btn-lg" type="submit" id="publish">${t('edit.save')}</button>
+    </div>
+  </form>
 </section>`;
 }

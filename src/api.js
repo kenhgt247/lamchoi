@@ -3,6 +3,7 @@ import { json, newId, now, slugify, hashHue, glyphFor, isHttpUrl, sameOrigin } f
 import { prepareFiles, prepareZip, fetchGithubZip, storeFiles, deletePrefix, UploadError } from './lib/sitefiles.js';
 import { newToken } from './lib/util.js';
 import { appUrl } from './data/repo.js';
+import { RESERVED } from './lib/auth.js';
 import { CATEGORIES, LICENSES, AI_TOOLS } from './data/sample.js';
 
 const RESERVED_SLUGS = new Set(['www', 'api', 'admin', 'app', 'mail', 'static', 'cdn', 'assets', 'lamchoi', 'blog', 'help', 'status', 'docs', 'dev', 'test']);
@@ -146,6 +147,29 @@ export async function handleApi(request, env, user, path) {
     return createProject(request, env, user);
   }
 
+  if (path === '/api/me') {
+    if (!user) return fail('login', 401);
+    const b = await request.json().catch(() => ({}));
+    const name = String(b.name || '').trim();
+    const handle = String(b.handle || '').trim().toLowerCase();
+    const bio = String(b.bio || '').trim();
+    if (name.length < 2 || name.length > 60) return fail('name');
+    if (!/^[a-z0-9._]{3,24}$/.test(handle) || /^[._]|[._]$/.test(handle) || RESERVED.has(handle)) return fail('handle');
+    if (bio.length > 300) return fail('bio');
+    const links = {};
+    for (const k of ['facebook', 'youtube', 'tiktok', 'website']) {
+      const v = String(b['link_' + k] || '').trim();
+      if (!v) continue;
+      if (!/^https:\/\//i.test(v) || !isHttpUrl(v)) return fail('link');
+      links[k] = v.slice(0, 200);
+    }
+    if (handle !== user.handle && (await env.DB.prepare('SELECT 1 FROM users WHERE handle = ?').bind(handle).first())) return fail('handle_taken');
+    await env.DB.prepare('UPDATE users SET name = ?, handle = ?, bio = ?, links = ?, name_locked = 1 WHERE id = ?')
+      .bind(name, handle, bio, JSON.stringify(links), user.id)
+      .run();
+    return json({ ok: true, handle });
+  }
+
   if (path === '/api/notifications/read') {
     if (!user) return fail('login', 401);
     await env.DB.prepare('UPDATE notifications SET is_read = 1 WHERE user_id = ?').bind(user.id).run();
@@ -169,7 +193,7 @@ export async function handleApi(request, env, user, path) {
     }
   }
 
-  m = path.match(/^\/api\/projects\/([a-z0-9-]+)\/(like|comments|play|report|delete|update|token)$/);
+  m = path.match(/^\/api\/projects\/([a-z0-9-]+)\/(like|comments|play|report|delete|update|token|edit|og)$/);
   if (m) {
     const [, slug, action] = m;
     const p = await projectRow(env, slug);
@@ -217,6 +241,47 @@ export async function handleApi(request, env, user, path) {
         env.DB.prepare('UPDATE projects SET comments = comments + 1 WHERE id = ?').bind(p.id),
       ]);
       await notify(env, { userId: p.user_id, type: 'comment', actorId: user.id, projectId: p.id, data: { text: text.slice(0, 140) } });
+      return json({ ok: true });
+    }
+    if (action === 'edit') {
+      if (p.user_id !== user.id) return fail('forbidden', 403);
+      let form;
+      try { form = await request.formData(); } catch { return fail('bad_form'); }
+      const get = (k) => String(form.get(k) || '').trim();
+      const name = get('name');
+      const category = get('category');
+      const license = get('license');
+      const github = get('github');
+      if (name.length < 2 || name.length > 60) return fail('name');
+      if (!CATEGORIES.includes(category)) return fail('category');
+      if (!LICENSES.includes(license)) return fail('license');
+      if (github && !/^https:\/\/github\.com\/[\w.-]+/i.test(github)) return fail('github');
+      const tools = form.getAll('tools').map(String).filter((t) => AI_TOOLS.includes(t)).slice(0, 8);
+      let coverKey = p.cover_key;
+      const cover = form.get('cover');
+      if (cover && typeof cover !== 'string' && cover.size) {
+        if (cover.size > 2 * 1024 * 1024 || !/^image\/(png|jpe?g|webp|gif)$/.test(cover.type)) return fail('cover');
+        coverKey = `c/${p.id}`;
+        await env.SITES.put(coverKey, await cover.arrayBuffer(), { httpMetadata: { contentType: cover.type } });
+      } else if (form.get('removeCover') === 'on' && coverKey) {
+        await env.SITES.delete(coverKey);
+        coverKey = null;
+      }
+      await env.DB.prepare(
+        'UPDATE projects SET name = ?, tagline = ?, description = ?, category = ?, tools = ?, license = ?, github = ?, cover_key = ?, glyph = ?, updated_at = ? WHERE id = ?'
+      )
+        .bind(name, get('tagline').slice(0, 120), get('description').slice(0, 3000), category, JSON.stringify(tools), license, github || null, coverKey, glyphFor(name), now(), p.id)
+        .run();
+      return json({ ok: true });
+    }
+    if (action === 'og') {
+      // Ảnh chia sẻ Facebook/Zalo do trình duyệt của chủ dự án vẽ sẵn (PNG 1200x630)
+      if (p.user_id !== user.id) return fail('forbidden', 403);
+      const buf = await request.arrayBuffer();
+      const head = new Uint8Array(buf.slice(0, 8));
+      if (buf.byteLength > 1.5 * 1024 * 1024 || head[0] !== 0x89 || head[1] !== 0x50) return fail('bad_image');
+      await env.SITES.put(`og/${p.id}.png`, buf, { httpMetadata: { contentType: 'image/png' } });
+      await env.DB.prepare('UPDATE projects SET og_key = ?, og_at = ? WHERE id = ?').bind(`og/${p.id}.png`, now() + 1, p.id).run();
       return json({ ok: true });
     }
     if (action === 'update' || action === 'token') {

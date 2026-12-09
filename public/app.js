@@ -265,6 +265,135 @@
     $('#token-box').hidden = false;
   });
 
+  /* Sửa thông tin dự án */
+  const editForm = $('#edit-form');
+  if (editForm) editForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#publish');
+    const errEl = $('#form-error');
+    errEl.textContent = '';
+    btn.disabled = true;
+    const fd = new FormData(editForm);
+    if (fd.get('cover') && !fd.get('cover').size) fd.delete('cover');
+    const slugE = editForm.dataset.slug;
+    try {
+      const res = await fetch('/api/projects/' + slugE + '/edit', { method: 'POST', body: fd });
+      const r = await res.json().catch(() => ({}));
+      if (!r.ok) { errEl.textContent = E(r.error); btn.disabled = false; return; }
+      toast(LC.saved);
+      location.href = (LC.lang === 'en' ? '/en' : '') + '/p/' + slugE;
+    } catch (err) { errEl.textContent = E('generic'); btn.disabled = false; }
+  });
+
+  /* Sửa hồ sơ */
+  const setForm = $('#settings-form');
+  if (setForm) setForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#publish');
+    const errEl = $('#form-error');
+    errEl.textContent = '';
+    btn.disabled = true;
+    const body = Object.fromEntries(new FormData(setForm));
+    try {
+      const res = await fetch('/api/me', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await res.json().catch(() => ({}));
+      if (!r.ok) { errEl.textContent = E(r.error); btn.disabled = false; return; }
+      toast(LC.saved);
+      location.href = (LC.lang === 'en' ? '/en' : '') + '/u/' + r.handle;
+    } catch (err) { errEl.textContent = E('generic'); btn.disabled = false; }
+  });
+
+  /* Ảnh chia sẻ Facebook/Zalo: trình duyệt của chủ dự án vẽ rồi gửi lên (1200x630) */
+  if (proj && proj.dataset.og === '1') makeOg(proj.dataset).catch(() => {});
+  async function makeOg(d) {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const W = 1200, H = 630;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    const FONT = '"Be Vietnam Pro", system-ui, sans-serif';
+    g.fillStyle = '#0b0a14'; g.fillRect(0, 0, W, H);
+    const blob = (x, y, r, c) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); };
+    blob(120, 60, 520, 'rgba(109,40,217,.55)'); blob(1150, 560, 560, 'rgba(190,24,93,.45)'); blob(560, 700, 420, 'rgba(180,83,9,.25)');
+    const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+
+    // Ảnh bìa bên phải
+    const cx = 690, cy = 80, cs = 450;
+    g.save(); rr(cx, cy, cs, cs + 20, 36); g.clip();
+    let drew = false;
+    if (d.ogCover) {
+      try {
+        const im = new Image(); im.src = d.ogCover; await im.decode();
+        const s = Math.max(cs / im.width, (cs + 20) / im.height);
+        g.drawImage(im, cx + (cs - im.width * s) / 2, cy + (cs + 20 - im.height * s) / 2, im.width * s, im.height * s);
+        drew = true;
+      } catch (e) {}
+    }
+    if (!drew) {
+      g.fillStyle = `hsl(${d.ogH1} 40% 14%)`; g.fillRect(cx, cy, cs, cs + 20);
+      let gr = g.createRadialGradient(cx, cy, 0, cx, cy, cs * 1.1); gr.addColorStop(0, `hsl(${d.ogH1} 85% 60%)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(cx, cy, cs, cs + 20);
+      gr = g.createRadialGradient(cx + cs, cy + cs, 0, cx + cs, cy + cs, cs * 1.1); gr.addColorStop(0, `hsl(${d.ogH2} 85% 50%)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(cx, cy, cs, cs + 20);
+      g.strokeStyle = 'rgba(255,255,255,.08)';
+      for (let i = 0; i <= cs; i += 30) { g.beginPath(); g.moveTo(cx + i, cy); g.lineTo(cx + i, cy + cs + 20); g.moveTo(cx, cy + i); g.lineTo(cx + cs, cy + i); g.stroke(); }
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      let fs = 170; g.font = `800 ${fs}px ${FONT}`;
+      while (g.measureText(d.ogGlyph).width > cs - 60 && fs > 40) { fs -= 10; g.font = `800 ${fs}px ${FONT}`; }
+      g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 30;
+      g.fillText(d.ogGlyph, cx + cs / 2, cy + (cs + 20) / 2);
+      g.shadowBlur = 0;
+    }
+    g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2; rr(cx, cy, cs, cs + 20, 36); g.stroke();
+
+    // Logo
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    const lg = g.createLinearGradient(70, 70, 130, 130); lg.addColorStop(0, '#7c3aed'); lg.addColorStop(.55, '#db2777'); lg.addColorStop(1, '#f59e0b');
+    g.fillStyle = lg; rr(70, 70, 60, 60, 18); g.fill();
+    g.fillStyle = '#fff'; g.beginPath();
+    [[100, 80], [104, 96], [120, 100], [104, 104], [100, 120], [96, 104], [80, 100], [96, 96]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.fill();
+    g.font = `800 38px ${FONT}`; g.fillStyle = '#f4f2ff'; g.fillText('Làm', 146, 113);
+    g.fillStyle = '#f9a8d4'; g.fillText('Chơi', 146 + g.measureText('Làm').width, 113);
+
+    // Chữ
+    const wrap = (text, font, maxW, maxLines) => {
+      g.font = font;
+      const words = String(text).split(/\s+/); const lines = []; let cur = '';
+      for (const w of words) {
+        const test = cur ? cur + ' ' + w : w;
+        if (g.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; } else cur = test;
+      }
+      if (cur) lines.push(cur);
+      if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] = lines[maxLines - 1].replace(/\s*\S*$/, '') + '…'; }
+      return lines;
+    };
+    let y = 240;
+    let size = 70;
+    let lines = wrap(d.ogName, `800 ${size}px ${FONT}`, 560, 2);
+    if (lines.length > 1) { size = 60; lines = wrap(d.ogName, `800 ${size}px ${FONT}`, 560, 2); }
+    g.fillStyle = '#fff';
+    lines.forEach((ln) => { g.font = `800 ${size}px ${FONT}`; g.fillText(ln, 70, y); y += size * 1.15; });
+    if (d.ogTagline) {
+      y += 10;
+      wrap(d.ogTagline, `400 30px ${FONT}`, 560, 2).forEach((ln) => { g.font = `400 30px ${FONT}`; g.fillStyle = '#c8c4e0'; g.fillText(ln, 70, y); y += 42; });
+    }
+    g.font = `600 28px ${FONT}`; g.fillStyle = '#e9e5ff';
+    g.fillText(LC.og.by + ' ' + d.ogAuthor, 70, 500);
+
+    // Nút dưới cùng
+    let label = d.ogRuns === '1' ? '▶  ' + LC.og.run + ' · ' + d.ogHost : LC.og.visit + ' →';
+    g.font = `700 26px ${FONT}`;
+    if (g.measureText(label).width > 540) label = '▶  ' + LC.og.run;
+    const bw = Math.min(g.measureText(label).width + 48, 590);
+    const bg = g.createLinearGradient(70, 0, 70 + bw, 0); bg.addColorStop(0, '#7c3aed'); bg.addColorStop(.6, '#db2777'); bg.addColorStop(1, '#f59e0b');
+    g.fillStyle = bg; rr(70, 530, bw, 56, 28); g.fill();
+    g.fillStyle = '#fff'; g.save(); rr(70, 530, bw, 56, 28); g.clip(); g.fillText(label, 94, 567); g.restore();
+
+    const png = await new Promise((r) => cv.toBlob(r, 'image/png'));
+    if (!png) return;
+    await fetch(api('og'), { method: 'POST', headers: { 'content-type': 'image/png' }, body: png });
+  }
+
   /* Quản trị */
   $$('[data-admin]').forEach((b) =>
     b.addEventListener('click', async () => {

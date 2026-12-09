@@ -46,6 +46,8 @@ function projectView(env, r) {
     githubRepo: r.github_repo || null,
     hasToken: !!r.deploy_token_hash,
     deployedAt: r.deployed_at || null,
+    ogUrl: r.og_key ? `/og/${r.id}.png?v=${r.og_at}` : null,
+    ogStale: !r.og_at || r.og_at < r.updated_at,
     author: userView(r, 'u_'),
     sample: false,
   };
@@ -119,7 +121,9 @@ export async function getUserByHandle(env, handle) {
   const r = await env.DB.prepare('SELECT * FROM users WHERE handle = ? AND banned = 0').bind(handle).first();
   if (r) {
     const c = await env.DB.prepare("SELECT COUNT(*) AS n FROM projects WHERE user_id = ? AND status = 'live'").bind(r.id).first();
-    return { id: r.id, handle: r.handle, name: r.name, hue: r.hue, avatar: r.avatar_url, bio: r.bio || '', joined: r.created_at, projectCount: c?.n || 0, sample: false };
+    let links = {};
+    try { links = JSON.parse(r.links || '{}'); } catch {}
+    return { id: r.id, handle: r.handle, name: r.name, hue: r.hue, avatar: r.avatar_url, bio: r.bio || '', links, joined: r.created_at, projectCount: c?.n || 0, sample: false };
   }
   const s = S.getUser(handle);
   if (!s) return null;
