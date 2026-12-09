@@ -209,6 +209,8 @@
       if (!isSample) fetch(api('play'), { method: 'POST' }).catch(() => {});
     });
   }
+  // Đến từ "Chơi ngay" → chạy luôn, không phải bấm thêm
+  if (runBtn && location.hash === '#play') { history.replaceState(null, '', location.pathname + location.search); runBtn.click(); }
   const fsBtn = $('[data-fullscreen]');
   if (fsBtn) fsBtn.addEventListener('click', () => {
     if (runBtn && document.body.contains(runBtn)) runBtn.click();

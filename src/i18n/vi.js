@@ -28,9 +28,12 @@ export default {
     titleB: 'AI viết code.',
     titleC: 'Làm Chơi đưa nó lên sóng.',
     subtitle:
-      'Nơi trưng bày web, game, phần mềm người Việt làm cùng AI. Không còn trôi mất trong nhóm Facebook: mỗi dự án có trang riêng, link chạy thử và điều khoản sử dụng rõ ràng.',
+      'Đưa website, game và công cụ bạn tạo cùng AI lên Internet chỉ trong vài phút. Không cần biết lập trình, không cần tự mua hosting. Chia sẻ sản phẩm và khám phá những sáng tạo của cộng đồng.',
     ctaSubmit: 'Đăng dự án của bạn',
     ctaExplore: 'Xem mọi người làm gì',
+    playNow: 'Chơi ngay',
+    playNowHint: 'Bấm là chạy, không cần cài đặt',
+    play: 'Chơi',
     promptLabel: 'Ý tưởng',
     prompts: [
       'Làm game ô ăn quan chơi với máy, có âm thanh gõ sỏi',
@@ -424,12 +427,23 @@ export default {
     intro: 'Làm Chơi có 3 cách đăng. Chọn cách hợp với dự án của bạn, mất chưa tới 2 phút.',
     pick: 'Chọn nhanh',
     pickRows: [
+      ['AI vừa viết code cho bạn ngay trong khung chat', 'Cách nhanh nhất: Dán code'],
       ['AI đưa cho bạn 1 file .html, hoặc một thư mục html/css/js', 'Cách 1: Tải file lên'],
       ['Code đã nằm trên GitHub', 'Cách 2: Kết nối GitHub'],
       ['Dự án React, Vite, Next… cần build', 'Cách 2, phần Tự động cập nhật'],
       ['Web có máy chủ riêng, app điện thoại, phần mềm máy tính', 'Cách 3: Dán link'],
     ],
-    s1Title: 'Cách 1: Tải file lên (dễ nhất)',
+    s0Title: 'Cách nhanh nhất: Dán code',
+    s0Lead: 'Không cần lưu file. Chép câu trả lời AI vừa viết, dán vào Làm Chơi là xong.',
+    s0Steps: [
+      'Nhờ ChatGPT, Claude hoặc Gemini: <i>“Làm cho tôi game rắn săn mồi, viết trong MỘT file HTML duy nhất.”</i>',
+      'Bấm nút <b>Copy</b> trên khung code của AI (hoặc chép cả câu trả lời cũng được — Làm Chơi tự lọc phần code).',
+      'Vào <b>Đăng</b> → chọn <b>Dán code</b> → dán vào ô lớn. Bản xem thử hiện ra ngay bên dưới.',
+      'Chơi thử. Có lỗi thì làm theo gợi ý trên màn hình: dán lỗi cho AI để nó sửa, rồi dán lại code mới.',
+      'Điền tên, chọn loại, chọn điều khoản → <b>Đăng</b>. Vài giây sau dự án có link riêng để chia sẻ.',
+    ],
+    s0Tips: 'Mẹo: AI hay tách code thành nhiều khối (HTML, CSS, JavaScript). Cứ dán hết một lần, Làm Chơi tự gộp lại thành 1 trang.',
+    s1Title: 'Cách 1: Tải file lên',
     s1Lead: 'Dành cho web, game, công cụ viết bằng HTML/CSS/JavaScript — đúng loại mà Claude, ChatGPT, Gemini thường làm ra.',
     s1Steps: [
       'Lưu code AI đưa cho bạn thành file, ví dụ <code>index.html</code>. Nếu chỉ có 1 file thì dùng luôn file đó.',

@@ -27,9 +27,12 @@ export default {
     titleB: 'AI writes the code.',
     titleC: 'Làm Chơi puts it live.',
     subtitle:
-      'A showcase for web apps, games and software built with AI. No more posts lost in Facebook groups: every project gets its own page, a live demo and clear usage terms.',
+      'Put the websites, games and tools you make with AI on the Internet in minutes. No coding skills, no hosting to buy. Share your work and explore what the community creates.',
     ctaSubmit: 'Submit your project',
     ctaExplore: 'See what people made',
+    playNow: 'Play now',
+    playNowHint: 'Tap to run, nothing to install',
+    play: 'Play',
     promptLabel: 'Idea',
     prompts: [
       'An ô ăn quan board game against the computer, with pebble sounds',
@@ -423,12 +426,23 @@ export default {
     intro: 'There are 3 ways to post on Làm Chơi. Pick the one that fits; it takes under 2 minutes.',
     pick: 'Quick pick',
     pickRows: [
+      ['The AI just wrote code for you in the chat', 'Fastest: Paste code'],
       ['The AI gave you a .html file or an html/css/js folder', 'Way 1: Upload files'],
       ['Your code is already on GitHub', 'Way 2: Connect GitHub'],
       ['A React, Vite, Next… project that needs building', 'Way 2, Auto-update part'],
       ['A site with its own server, a mobile app, desktop software', 'Way 3: Paste a link'],
     ],
-    s1Title: 'Way 1: Upload files (easiest)',
+    s0Title: 'Fastest: Paste code',
+    s0Lead: 'No files to save. Copy what your AI just wrote and paste it into Làm Chơi.',
+    s0Steps: [
+      'Ask ChatGPT, Claude or Gemini: <i>“Make me a snake game in ONE single HTML file.”</i>',
+      'Click <b>Copy</b> on the AI’s code box (or copy the whole answer — Làm Chơi picks out the code).',
+      'Go to <b>Post</b> → choose <b>Paste code</b> → paste into the big box. A preview appears right below.',
+      'Try it. If there is an error, follow the hint on screen: paste the error to your AI, then paste the fixed code.',
+      'Fill in the name, type and terms → <b>Publish</b>. Seconds later your project has its own link to share.',
+    ],
+    s0Tips: 'Tip: AI often splits code into several blocks (HTML, CSS, JavaScript). Paste them all at once — Làm Chơi merges them into one page.',
+    s1Title: 'Way 1: Upload files',
     s1Lead: 'For web pages, games and tools written in HTML/CSS/JavaScript — exactly what Claude, ChatGPT and Gemini usually produce.',
     s1Steps: [
       'Save the code the AI gave you as a file, e.g. <code>index.html</code>. A single file can be used as is.',
