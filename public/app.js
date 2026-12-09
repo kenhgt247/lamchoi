@@ -196,6 +196,38 @@
   const isSample = proj && proj.dataset.sample === '1';
   const api = (a) => '/api/projects/' + slug + '/' + a;
 
+  /* Chơi toàn màn hình trên điện thoại cho mọi dự án
+     (iPhone không cho trang web dùng chế độ toàn màn hình thật nên dùng lớp phủ kín màn hình) */
+  const isPhone = () => matchMedia('(max-width: 760px)').matches;
+  const stageEl = $('#stage');
+  let fullOpen = false;
+  function openFull() {
+    if (!stageEl || fullOpen) return;
+    fullOpen = true;
+    stageEl.classList.add('play-full');
+    document.documentElement.classList.add('play-full-on');
+    // Lớp cha có hiệu ứng kính mờ / overflow sẽ "nhốt" khung cố định → tạm tắt trên các lớp cha
+    for (let el = stageEl.parentElement; el && el !== document.body; el = el.parentElement) el.classList.add('pf-anc');
+    if (!$('.play-full-bar', stageEl)) {
+      const bar = document.createElement('div');
+      bar.className = 'play-full-bar';
+      bar.innerHTML = '<span class="play-full-name"></span><button type="button" class="play-full-close" aria-label="' + (LC.lang === 'en' ? 'Close' : 'Đóng') + '">✕</button>';
+      $('.play-full-name', bar).textContent = ($('.project-title') || {}).textContent || document.title.split(' · ')[0];
+      $('.play-full-close', bar).addEventListener('click', () => (history.state && history.state.lcFull ? history.back() : closeFull()));
+      stageEl.prepend(bar);
+    }
+    // Nút Quay lại của điện thoại sẽ thoát toàn màn hình thay vì rời trang
+    try { history.pushState({ lcFull: 1 }, ''); } catch (e) {}
+  }
+  function closeFull() {
+    if (!fullOpen) return;
+    fullOpen = false;
+    stageEl.classList.remove('play-full');
+    document.documentElement.classList.remove('play-full-on');
+    $$('.pf-anc').forEach((el) => el.classList.remove('pf-anc'));
+  }
+  window.addEventListener('popstate', () => { if (fullOpen) closeFull(); });
+
   const runBtn = $('[data-run]');
   if (runBtn) {
     runBtn.addEventListener('click', () => {
@@ -207,6 +239,7 @@
       $('#stage').appendChild(f);
       $('#poster').remove();
       if (!isSample) fetch(api('play'), { method: 'POST' }).catch(() => {});
+      if (isPhone()) openFull();
     });
   }
   // Đo lường "Chơi thêm" và lời mời "Bạn cũng muốn làm?"
@@ -217,6 +250,7 @@
   if (runBtn && location.hash === '#play') { history.replaceState(null, '', location.pathname + location.search); runBtn.click(); }
   const fsBtn = $('[data-fullscreen]');
   if (fsBtn) fsBtn.addEventListener('click', () => {
+    if (isPhone()) { if (runBtn && document.body.contains(runBtn)) runBtn.click(); else openFull(); return; }
     if (runBtn && document.body.contains(runBtn)) runBtn.click();
     const s = $('.stage-frame');
     s.requestFullscreen && s.requestFullscreen();
