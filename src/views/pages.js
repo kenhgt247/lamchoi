@@ -583,6 +583,7 @@ function manage(ctx, p) {
     ${p.githubRepo ? `<button class="btn btn-ghost btn-sm" id="update-github">${icons.github}<span>${t('project.updateFromGithub')}</span></button><span class="mono small muted">${esc(p.githubRepo)}</span>` : ''}
   </div>
   <p class="form-error" id="update-error" role="alert"></p>
+  ${p.hasPrev ? `<div class="rollback-row"><button class="btn btn-ghost btn-sm" id="rollback">↶ <span>${t('project.rollback')}</span></button><span class="muted small">${t('project.rollbackHint')}</span></div>` : ''}
 
   <h3 id="auto">${t('project.autoTitle')}</h3>
   <p class="muted">${t('project.autoText')}</p>

@@ -53,6 +53,12 @@ export async function prepareZip(buf, { fromRepo = false } = {}) {
     throw new UploadError('zip_bad_zip');
   }
   files = files.map((f) => ({ ...f, path: cleanPath(f.path) })).filter((f) => f.path && !JUNK.test(f.path));
+  // Hai file trùng đường dẫn trong cùng một zip → không biết lấy file nào, báo lỗi rõ ràng
+  const seen = new Set();
+  for (const f of files) {
+    if (seen.has(f.path)) throw new UploadError('dup_path');
+    seen.add(f.path);
+  }
   files = stripWrapper(files);
 
   if (fromRepo) {
@@ -90,7 +96,8 @@ function stripWrapper(files) {
 function finish(all) {
   let skipped = 0;
   let files = all.filter((f) => {
-    if (!TYPES[ext(f.path)]) { skipped++; return false; }
+    // Bỏ loại file không hỗ trợ, đường dẫn quá dài, thư mục trùng tên với thư mục phiên bản (@123…)
+    if (!TYPES[ext(f.path)] || f.path.length > 300 || VER_DIR.test(f.path)) { skipped++; return false; }
     return true;
   });
   if (!files.length) throw new UploadError('empty');
@@ -121,23 +128,39 @@ export async function fetchGithubZip(repoUrl) {
   return { buf, repo: `${m[1]}/${m[2]}` };
 }
 
-export async function storeFiles(bucket, slug, files) {
+/** Thư mục chứa file của một phiên bản. Dự án cũ (ver rỗng) nằm thẳng ở s/<slug>/ */
+export const siteBase = (slug, ver) => (ver ? `s/${slug}/@${ver}/` : `s/${slug}/`);
+const VER_DIR = /^@\d+\//;
+
+export async function storeFiles(bucket, slug, files, ver) {
+  const base = siteBase(slug, ver);
   for (let i = 0; i < files.length; i += 10) {
     await Promise.all(
       files.slice(i, i + 10).map((f) =>
-        bucket.put(`s/${slug}/${f.path}`, f.data, { httpMetadata: { contentType: TYPES[ext(f.path)] } })
+        bucket.put(base + f.path, f.data, { httpMetadata: { contentType: TYPES[ext(f.path)] } })
       )
     );
   }
 }
 
-export async function deletePrefix(bucket, prefix) {
+export async function deletePrefix(bucket, prefix, keep) {
   let cursor;
   do {
     const list = await bucket.list({ prefix, cursor });
-    if (list.objects.length) await bucket.delete(list.objects.map((o) => o.key));
+    const keys = list.objects.map((o) => o.key).filter((k) => !keep || !keep(k.slice(prefix.length)));
+    if (keys.length) await bucket.delete(keys);
     cursor = list.truncated ? list.cursor : undefined;
   } while (cursor);
+}
+
+/** Xóa đúng một phiên bản (không đụng các phiên bản khác) */
+export function deleteVersion(bucket, slug, ver) {
+  return ver ? deletePrefix(bucket, siteBase(slug, ver)) : deletePrefix(bucket, siteBase(slug), (rest) => VER_DIR.test(rest));
+}
+
+/** Số phiên bản mới: tăng dần, không trùng phiên bản cũ */
+export function nextVersion(old) {
+  return Math.max(Date.now(), (old || 0) + 1);
 }
 
 function notFound(msg) {
@@ -156,21 +179,33 @@ export async function serveSite(request, env, slug) {
   if (row.status !== 'live') return notFound('Dự án này đã bị tạm ẩn.');
 
   // Lấy từ bộ nhớ đệm của Cloudflare gần người dùng (R2 ở xa nên đây là phần tăng tốc lớn nhất)
+  const read = async () => {
+    const res = await readSite(request, env, slug, row.files_ver);
+    // Vừa có phiên bản mới mà bộ nhớ tạm còn giữ số cũ → hỏi lại D1 một lần
+    if (res.status === 404 && row.cached) {
+      const fresh = await projectStatus(env, slug, true);
+      if (fresh && fresh.status === 'live' && fresh.files_ver !== row.files_ver) return readSite(request, env, slug, fresh.files_ver);
+    }
+    return res;
+  };
+  // Lấy từ bộ nhớ đệm của Cloudflare gần người dùng (R2 ở xa nên đây là phần tăng tốc lớn nhất)
   if (request.method === 'GET' && !request.headers.get('if-none-match')) {
-    return edgeCached(request, 120, () => readSite(request, env, slug));
+    return edgeCached(request, 120, read, `v${row.files_ver || 0}`);
   }
-  return readSite(request, env, slug);
+  return read();
 }
 
-async function readSite(request, env, slug) {
+async function readSite(request, env, slug, ver) {
   const url = new URL(request.url);
   let path;
   try { path = cleanPath(decodeURIComponent(url.pathname)); } catch { path = null; }
   if (path == null) return notFound('Đường dẫn không hợp lệ.');
   if (path === '' || url.pathname.endsWith('/')) path = (path ? path + '/' : '') + 'index.html';
 
-  let obj = await env.SITES.get(`s/${slug}/${path}`);
-  if (!obj && !ext(path)) obj = (await env.SITES.get(`s/${slug}/${path}/index.html`)) || (await env.SITES.get(`s/${slug}/index.html`));
+  if (!ver && VER_DIR.test(path)) return notFound('Không tìm thấy file này trong dự án.');
+  const base = siteBase(slug, ver);
+  let obj = await env.SITES.get(base + path);
+  if (!obj && !ext(path)) obj = (await env.SITES.get(`${base}${path}/index.html`)) || (await env.SITES.get(`${base}index.html`));
   if (!obj) return notFound('Không tìm thấy file này trong dự án.');
 
   const headers = new Headers();
@@ -197,13 +232,13 @@ function badge(site, slug) {
 }
 
 /** Đọc toàn bộ file của một dự án từ R2 (dùng cho Làm lại và Tải mã nguồn) */
-export async function readSiteFiles(bucket, slug) {
-  const prefix = `s/${slug}/`;
+export async function readSiteFiles(bucket, slug, ver) {
+  const prefix = siteBase(slug, ver);
   const keys = [];
   let cursor;
   do {
     const list = await bucket.list({ prefix, cursor });
-    keys.push(...list.objects.map((o) => o.key));
+    keys.push(...list.objects.map((o) => o.key).filter((k) => ver || !VER_DIR.test(k.slice(prefix.length))));
     cursor = list.truncated ? list.cursor : undefined;
   } while (cursor);
   const files = [];
@@ -219,20 +254,24 @@ export async function readSiteFiles(bucket, slug) {
 
 /* ---------- Bộ nhớ đệm ---------- */
 const STATUS = new Map(); // slug -> { row, at }
-async function projectStatus(env, slug) {
+/** Quên trạng thái đã nhớ (gọi ngay sau khi ẩn, cập nhật, quay lại bản trước) */
+export function forgetStatus(slug) { STATUS.delete(slug); }
+async function projectStatus(env, slug, fresh = false) {
   const hit = STATUS.get(slug);
-  if (hit && Date.now() - hit.at < 20000) return hit.row;
-  const row = await env.DB.prepare("SELECT status FROM projects WHERE slug = ? AND mode = 'hosted'").bind(slug).first();
+  if (!fresh && hit && Date.now() - hit.at < 20000) return hit.row && { ...hit.row, cached: true };
+  const row = await env.DB.prepare("SELECT status, files_ver FROM projects WHERE slug = ? AND mode = 'hosted'").bind(slug).first();
   STATUS.set(slug, { row, at: Date.now() });
   if (STATUS.size > 5000) STATUS.clear();
   return row;
 }
 
 /** Lưu phản hồi GET vào bộ nhớ đệm Cloudflare (caches.default) trong `ttl` giây */
-export async function edgeCached(request, ttl, make) {
+export async function edgeCached(request, ttl, make, variant) {
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   if (!cache || request.method !== 'GET') return make();
-  const key = new Request(new URL(request.url).toString(), { method: 'GET' });
+  const u = new URL(request.url);
+  if (variant) u.searchParams.set('__lcv', variant); // mỗi phiên bản một khóa riêng → cập nhật là thấy ngay
+  const key = new Request(u.toString(), { method: 'GET' });
   const hit = await cache.match(key);
   if (hit) return hit;
   const res = await make();

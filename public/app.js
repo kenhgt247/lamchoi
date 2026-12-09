@@ -49,6 +49,15 @@
     }
   } catch (e) {}
 
+  /* Hiện lỗi dễ hiểu; nếu là khóa bí mật thì chỉ rõ file nào */
+  function showError(el, r) {
+    el.textContent = E(r.error);
+    if (r.error === 'secret_found' && r.secrets && r.secrets.length) {
+      const files = [...new Set(r.secrets.map((s) => s.file))].slice(0, 5).join(', ');
+      el.textContent += ' ' + LC.msg.secretIn + ': ' + files;
+    }
+  }
+
   /* Nhớ ngôn ngữ người dùng chọn */
   $$('.lang-switch a, .footer-lang a').forEach((a) =>
     a.addEventListener('click', () => {
@@ -289,11 +298,17 @@
     try {
       const res = await fetch(api('update'), { method: 'POST', body: fd });
       const r = await res.json().catch(() => ({}));
-      if (!r.ok) { updErr.textContent = E(r.error); return; }
+      if (!r.ok) { showError(updErr, r); return; }
       toast(LC.msg.updated);
       setTimeout(() => location.reload(), 900);
     } finally { if (btn) btn.classList.remove('busy'); }
   }
+  const rb = $('#rollback');
+  if (rb) rb.addEventListener('click', async () => {
+    rb.disabled = true;
+    try { await post(api('rollback')); toast(LC.msg.rolledBack); setTimeout(() => location.reload(), 900); }
+    catch (e) { rb.disabled = false; }
+  });
   const updFile = $('#update-file');
   if (updFile) updFile.addEventListener('change', () => {
     if (!updFile.files[0]) return;
@@ -466,6 +481,7 @@
   /* Mở hộp báo cáo khi đến từ nút ⚑ trên lamchoi.app */
   if (location.hash === '#report' && rdlg) setTimeout(() => (isSample ? null : rdlg.showModal()), 300);
   try { if (sessionStorage.getItem('lc_review')) { sessionStorage.removeItem('lc_review'); toast(LC.msg.review); } } catch (e) {}
+  try { if (sessionStorage.getItem('lc_warn')) { sessionStorage.removeItem('lc_warn'); setTimeout(() => toast(LC.msg.secretWarn), 2800); } } catch (e) {}
 
   /* Đếm ngược thử thách */
   const cds = $$('.countdown[data-ends]');
@@ -666,10 +682,11 @@
         if (r.ok) {
           if (r.skipped) toast(tpl(LC.msg.skipped, { n: r.skipped }));
           if (r.review) { try { sessionStorage.setItem('lc_review', '1'); } catch (e) {} }
+          if (r.warn && r.warn.length) { try { sessionStorage.setItem('lc_warn', '1'); } catch (e) {} }
           location.href = (LC.lang === 'en' ? '/en' : '') + '/p/' + r.slug + (r.needsBuild ? '?build=1#auto' : '?new=1');
         } else {
           if (xhr.status === 401) { location.href = LC.login; return; }
-          errEl.textContent = E(r.error);
+          showError(errEl, r);
           btn.disabled = false;
           prog.hidden = true;
         }

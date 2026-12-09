@@ -200,6 +200,7 @@ export default {
   // Hằng ngày: xóa sự kiện đo lường cũ hơn 90 ngày
   async scheduled(event, env, ctx) {
     ctx.waitUntil(pruneEvents(env).catch(() => {}));
+    ctx.waitUntil(R.prunePlaysSeen(env).catch(() => {}));
   },
 
   async fetch(request, env, ctx) {
@@ -238,6 +239,8 @@ export default {
         obj.writeHttpMetadata(h);
         h.set('cache-control', 'public, max-age=86400');
         h.set('x-content-type-options', 'nosniff');
+        // Ảnh người dùng tải lên: cấm chạy bất kỳ mã nào nếu lỡ không phải ảnh thật
+        h.set('content-security-policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
         return new Response(obj.body, { headers: h });
       });
     }
@@ -269,7 +272,7 @@ export default {
       const p = await env.DB.prepare("SELECT * FROM projects WHERE slug = ? AND mode = 'hosted'").bind(dl[1]).first();
       const allowed = p && (['personal', 'remix', 'commercial'].includes(p.license) || (user && user.id === p.user_id)) && (p.status === 'live' || (user && user.id === p.user_id));
       if (!allowed) return new Response('Not allowed', { status: 403 });
-      const zip = createZip(await readSiteFiles(env.SITES, p.slug));
+      const zip = createZip(await readSiteFiles(env.SITES, p.slug, p.files_ver));
       return new Response(zip, {
         headers: { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="${p.slug}.zip"`, 'cache-control': 'no-store' },
       });

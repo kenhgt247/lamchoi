@@ -1,13 +1,33 @@
 // Giải nén file .zip ngay trong Cloudflare Worker, không cần thư viện ngoài.
 // Hỗ trợ kiểu nén phổ biến nhất (Stored và Deflate) mà Windows, macOS, các công cụ AI đều dùng.
 
-async function inflateRaw(bytes) {
-  const ds = new DecompressionStream('deflate-raw');
-  const stream = new Blob([bytes]).stream().pipeThrough(ds);
-  return new Uint8Array(await new Response(stream).arrayBuffer());
-}
-
 export class ZipError extends Error {}
+
+// Giải nén có "ngân sách": đọc từng khúc, vượt quá `limit` byte là dừng ngay.
+// Chặn zip bomb (file khai báo nhỏ nhưng giải nén ra hàng GB).
+async function inflateRaw(bytes, limit) {
+  const ds = new DecompressionStream('deflate-raw');
+  const reader = new Blob([bytes]).stream().pipeThrough(ds).getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > limit) throw new ZipError('too_big');
+      chunks.push(value);
+    }
+  } catch (e) {
+    reader.cancel().catch(() => {});
+    if (e instanceof ZipError) throw e;
+    throw new ZipError('bad_zip');
+  }
+  const out = new Uint8Array(size);
+  let p = 0;
+  for (const c of chunks) { out.set(c, p); p += c.length; }
+  return out;
+}
 
 /**
  * @param {ArrayBuffer} buf
@@ -48,16 +68,18 @@ export async function unzip(buf, { maxEntries = 1000, maxTotal = 100 * 1024 * 10
 
     if (name.endsWith('/')) continue; // thư mục
     if (flags & 1) throw new ZipError('encrypted');
-    total += usize;
-    if (total > maxTotal) throw new ZipError('too_big');
+    if (total + usize > maxTotal) throw new ZipError('too_big');
 
     if (dv.getUint32(local, true) !== 0x04034b50) throw new ZipError('bad_zip');
     const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
     const raw = u8.subarray(start, start + csize);
     let data;
     if (method === 0) data = raw.slice();
-    else if (method === 8) data = await inflateRaw(raw);
+    else if (method === 8) data = await inflateRaw(raw, Math.min(usize, maxTotal - total));
     else throw new ZipError('unsupported');
+    // Kích thước thật phải khớp kích thước khai báo — không tin con số trong file
+    if (data.length !== usize) throw new ZipError('bad_zip');
+    total += data.length;
     out.push({ path: name.replace(/\\/g, '/'), data });
   }
   return out;
