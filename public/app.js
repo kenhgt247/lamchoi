@@ -612,12 +612,31 @@
 
   /* Quản trị: tạo thử thách */
   const chf = $('#challenge-form');
-  if (chf) chf.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    $('#ch-error').textContent = '';
-    try { await post('/api/admin/challenges', Object.fromEntries(new FormData(chf))); location.reload(); }
-    catch (err) { $('#ch-error').textContent = E(err.message); }
-  });
+  if (chf) {
+    const submitBtn = $('#ch-submit'), cancelBtn = $('#ch-cancel'), editing = $('#ch-editing');
+    const setMode = (data) => {
+      chf.reset();
+      chf.elements.id.value = data ? data.id : '';
+      if (data) for (const k of ['emoji', 'title_vi', 'title_en', 'desc_vi', 'desc_en', 'starts', 'ends']) if (chf.elements[k]) chf.elements[k].value = data[k] || '';
+      submitBtn.textContent = data ? submitBtn.dataset.save : submitBtn.dataset.create;
+      cancelBtn.hidden = !data; editing.hidden = !data;
+      $('#ch-editing-name').textContent = data ? (data.emoji || '') + ' ' + data.title_vi : '';
+      $('#ch-error').textContent = '';
+    };
+    // Bấm "Sửa" ở một thử thách → đổ dữ liệu vào form phía trên để sửa
+    $$('[data-ch-edit]').forEach((b) => b.addEventListener('click', () => {
+      setMode(JSON.parse(b.dataset.chEdit));
+      chf.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      chf.elements.title_vi.focus({ preventScroll: true });
+    }));
+    cancelBtn.addEventListener('click', () => setMode(null));
+    chf.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('#ch-error').textContent = '';
+      try { await post('/api/admin/challenges', Object.fromEntries(new FormData(chf))); location.reload(); }
+      catch (err) { $('#ch-error').textContent = E(err.message); }
+    });
+  }
 
   /* ===== Diễn đàn ===== */
   // Nút chép trong khung code
