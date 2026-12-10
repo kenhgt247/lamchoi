@@ -667,6 +667,30 @@
     } catch (err) { st.className = 'slug-status bad'; st.textContent = E(err.message); }
   });
 
+  /* Cài đặt quảng cáo (Chủ sở hữu) */
+  const adf = $('#ads-form');
+  if (adf) {
+    adf.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = adf.elements;
+      const body = { enabled: f.enabled.checked, hideLoggedIn: f.hideLoggedIn.checked, adsTxt: f.adsTxt.value, slots: {} };
+      for (const k of ['link', 'project', 'explore']) body.slots[k] = { on: f['slot_' + k].checked, code: f['code_' + k].value };
+      try { await post('/api/admin/ads', body); toast(LC.adsSaved); setTimeout(() => location.reload(), 600); }
+      catch (err) { $('#ads-error').textContent = E(err.message); }
+    });
+    // Xem trước trong khung cách ly (không chạy mã trên trang quản trị)
+    $$('[data-ad-preview]').forEach((b) => b.addEventListener('click', () => {
+      const k = b.dataset.adPreview, box = $('#ad-preview-' + k);
+      box.hidden = !box.hidden;
+      if (box.hidden) { box.innerHTML = ''; return; }
+      const fr = document.createElement('iframe');
+      fr.setAttribute('sandbox', 'allow-scripts allow-popups');
+      fr.srcdoc = '<!doctype html><meta charset="utf-8"><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100%;font-family:system-ui;color:#888}</style>' + (adf.elements['code_' + k].value || '(trống)');
+      box.innerHTML = '<span class="ad-label">' + (LC.lang === 'en' ? 'Ad' : 'Quảng cáo') + '</span>';
+      box.appendChild(fr);
+    }));
+  }
+
   /* Quản lý nhân sự: cấp / đổi / thu quyền */
   const stf = $('#staff-form');
   if (stf) stf.addEventListener('submit', async (e) => {

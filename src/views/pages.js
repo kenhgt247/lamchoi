@@ -3,6 +3,16 @@ import { href } from '../i18n/index.js';
 import { AI_TOOLS, CATEGORIES, LICENSES } from '../data/sample.js';
 
 /* ---------- Thẻ dự án dùng chung ---------- */
+/** Khung quảng cáo: chỗ cố định (không làm nhảy trang), ghi rõ "Quảng cáo", mã chạy trong khung riêng ở ads.lamchoi.app */
+export function adBox(ctx, slot, cls = '') {
+  if (!ctx.ads || !ctx.ads[slot]) return '';
+  return `<aside class="ad-box ad-${slot} ${cls}" aria-label="${esc(ctx.t('ads.label'))}">
+    <span class="ad-label">${ctx.t('ads.label')}</span>
+    <iframe src="${ctx.adBase}slot/${slot}" loading="lazy" title="${esc(ctx.t('ads.label'))}" scrolling="no" referrerpolicy="strict-origin-when-cross-origin"
+      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+  </aside>`;
+}
+
 export function card(p, { lang, t }, rank = 0) {
   const u = p.author;
   const L = (x) => href(lang, x);
@@ -138,7 +148,7 @@ export function explore(ctx, { list, cat, sort }) {
   </div>
 </section>
 <section class="wrap section-tight">
-  <div class="grid" id="grid">${list.map((p) => card(p, ctx)).join('')}</div>
+  <div class="grid" id="grid">${list.map((p, i) => card(p, ctx) + (i === 7 && list.length > 8 ? adBox(ctx, 'explore', 'ad-wide') : '')).join('')}</div>
   <p class="empty muted" id="empty" ${list.length ? 'hidden' : ''}>${t('explore.empty')}</p>
 </section>`;
 }
@@ -242,6 +252,7 @@ export function project(ctx, { p, comments, liked, user, more, following, remix 
       </div>
       ${isOwner ? `<a class="btn btn-ghost btn-edit" href="${L('/p/' + p.slug + '/edit')}">${t('edit.editProject')}</a>` : ''}
       ${canDelete ? `<button class="btn btn-ghost btn-danger" data-delete>${t('project.delete')}</button>` : ''}
+      ${isOwner || p.sample ? '' : adBox(ctx, 'project')}
     </aside>
 
     <div class="project-comments" id="comments">
@@ -462,7 +473,7 @@ function metricsPanel(ctx, m) {
 // Ngày theo giờ Việt Nam dạng YYYY-MM-DD cho ô chọn ngày
 const vnDate = (ms) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 
-export function admin(ctx, { viewer = {}, staff = [], owners = [], log = [], metrics = null, reports, projects, stats, review, challenges = [], seedLeft = 0, seedNoCover = 0, forum = { reports: [], posts: [] }, forumEmpty = false }) {
+export function admin(ctx, { viewer = {}, staff = [], owners = [], log = [], adsCfg = null, metrics = null, reports, projects, stats, review, challenges = [], seedLeft = 0, seedNoCover = 0, forum = { reports: [], posts: [] }, forumEmpty = false }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const pct = Math.min(100, Math.round((stats.storageMB / 10240) * 1000) / 10);
@@ -484,6 +495,8 @@ export function admin(ctx, { viewer = {}, staff = [], owners = [], log = [], met
   ${metricsPanel(ctx, metrics)}
 
   ${isAdmin ? staffPanel(ctx, { viewer, staff, owners }) : ''}
+
+  ${viewer.isOwner && adsCfg ? adsPanel(ctx, adsCfg) : ''}
 
   ${!isAdmin ? '' : seedLeft ? `<div class="panel seed-panel"><h2>🧧 ${t('admin.seedTitle')}</h2><p class="muted">${t('admin.seedText', { n: seedLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-tet">${t('admin.seedButton')}</button></div>`
     : seedNoCover ? `<div class="panel seed-panel"><h2>🖼️ ${t('admin.seedCoverTitle')}</h2><p class="muted">${t('admin.seedCoverText', { n: seedNoCover })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-tet">${t('admin.seedCoverButton')}</button></div>` : ''}
@@ -595,6 +608,34 @@ export function featuredPage(ctx, { list }) {
   ${groups.length ? groups.map((g, i) => `<div class="section-head"><h2>${i === 0 && Date.now() - new Date(g.w + 'T00:00:00+07:00').getTime() < 7 * 864e5 ? '🔥 ' + t('featured.thisWeek') : label(g.w)}</h2></div>
   <div class="grid">${g.items.map((p) => card(p, ctx)).join('')}</div>`).join('') : `<div class="panel empty-state"><p class="muted">${t('featured.empty')}</p><a class="btn btn-primary" href="${href(lang, '/submit')}">${t('project.makeButton')}</a></div>`}
 </section>`;
+}
+
+/** Cài đặt quảng cáo (chỉ Chủ sở hữu) */
+function adsPanel(ctx, a) {
+  const { t } = ctx;
+  const slotRow = (k) => `<div class="ad-slot-row">
+      <label class="switch"><input type="checkbox" name="slot_${k}" ${a.slots[k].on ? 'checked' : ''}><span></span><b>${t('ads.slots.' + k)}</b></label>
+      <p class="muted small">${t('ads.slotHint.' + k)}</p>
+      <textarea name="code_${k}" rows="4" spellcheck="false" placeholder="${esc(t('ads.codePlaceholder'))}">${esc(a.slots[k].code)}</textarea>
+      <button type="button" class="link-btn" data-ad-preview="${k}">👁 ${t('ads.preview')}</button>
+      <div class="ad-preview" id="ad-preview-${k}" hidden></div>
+    </div>`;
+  return `<div class="panel" id="admin-ads">
+    <h2>📢 ${t('ads.title')} <span class="role-badge ${a.enabled ? 'role-mod' : 'role-owner'}">${a.enabled ? t('ads.stateOn') : t('ads.stateOff')}</span></h2>
+    <p class="muted small">${t('ads.intro')}</p>
+    <form id="ads-form" class="ads-form">
+      <label class="switch big"><input type="checkbox" name="enabled" ${a.enabled ? 'checked' : ''}><span></span><b>${t('ads.master')}</b></label>
+      <label class="agree small"><input type="checkbox" name="hideLoggedIn" ${a.hideLoggedIn ? 'checked' : ''}> <span>${t('ads.hideLoggedIn')}</span></label>
+      <h3>${t('ads.slotsTitle')}</h3>
+      ${['link', 'project', 'explore'].map(slotRow).join('')}
+      <h3>ads.txt</h3>
+      <p class="muted small">${t('ads.adsTxtHint')}</p>
+      <textarea name="adsTxt" rows="3" spellcheck="false" placeholder="google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0">${esc(a.adsTxt)}</textarea>
+      <div class="ads-rules"><b>${t('ads.rulesTitle')}</b><ul>${t('ads.rules').map((r) => `<li>${r}</li>`).join('')}</ul></div>
+      <p class="form-error" id="ads-error"></p>
+      <button class="btn btn-primary" type="submit">${t('ads.save')}</button>
+    </form>
+  </div>`;
 }
 
 /** Quản lý nhân sự: ai đang có quyền, cấp / thu quyền (chỉ Chủ sở hữu thao tác) */

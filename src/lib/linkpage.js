@@ -1,3 +1,4 @@
+import { getAds, activeSlots } from './ads.js';
 // Trang trung gian cho dự án dạng "dán link": <địa chỉ>.lamchoi.app → giới thiệu + nút Mở dự án.
 // KHÔNG tự chuyển thẳng sang trang ngoài: tránh bị lợi dụng làm "áo khoác" che link lừa đảo.
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -11,6 +12,9 @@ export async function linkPage(env, slug, siteUrl) {
   let host = '';
   try { host = new URL(p.url).hostname.replace(/^www\./, ''); } catch { return null; }
   const site = siteUrl || 'https://lamchoi.com';
+  // Quảng cáo (nếu Chủ sở hữu đã bật vị trí "Trang link ngắn"): nằm DƯỚI nút Mở dự án, không bắt chờ
+  const ads = await getAds(env);
+  const ad = activeSlots(ads, null).link ? ads.slots.link.code : '';
   const cover = p.cover_key
     ? `<img src="${site}/cover/${p.id}?v=${p.updated_at || 0}" alt="">`
     : `<div class="glyph" style="background:linear-gradient(135deg,hsl(${p.hue1 || 280} 70% 45%),hsl(${p.hue2 || 330} 75% 55%))">${esc(p.glyph || p.name.slice(0, 2).toUpperCase())}</div>`;
@@ -43,7 +47,9 @@ export async function linkPage(env, slug, siteUrl) {
   .sub{display:block;text-align:center;margin-top:12px;color:#a39fbd;font-size:14px}
   .brand{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:18px;color:#a39fbd;font-size:13px;text-decoration:none}
   .brand img{width:20px;height:20px;border-radius:6px}
-  .slot:empty{display:none}
+  .adwrap{margin:16px 0 4px;padding:10px;border-radius:14px;background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.14);text-align:center}
+  .adlabel{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#6b6787;margin-bottom:6px;text-align:left}
+  .adslot{min-height:100px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 </style></head>
 <body><main class="card">
   <div class="media">${cover}</div>
@@ -52,8 +58,8 @@ export async function linkPage(env, slug, siteUrl) {
     ${p.tagline ? `<p class="tag">${esc(p.tagline)}</p>` : ''}
     <div class="by">bởi <b>${esc(p.author)}</b> · @${esc(p.handle)}</div>
     <div class="dest">🔗 Bạn sắp mở trang:<b class="host">${esc(host)}</b>Dự án này do người dùng đăng và chạy ngoài Làm Chơi. Đừng nhập mật khẩu hay mã OTP nếu trang yêu cầu bất thường.</div>
-    <div class="slot" id="slot"></div>
     <a class="btn" href="${esc(p.url)}" rel="noopener noreferrer nofollow ugc">Mở dự án ↗</a>
+    ${ad ? `<div class="adwrap"><span class="adlabel">Quảng cáo</span><div class="adslot">${ad}</div></div>` : ''}
     <a class="sub" href="${site}/p/${esc(p.slug)}">Xem giới thiệu, bình luận trên Làm Chơi</a>
     <a class="sub" href="${site}/p/${esc(p.slug)}#report" style="font-size:12.5px;margin-top:6px">Báo cáo vi phạm</a>
   </div>
