@@ -34,6 +34,7 @@ function projectView(env, r) {
     embeddable: r.mode === 'hosted',
     sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-pointer-lock allow-downloads',
     url: r.mode === 'hosted' ? appUrl(env, r.slug) : r.url,
+    shortUrl: r.mode === 'link' ? appUrl(env, r.slug) : null, // dự án dán link cũng có link ngắn <địa chỉ>.lamchoi.app
     github: r.github || null,
     plays: r.plays || 0,
     likes: r.likes || 0,

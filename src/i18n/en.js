@@ -127,6 +127,7 @@ export default {
     yours: 'Your project',
     hiddenNote: 'This project is hidden for breaking the rules.',
     link: 'Live link',
+    copyShort: 'Copy short link',
     copyLink: 'Copy link',
     run: 'Try it',
     openNew: 'Open in new tab',

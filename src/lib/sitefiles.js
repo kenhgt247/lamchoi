@@ -1,5 +1,6 @@
 // Xử lý file người dùng tải lên và phục vụ chúng ở <slug>.lamchoi.app
 import { redirectTarget } from './slugs.js';
+import { linkPage } from './linkpage.js';
 import { unzip, ZipError } from './zip.js';
 
 export const MAX_UPLOAD = 20 * 1024 * 1024; // 20 MB file tải lên
@@ -183,6 +184,8 @@ export async function serveSite(request, env, slug) {
   }
   if (row.status === 'review') return notFound('Dự án này đang chờ quản trị viên duyệt. Quay lại sau ít phút nhé.<br>This project is waiting for review.');
   if (row.status !== 'live') return notFound('Dự án này đã bị tạm ẩn.');
+  // Dự án dạng "dán link": trang giới thiệu + nút mở (link ngắn), không tự chuyển thẳng
+  if (row.mode === 'link') return (await linkPage(env, slug, env.SITE_URL)) || notFound('Không tìm thấy dự án này.');
 
   // Lấy từ bộ nhớ đệm của Cloudflare gần người dùng (R2 ở xa nên đây là phần tăng tốc lớn nhất)
   const read = async () => {
@@ -265,7 +268,7 @@ export function forgetStatus(slug) { STATUS.delete(slug); }
 async function projectStatus(env, slug, fresh = false) {
   const hit = STATUS.get(slug);
   if (!fresh && hit && Date.now() - hit.at < 20000) return hit.row && { ...hit.row, cached: true };
-  const row = await env.DB.prepare("SELECT status, files_ver, COALESCE(files_slug, slug) AS fslug FROM projects WHERE slug = ? AND mode = 'hosted'").bind(slug).first();
+  const row = await env.DB.prepare("SELECT status, mode, files_ver, COALESCE(files_slug, slug) AS fslug FROM projects WHERE slug = ? AND mode IN ('hosted', 'link')").bind(slug).first();
   STATUS.set(slug, { row, at: Date.now() });
   if (STATUS.size > 5000) STATUS.clear();
   return row;

@@ -360,6 +360,8 @@
       toast(LC.msg.reportSent);
       f.reset();
     });
+    // Từ trang link ngắn bấm "Báo cáo vi phạm" → mở luôn hộp báo cáo
+    if (location.hash === '#report') rbtn.click();
   }
 
   const ddlg = $('#delete-dialog');
