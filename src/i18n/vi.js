@@ -128,6 +128,7 @@ export default {
     yours: 'Dự án của bạn',
     hiddenNote: 'Dự án này đang bị ẩn do vi phạm quy định.',
     link: 'Link chạy',
+    copyShort: 'Chép link ngắn',
     copyLink: 'Chép link',
     run: 'Chạy thử',
     openNew: 'Mở trong tab mới',

@@ -220,6 +220,7 @@ export function project(ctx, { p, comments, liked, user, more, following, remix 
             : ''
         }
         ${p.hosted && !p.sample ? `<div class="live-link"><span class="mono">${esc(shownUrl)}</span><button class="link-btn" data-copy="${esc(p.url)}">${t('project.copyLink')}</button></div>` : ''}
+        ${!p.hosted && !p.sample && p.shortUrl ? `<div class="live-link"><span class="mono">🔗 ${esc(p.shortUrl.replace(/^https?:\/\//, ''))}</span><button class="link-btn" data-copy="${esc(p.shortUrl)}">${t('project.copyShort')}</button></div>` : ''}
       </div>
 
       <div class="panel">
