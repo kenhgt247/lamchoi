@@ -539,13 +539,21 @@ export async function handleApi(request, env, user, path, ctx) {
     const starts = Date.parse(b.starts + 'T00:00:00+07:00');
     const ends = Date.parse(b.ends + 'T23:59:59+07:00');
     if (titleVi.length < 3 || !starts || !ends || ends <= starts) return fail('challenge');
+    const fields = [String(b.emoji || '🏆').slice(0, 8), titleVi, String(b.title_en || '').trim().slice(0, 80) || titleVi,
+      String(b.desc_vi || '').slice(0, 2000), String(b.desc_en || '').slice(0, 2000), starts, ends];
+    // Sửa thử thách đã có: giữ nguyên đường link (slug) để link đã chia sẻ không bị hỏng
+    if (b.id) {
+      const res = await env.DB.prepare('UPDATE challenges SET emoji = ?, title_vi = ?, title_en = ?, desc_vi = ?, desc_en = ?, starts_at = ?, ends_at = ? WHERE id = ?')
+        .bind(...fields, String(b.id)).run();
+      if (!res.meta?.changes) return fail('not_found', 404);
+      return json({ ok: true });
+    }
     let slug = slugify(b.slug || titleVi, 40) || 'thu-thach';
     for (let i = 2; await env.DB.prepare('SELECT 1 FROM challenges WHERE slug = ?').bind(slug).first(); i++) slug = `${slugify(b.slug || titleVi, 36)}-${i}`;
     await env.DB.prepare(
       'INSERT INTO challenges (id, slug, emoji, title_vi, title_en, desc_vi, desc_en, starts_at, ends_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     )
-      .bind(newId(), slug, String(b.emoji || '🏆').slice(0, 8), titleVi, String(b.title_en || '').trim().slice(0, 80) || titleVi,
-        String(b.desc_vi || '').slice(0, 2000), String(b.desc_en || '').slice(0, 2000), starts, ends, now())
+      .bind(newId(), slug, ...fields, now())
       .run();
     return json({ ok: true, slug });
   }

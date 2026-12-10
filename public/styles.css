@@ -920,3 +920,13 @@ html.is-app .tabbar, html.is-app .site-header { -webkit-user-select: none; user-
 html.is-app [data-install] { display: none !important; }
 [data-install][hidden] { display: none !important; }
 html.play-full-on .install-bar { display: none !important; }
+.ch-editing { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.35); font-size: 14px; }
+.ch-editing[hidden] { display: none; }
+.ch-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.ch-actions [hidden] { display: none; }
+@media (max-width: 760px) {
+  #admin-challenges .tbl tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  #admin-challenges .tbl td { padding: 0; border: 0; }
+  #admin-challenges .tbl td:first-child { flex-basis: 100%; }
+  #admin-challenges .tbl td.nowrap { margin-left: auto; }
+}

@@ -455,6 +455,9 @@ function metricsPanel(ctx, m) {
   </div>`;
 }
 
+// Ngày theo giờ Việt Nam dạng YYYY-MM-DD cho ô chọn ngày
+const vnDate = (ms) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
+
 export function admin(ctx, { metrics = null, reports, projects, stats, review, challenges = [], seedLeft = 0, seedNoCover = 0, forum = { reports: [], posts: [] }, forumEmpty = false }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
@@ -519,6 +522,8 @@ export function admin(ctx, { metrics = null, reports, projects, stats, review, c
   <div class="panel" id="admin-challenges">
     <h2>🏆 ${t('admin.challenges')}</h2>
     <form class="challenge-form" id="challenge-form">
+      <input type="hidden" name="id" value="">
+      <p class="ch-editing" id="ch-editing" hidden>✏️ <span>${t('admin.chEditing')}</span> <b id="ch-editing-name"></b></p>
       <div class="field-row">
         <div class="field"><label>${t('admin.chTitleVi')}</label><input name="title_vi" required maxlength="80" placeholder="Tuần game Tết"></div>
         <div class="field"><label>${t('admin.chTitleEn')}</label><input name="title_en" maxlength="80" placeholder="Tết games week"></div>
@@ -533,13 +538,17 @@ export function admin(ctx, { metrics = null, reports, projects, stats, review, c
         <div class="field"><label>${t('admin.chEnd')}</label><input name="ends" type="date" required></div>
       </div>
       <p class="form-error" id="ch-error"></p>
-      <button class="btn btn-primary" type="submit">${t('admin.chCreate')}</button>
+      <div class="ch-actions">
+        <button class="btn btn-primary" type="submit" id="ch-submit" data-create="${esc(t('admin.chCreate'))}" data-save="${esc(t('admin.chSave'))}">${t('admin.chCreate')}</button>
+        <button class="btn btn-ghost" type="button" id="ch-cancel" hidden>${t('admin.chCancel')}</button>
+      </div>
     </form>
     ${challenges.length ? `<table class="tbl"><tbody>${challenges.map((c) => `<tr>
       <td><a href="${L('/c/' + c.slug)}"><b>${esc(c.emoji)} ${esc(c.title)}</b></a></td>
       <td><small class="muted">${fmtDate(c.starts_at, lang)} → ${fmtDate(c.ends_at, lang)}</small></td>
       <td>${t('challenge.state_' + c.state)}</td>
-      <td><button class="btn btn-ghost btn-sm" data-admin="/api/admin/challenges/${c.id}/delete">${t('admin.chDelete')}</button></td></tr>`).join('')}</tbody></table>` : ''}
+      <td class="nowrap"><button class="btn btn-ghost btn-sm" type="button" data-ch-edit="${esc(JSON.stringify({ id: c.id, emoji: c.emoji, title_vi: c.title_vi, title_en: c.title_en, desc_vi: c.desc_vi, desc_en: c.desc_en, starts: vnDate(c.starts_at), ends: vnDate(c.ends_at) }))}">✏️ ${t('admin.chEdit')}</button>
+      <button class="btn btn-ghost btn-sm" data-admin="/api/admin/challenges/${c.id}/delete">${t('admin.chDelete')}</button></td></tr>`).join('')}</tbody></table>` : ''}
   </div>
 
   <div class="panel">
