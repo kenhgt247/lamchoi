@@ -1,4 +1,5 @@
 // Các API (đăng dự án, thích, góp ý, báo cáo, xoá, quản trị)
+import { shortSlug, freeSlug, checkSlug, storeSlug } from './lib/slugs.js';
 import { logAction } from './lib/adminlog.js';
 import { json, newId, now, slugify, hashHue, glyphFor, isHttpUrl, sameOrigin } from './lib/util.js';
 import { prepareFiles, prepareZip, fetchGithubZip, storeFiles, deletePrefix, deleteVersion, nextVersion, readSiteFiles, forgetStatus, UploadError } from './lib/sitefiles.js';
@@ -12,7 +13,6 @@ import { scanFiles, scanText } from './lib/scan.js';
 import { TET_GAMES } from './data/seed-tet.js';
 import { CATEGORIES, LICENSES, AI_TOOLS } from './data/sample.js';
 
-const RESERVED_SLUGS = new Set(['www', 'api', 'admin', 'app', 'mail', 'static', 'cdn', 'assets', 'lamchoi', 'blog', 'help', 'status', 'docs', 'dev', 'test']);
 const DAILY_LIMIT = 10;
 const fail = (error, status = 400) => json({ ok: false, error }, status);
 const failUpload = (e) => (e.code === 'secret_found' ? json({ ok: false, error: 'secret_found', secrets: e.secrets }, 400) : fail('upload_' + e.code));
@@ -20,14 +20,8 @@ const WAITING_PAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport"
 <body style="margin:0;height:100vh;display:grid;place-items:center;font-family:system-ui;background:#0b0a14;color:#eee;text-align:center;padding:20px">
 <div><div style="font-size:56px">⏳</div><h1 style="margin:.3em 0">Đang chờ GitHub build</h1><p style="opacity:.8">Dự án này cần build (React, Vite, Next…). Bản đầu tiên sẽ hiện ở đây sau khi GitHub Actions chạy xong.<br>This project is waiting for its first GitHub build.</p></div>`;
 
-async function uniqueSlug(env, name) {
-  let base = slugify(name, 40) || 'du-an';
-  if (base.length < 3) base = `${base}-app`;
-  if (RESERVED_SLUGS.has(base)) base += '-1';
-  let slug = base;
-  for (let i = 2; await env.DB.prepare('SELECT 1 FROM projects WHERE slug = ?').bind(slug).first(); i++) slug = `${base}-${i}`;
-  return slug;
-}
+// Địa chỉ mặc định: ngắn gọn từ tên dự án, tự thêm số nếu trùng
+const uniqueSlug = (env, name) => freeSlug(env, shortSlug(name));
 
 async function notify(env, { userId, type, actorId, projectId, data = {} }) {
   if (!userId || userId === actorId) return;
@@ -107,7 +101,10 @@ async function createProject(request, env, user) {
   if (secrets.block.length) return failUpload(Object.assign(new UploadError('secret_found'), { secrets: secrets.block }));
 
   const id = newId();
-  const slug = await uniqueSlug(env, name);
+  // Người dùng tự chọn địa chỉ (không bắt buộc); để trống thì tạo địa chỉ ngắn từ tên
+  const wanted = get('slug').toLowerCase();
+  if (wanted) { const bad = await checkSlug(env, wanted); if (bad) return fail(bad); }
+  const slug = wanted || (await uniqueSlug(env, name));
 
   let coverKey = null;
   const cover = form.get('cover');
@@ -159,9 +156,9 @@ async function replaceFiles(env, p, prepared) {
   const cur = p.mode === 'hosted' ? p.files_ver || 0 : null; // 0 = bản cũ trước khi có phiên bản
   const ver = nextVersion(p.files_ver);
   try {
-    await storeFiles(env.SITES, p.slug, prepared.files, ver);
+    await storeFiles(env.SITES, storeSlug(p), prepared.files, ver);
   } catch (e) {
-    await deleteVersion(env.SITES, p.slug, ver).catch(() => {});
+    await deleteVersion(env.SITES, storeSlug(p), ver).catch(() => {});
     throw e;
   }
   const res = await env.DB.prepare(
@@ -171,12 +168,12 @@ async function replaceFiles(env, p, prepared) {
     .run();
   if (!res.meta?.changes) {
     // Có bản cập nhật khác chen vào cùng lúc → bỏ bản này, giữ bản kia
-    await deleteVersion(env.SITES, p.slug, ver).catch(() => {});
+    await deleteVersion(env.SITES, storeSlug(p), ver).catch(() => {});
     throw new UploadError('busy');
   }
   forgetStatus(p.slug);
   // Xóa bản cũ hơn "bản trước" (chỉ giữ 2 bản: đang chạy + bản trước)
-  if (p.prev_ver != null && p.prev_ver !== cur && p.prev_ver !== ver) await deleteVersion(env.SITES, p.slug, p.prev_ver).catch(() => {});
+  if (p.prev_ver != null && p.prev_ver !== cur && p.prev_ver !== ver) await deleteVersion(env.SITES, storeSlug(p), p.prev_ver).catch(() => {});
   return status;
 }
 
@@ -211,6 +208,17 @@ async function projectRow(env, slug) {
 }
 
 export async function handleApi(request, env, user, path, ctx) {
+  // Kiểm tra địa chỉ còn trống (gõ tới đâu báo tới đó)
+  if (path === '/api/slug-check') {
+    const u = new URL(request.url);
+    const s = String(u.searchParams.get('s') || '').toLowerCase();
+    const pid = u.searchParams.get('p') ? (await projectRow(env, u.searchParams.get('p')))?.id || null : null;
+    const name = u.searchParams.get('name');
+    if (name && !s) return json({ ok: true, suggest: await uniqueSlug(env, name) });
+    const err = await checkSlug(env, s, pid);
+    return json({ ok: !err, error: err || undefined, suggest: err === 'slug_taken' ? await freeSlug(env, s) : undefined });
+  }
+
   if (request.method !== 'POST') return fail('method', 405);
   if (!sameOrigin(request)) return fail('origin', 403);
 
@@ -277,7 +285,7 @@ export async function handleApi(request, env, user, path, ctx) {
     }
   }
 
-  m = path.match(/^\/api\/projects\/([a-z0-9-]+)\/(like|comments|play|report|delete|update|token|edit|og|remix|rollback|pin)$/);
+  m = path.match(/^\/api\/projects\/([a-z0-9-]+)\/(like|comments|play|report|delete|update|token|edit|og|remix|rollback|pin|rename)$/);
   if (m) {
     const [, slug, action] = m;
     const p = await projectRow(env, slug);
@@ -342,7 +350,7 @@ export async function handleApi(request, env, user, path, ctx) {
       if (p.status !== 'live' || p.mode !== 'hosted' || !['remix', 'commercial'].includes(p.license)) return fail('no_remix', 403);
       const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM projects WHERE user_id = ? AND created_at > ?').bind(user.id, now() - 864e5).first();
       if (!user.isAdmin && (n?.n || 0) >= DAILY_LIMIT) return fail('daily_limit', 429);
-      const files = await readSiteFiles(env.SITES, p.slug, p.files_ver);
+      const files = await readSiteFiles(env.SITES, storeSlug(p), p.files_ver);
       if (!files.length) return fail('upload_empty');
       const id = newId();
       const name = `${p.name} (làm lại)`.slice(0, 60);
@@ -427,6 +435,23 @@ export async function handleApi(request, env, user, path, ctx) {
         throw e;
       }
     }
+    if (action === 'rename') {
+      // Đổi địa chỉ: file giữ nguyên chỗ, địa chỉ cũ tự chuyển hướng sang địa chỉ mới
+      if (p.user_id !== user.id && !user.isAdmin) return fail('forbidden', 403);
+      const b = await request.json().catch(() => ({}));
+      const to = String(b.slug || '').trim().toLowerCase();
+      if (to === p.slug) return json({ ok: true, slug: to });
+      const bad = await checkSlug(env, to, p.id);
+      if (bad) return fail(bad);
+      const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM slug_redirects WHERE project_id = ? AND created_at > ?').bind(p.id, now() - 30 * 864e5).first();
+      if (!user.isAdmin && (recent?.n || 0) >= 3) return fail('slug_limit', 429);
+      await env.DB.batch([
+        env.DB.prepare('INSERT OR REPLACE INTO slug_redirects (old_slug, project_id, created_at) VALUES (?, ?, ?)').bind(p.slug, p.id, now()),
+        env.DB.prepare('UPDATE projects SET slug = ?, files_slug = ?, updated_at = ? WHERE id = ?').bind(to, storeSlug(p), now(), p.id),
+      ]);
+      forgetStatus(p.slug); forgetStatus(to);
+      return json({ ok: true, slug: to });
+    }
     if (action === 'pin') {
       // Ghim / bỏ ghim dự án của chính mình lên đầu hồ sơ
       if (p.user_id !== user.id) return fail('forbidden', 403);
@@ -447,7 +472,8 @@ export async function handleApi(request, env, user, path, ctx) {
     }
     if (action === 'delete') {
       if (p.user_id !== user.id && !user.isAdmin) return fail('forbidden', 403);
-      await deletePrefix(env.SITES, `s/${p.slug}/`);
+      await deletePrefix(env.SITES, `s/${storeSlug(p)}/`);
+      await env.DB.prepare('DELETE FROM slug_redirects WHERE project_id = ?').bind(p.id).run();
       forgetStatus(p.slug);
       if (p.cover_key) await env.SITES.delete(p.cover_key);
       await env.DB.batch([
