@@ -1,4 +1,5 @@
 // API diễn đàn
+import { logAction } from './lib/adminlog.js';
 import { imageType } from './lib/image.js';
 import { json, newId, now, slugify } from './lib/util.js';
 import { FORUM_CATS } from './data/forum.js';
@@ -105,7 +106,9 @@ export async function handleForumApi(request, env, user, path) {
     if (!user) return fail('login', 401);
     const r = await env.DB.prepare('SELECT * FROM forum_replies WHERE id = ?').bind(m[1]).first();
     if (!r) return fail('not_found', 404);
-    if (r.user_id !== user.id && !user.isAdmin) return fail('forbidden', 403);
+    // Kiểm duyệt viên được xoá (ẩn) bình luận người khác, không được sửa
+    if (r.user_id !== user.id && !user.isAdmin && !(user.isMod && m[2] === 'delete')) return fail('forbidden', 403);
+    if (m[2] === 'delete' && r.user_id !== user.id) await logAction(env, user, 'forum_reply_delete', r.id);
     if (m[2] === 'delete') {
       await env.DB.batch([
         env.DB.prepare("UPDATE forum_replies SET status = 'hidden' WHERE id = ?").bind(r.id),
@@ -158,7 +161,8 @@ export async function handleForumApi(request, env, user, path) {
       if (newVal) await notify(env, r.user_id, user.id, 'forum_solved', { slug: p.slug, title: p.title, reply: r.id });
       return json({ ok: true, solved: newVal });
     }
-    if (p.user_id !== user.id && !user.isAdmin) return fail('forbidden', 403);
+    if (p.user_id !== user.id && !user.isAdmin && !(user.isMod && action === 'delete')) return fail('forbidden', 403);
+    if (action === 'delete' && p.user_id !== user.id) await logAction(env, user, 'forum_delete', p.slug);
     if (action === 'delete') {
       await env.DB.prepare("UPDATE forum_posts SET status = 'hidden' WHERE id = ?").bind(p.id).run();
       return json({ ok: true });
@@ -176,14 +180,16 @@ export async function handleForumApi(request, env, user, path) {
   // Quản trị diễn đàn
   m = path.match(/^\/api\/admin\/forum\/([a-z0-9-]+)\/(hide|show|pin|unpin)$/);
   if (m) {
-    if (!user?.isAdmin) return fail('forbidden', 403);
+    if (!user?.isMod) return fail('forbidden', 403);
+    await logAction(env, user, 'forum_' + m[2], m[1]);
     const set = { hide: "status = 'hidden'", show: "status = 'live'", pin: 'pinned = 1', unpin: 'pinned = 0' }[m[2]];
     await env.DB.prepare(`UPDATE forum_posts SET ${set} WHERE slug = ?`).bind(m[1]).run();
     return json({ ok: true });
   }
   m = path.match(/^\/api\/admin\/forum-reports\/([a-f0-9]+)\/resolve$/);
   if (m) {
-    if (!user?.isAdmin) return fail('forbidden', 403);
+    if (!user?.isMod) return fail('forbidden', 403);
+    await logAction(env, user, 'forum_report_resolve', m[1]);
     await env.DB.prepare('UPDATE forum_reports SET resolved = 1 WHERE id = ?').bind(m[1]).run();
     return json({ ok: true });
   }

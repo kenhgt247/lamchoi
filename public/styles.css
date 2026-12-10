@@ -930,3 +930,21 @@ html.play-full-on .install-bar { display: none !important; }
   #admin-challenges .tbl td:first-child { flex-basis: 100%; }
   #admin-challenges .tbl td.nowrap { margin-left: auto; }
 }
+
+/* Quản lý nhân sự */
+.role-help { display: grid; gap: 8px; margin: 4px 0 16px; }
+.role-help > div { display: flex; gap: 10px; align-items: baseline; font-size: 14px; color: var(--muted); }
+.role-help .role-badge { flex-shrink: 0; min-width: 118px; text-align: center; }
+.role-badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.role-owner { background: rgba(245,158,11,.18); color: #fbbf24; }
+.role-admin { background: rgba(219,39,119,.18); color: #f472b6; }
+.role-mod { background: rgba(16,185,129,.16); color: #34d399; }
+.staff-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 0 12px; align-items: end; margin-top: 16px; }
+.staff-form .field { margin: 0; }
+.staff-form .hint, .staff-form .form-error { grid-column: 1 / -1; margin: 8px 0 0; }
+@media (max-width: 760px) {
+  .staff-form { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .role-help > div { flex-direction: column; gap: 4px; }
+  #admin-staff .tbl tr, #admin-log .tbl tr { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  #admin-staff .tbl td, #admin-log .tbl td { padding: 0; border: 0; }
+}
