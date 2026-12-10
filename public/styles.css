@@ -958,3 +958,18 @@ html.play-full-on .install-bar { display: none !important; }
 .featured-criteria ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.7; }
 .featured-criteria { margin-bottom: 28px; }
 .card .chip-featured { left: auto; right: 10px; }
+
+/* Địa chỉ dự án */
+.slug-input { display: flex; align-items: stretch; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(0,0,0,.25); overflow: hidden; }
+.slug-input:focus-within { border-color: #f472b6; box-shadow: 0 0 0 3px rgba(244,114,182,.18); }
+.slug-input input { flex: 1; min-width: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; padding-left: 2px; font-weight: 700; }
+.slug-pre, .slug-suffix { display: flex; align-items: center; padding: 0 10px; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.slug-pre { padding-right: 0; }
+.slug-suffix { background: rgba(255,255,255,.05); border-left: 1px solid var(--line); }
+.slug-status { margin: 6px 0 0; font-size: 13.5px; min-height: 20px; }
+.slug-status.ok { color: #34d399; font-weight: 600; }
+.slug-status.bad { color: #fca5a5; }
+@media (max-width: 520px) { .slug-pre { display: none; } .slug-input input { padding-left: 12px; } .slug-suffix { font-size: 13px; padding: 0 8px; } }
+.rename-box { margin: 10px 0 18px; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+.rename-box summary { cursor: pointer; font-weight: 700; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.rename-box form { margin-top: 12px; }

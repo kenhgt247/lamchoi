@@ -2,6 +2,7 @@
 // Một Worker phục vụ cả 2 tên miền:
 //   lamchoi.com        → trang chính (khám phá, đăng dự án, hồ sơ…)
 //   <slug>.lamchoi.app → dự án người dùng tải lên (file lưu trong R2)
+import { redirectTarget } from './lib/slugs.js';
 import { staffList, recentLog } from './lib/adminlog.js';
 import { splitLang, makeT, href } from './i18n/index.js';
 import { layout } from './views/layout.js';
@@ -203,6 +204,8 @@ async function page(request, env, url, user) {
         body: P.project({ ...ctx, isPinned: !!user && user.pinned_project_id === p.id }, { p, comments, liked, user, more, following, remix, challenge, next }),
       });
     }
+    // Địa chỉ cũ (dự án đã đổi địa chỉ) → chuyển sang địa chỉ mới
+    if (!p) { const to = await redirectTarget(env, m[1]); if (to) return Response.redirect(url.origin + L('/p/' + to), 301); }
   }
   m = path.match(/^\/u\/([a-z0-9._-]+)$/i);
   if (m) {
@@ -294,7 +297,7 @@ export default {
       const p = await env.DB.prepare("SELECT * FROM projects WHERE slug = ? AND mode = 'hosted'").bind(dl[1]).first();
       const allowed = p && (['personal', 'remix', 'commercial'].includes(p.license) || (user && user.id === p.user_id)) && (p.status === 'live' || (user && user.id === p.user_id));
       if (!allowed) return new Response('Not allowed', { status: 403 });
-      const zip = createZip(await readSiteFiles(env.SITES, p.slug, p.files_ver));
+      const zip = createZip(await readSiteFiles(env.SITES, p.files_slug || p.slug, p.files_ver));
       return new Response(zip, {
         headers: { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="${p.slug}.zip"`, 'cache-control': 'no-store' },
       });

@@ -1,4 +1,5 @@
 // Xử lý file người dùng tải lên và phục vụ chúng ở <slug>.lamchoi.app
+import { redirectTarget } from './slugs.js';
 import { unzip, ZipError } from './zip.js';
 
 export const MAX_UPLOAD = 20 * 1024 * 1024; // 20 MB file tải lên
@@ -174,17 +175,22 @@ function notFound(msg) {
 export async function serveSite(request, env, slug) {
   if (!/^[a-z0-9-]{1,60}$/.test(slug)) return notFound('Không tìm thấy dự án.');
   const row = await projectStatus(env, slug);
-  if (!row) return notFound('Không tìm thấy dự án này.');
+  if (!row) {
+    // Địa chỉ cũ của dự án đã đổi tên → chuyển sang địa chỉ mới (giữ nguyên đường dẫn bên trong)
+    const to = await redirectTarget(env, slug);
+    if (to) { const u = new URL(request.url); u.hostname = u.hostname.replace(/^[^.]+/, to); return Response.redirect(u.toString(), 301); }
+    return notFound('Không tìm thấy dự án này.');
+  }
   if (row.status === 'review') return notFound('Dự án này đang chờ quản trị viên duyệt. Quay lại sau ít phút nhé.<br>This project is waiting for review.');
   if (row.status !== 'live') return notFound('Dự án này đã bị tạm ẩn.');
 
   // Lấy từ bộ nhớ đệm của Cloudflare gần người dùng (R2 ở xa nên đây là phần tăng tốc lớn nhất)
   const read = async () => {
-    const res = await readSite(request, env, slug, row.files_ver);
+    const res = await readSite(request, env, row.fslug || slug, row.files_ver);
     // Vừa có phiên bản mới mà bộ nhớ tạm còn giữ số cũ → hỏi lại D1 một lần
     if (res.status === 404 && row.cached) {
       const fresh = await projectStatus(env, slug, true);
-      if (fresh && fresh.status === 'live' && fresh.files_ver !== row.files_ver) return readSite(request, env, slug, fresh.files_ver);
+      if (fresh && fresh.status === 'live' && fresh.files_ver !== row.files_ver) return readSite(request, env, fresh.fslug || slug, fresh.files_ver);
     }
     return res;
   };
@@ -259,7 +265,7 @@ export function forgetStatus(slug) { STATUS.delete(slug); }
 async function projectStatus(env, slug, fresh = false) {
   const hit = STATUS.get(slug);
   if (!fresh && hit && Date.now() - hit.at < 20000) return hit.row && { ...hit.row, cached: true };
-  const row = await env.DB.prepare("SELECT status, files_ver FROM projects WHERE slug = ? AND mode = 'hosted'").bind(slug).first();
+  const row = await env.DB.prepare("SELECT status, files_ver, COALESCE(files_slug, slug) AS fslug FROM projects WHERE slug = ? AND mode = 'hosted'").bind(slug).first();
   STATUS.set(slug, { row, at: Date.now() });
   if (STATUS.size > 5000) STATUS.clear();
   return row;

@@ -356,7 +356,7 @@ export function submit(ctx, { user }) {
       <p class="hint">${t('submit.noExe')}</p>
     </div>
 
-${projectFields(t, { challengeId: ctx.preChallenge }, ctx.challenges || [])}
+${projectFields(t, { challengeId: ctx.preChallenge, askSlug: true }, ctx.challenges || [])}
     <label class="agree"><input type="checkbox" id="agree" name="agree"> <span>${t('submit.agree')}</span></label>
     <div class="form-foot">
       <div class="progress" id="progress" hidden><i></i><span id="progress-text"></span></div>
@@ -714,6 +714,15 @@ function manage(ctx, p) {
   ${p.status === 'live' ? `<div class="pin-row"><button class="btn btn-ghost btn-sm" id="pin-btn" data-pinned="${ctx.isPinned ? 1 : 0}">📌 <span>${ctx.isPinned ? t('project.unpin') : t('project.pin')}</span></button><span class="muted small">${t('project.pinHint')}</span></div>` : ''}
   ${ctx.needsBuild ? `<p class="warn">${t('project.waitingBuild')}</p>` : ''}
 
+  <details class="rename-box"${''}>
+    <summary>🔗 ${t('slug.change')} <small class="muted">${esc(p.slug)}.lamchoi.app</small></summary>
+    <form id="rename-form" data-slug="${esc(p.slug)}">
+      ${slugField(t, p.slug, p.slug)}
+      <p class="muted small">${t('slug.changeHint')}</p>
+      <button class="btn btn-primary btn-sm" type="submit">${t('slug.save')}</button>
+    </form>
+  </details>
+
   <h3>${t('project.updateTitle')}</h3>
   <div class="update-row">
     <label class="btn btn-ghost btn-sm">${icons.upload}<span>${t('project.updateFile')}</span><input type="file" accept=".html,.htm,.zip" hidden id="update-file"></label>
@@ -797,6 +806,15 @@ export function guide(ctx) {
 </section>`;
 }
 
+/** Ô chọn địa chỉ <địa chỉ>.lamchoi.app, báo còn trống / đã có ngay khi gõ */
+function slugField(t, value = '', slugOf = '') {
+  return `<div class="field slug-field" data-slug-field${slugOf ? ` data-of="${esc(slugOf)}"` : ''}>
+      <label for="slug">${t('slug.label')}</label>
+      <div class="slug-input"><span class="slug-pre">https://</span><input id="slug" name="slug" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(value)}" placeholder="${esc(t('slug.placeholder'))}"><span class="slug-suffix">.lamchoi.app</span></div>
+      <p class="slug-status" aria-live="polite"><span class="muted small">${t('slug.hint')}</span></p>
+    </div>`;
+}
+
 /* ---------- Các ô thông tin dự án (dùng chung cho Đăng và Sửa) ---------- */
 function projectFields(t, v = {}, challenges = []) {
   const tools = v.tools || [];
@@ -808,6 +826,7 @@ function projectFields(t, v = {}, challenges = []) {
       <div class="field"><label for="cat">${t('submit.category')}</label>
         <select id="cat" name="category">${CATEGORIES.map((c) => `<option value="${c}" ${v.category === c ? 'selected' : ''}>${t('categories.' + c)}</option>`).join('')}</select></div>
     </div>
+    ${v.askSlug ? slugField(t) : ''}
     <div class="field"><label for="tagline">${t('submit.tagline')}</label><input id="tagline" name="tagline" maxlength="120" value="${esc(v.tagline || '')}" placeholder="${esc(t('submit.taglinePlaceholder'))}"></div>
     <div class="field"><label for="desc">${t('submit.description')}</label><textarea id="desc" name="description" rows="5" maxlength="3000" placeholder="${esc(t('submit.descriptionPlaceholder'))}">${esc(v.description || '')}</textarea></div>
     ${chOpts.length ? `<div class="field challenge-field"><label for="challenge">🏆 ${t('challenge.join')}</label>

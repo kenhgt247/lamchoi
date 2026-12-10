@@ -2,7 +2,7 @@ import { esc, icons, avatar, timeAgo } from './util.js';
 import { href, LANGS } from '../i18n/index.js';
 
 // Đổi số này mỗi khi sửa styles.css / app.js / md.js để trình duyệt tải bản mới
-export const ASSET_V = 18;
+export const ASSET_V = 19;
 
 export function layout({ lang, t, path, title, description, body, active = '', user = null, notifs = [], showSampleBanner = false, image = null, canonical = null, type = 'website', jsonld = null, origin = 'https://lamchoi.com', beacon = '' }) {
   const pageTitle = title ? `${title} · Làm Chơi` : t('meta.title');
@@ -141,7 +141,7 @@ ${body}
     <div class="modal-foot"><button class="btn btn-primary" value="ok">${t('pwa.gotIt')}</button></div>
   </form>
 </dialog>
-<script>window.LC=${JSON.stringify({ v: ASSET_V, lang, loggedIn: !!user, login: loginHref, soon: t('common.soon'), copied: t('project.copied'), errors: t('errors'), msg: t('msg'), og: { by: t('edit.ogBy'), run: t('edit.ogRun'), visit: t('edit.ogVisit') }, saved: t('edit.saved'), cd: { d: t('challenge.d'), h: t('challenge.h'), m: t('challenge.m') }, remixDone: t('remix.done'), cover: { pasted: t('submit.coverPasted'), bad: t('submit.coverBad') }, paste: t('paste'), pwa: { installed: t('pwa.installed') }, roleGranted: t('admin.roleGranted'), pin: { pin: t('project.pin'), unpin: t('project.unpin'), pinned: t('project.pinned'), unpinned: t('project.unpinned') }, forumDel: t('forum.deleteConfirm') }).replace(/</g, '\\u003c')};</script>
+<script>window.LC=${JSON.stringify({ v: ASSET_V, lang, loggedIn: !!user, login: loginHref, soon: t('common.soon'), copied: t('project.copied'), errors: t('errors'), msg: t('msg'), og: { by: t('edit.ogBy'), run: t('edit.ogRun'), visit: t('edit.ogVisit') }, saved: t('edit.saved'), cd: { d: t('challenge.d'), h: t('challenge.h'), m: t('challenge.m') }, remixDone: t('remix.done'), cover: { pasted: t('submit.coverPasted'), bad: t('submit.coverBad') }, paste: t('paste'), pwa: { installed: t('pwa.installed') }, roleGranted: t('admin.roleGranted'), slug: t('slug'), pin: { pin: t('project.pin'), unpin: t('project.unpin'), pinned: t('project.pinned'), unpinned: t('project.unpinned') }, forumDel: t('forum.deleteConfirm') }).replace(/</g, '\\u003c')};</script>
 <script src="/app.js?v=${ASSET_V}" defer></script>
 ${beacon && /^[a-f0-9]{16,64}$/i.test(beacon) ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${beacon}"}'></script>` : ''}
 </body>

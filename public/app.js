@@ -611,6 +611,60 @@
   try { if (sessionStorage.getItem('lc_remix')) { sessionStorage.removeItem('lc_remix'); toast(LC.remixDone); } } catch (e) {}
 
   /* Quản trị: tạo thử thách */
+  /* Địa chỉ dự án: gợi ý ngắn từ tên, báo còn trống ngay khi gõ, đổi địa chỉ */
+  $$('[data-slug-field]').forEach((box) => {
+    const input = $('input', box), status = $('.slug-status', box);
+    const of = box.dataset.of || '';
+    const S = LC.slug || {};
+    let touched = !!input.value, timer, seq = 0;
+    const clean = (v) => v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9-]+/g, '-').replace(/-{2,}/g, '-').replace(/^-/, '').slice(0, 30);
+    const show = (html, cls) => { status.className = 'slug-status ' + (cls || ''); status.innerHTML = html; };
+    async function check() {
+      const v = input.value.replace(/-+$/, '');
+      if (!v) { show(`<span class="muted small">${S.hint}</span>`); return; }
+      if (of && v === of) { show(''); return; }
+      const my = ++seq;
+      show(`<span class="muted small">${S.checking}</span>`);
+      try {
+        const r = await (await fetch('/api/slug-check?s=' + encodeURIComponent(v) + (of ? '&p=' + encodeURIComponent(of) : ''))).json();
+        if (my !== seq) return;
+        if (r.ok) show(S.ok, 'ok');
+        else show(E(r.error) + (r.suggest ? ` <button type="button" class="link-btn" data-use="${r.suggest}">${S.use}: <b>${r.suggest}</b></button>` : ''), 'bad');
+        const u = $('[data-use]', status);
+        if (u) u.addEventListener('click', () => { input.value = u.dataset.use; touched = true; check(); });
+      } catch (e) {}
+    }
+    input.addEventListener('input', () => {
+      const c = clean(input.value);
+      if (c !== input.value) input.value = c;
+      touched = true; clearTimeout(timer); timer = setTimeout(check, 350);
+    });
+    // Đăng mới: gợi ý địa chỉ ngắn theo tên dự án (cho tới khi người dùng tự sửa)
+    const nameEl = !of && box.closest('form') && $('input[name=name]', box.closest('form'));
+    if (nameEl) {
+      const suggest = async () => {
+        if (touched || !nameEl.value.trim()) return;
+        try {
+          const r = await (await fetch('/api/slug-check?name=' + encodeURIComponent(nameEl.value))).json();
+          if (!touched && r.suggest) { input.value = r.suggest; show(S.ok, 'ok'); }
+        } catch (e) {}
+      };
+      let nt; nameEl.addEventListener('input', () => { clearTimeout(nt); nt = setTimeout(suggest, 450); });
+      nameEl.addEventListener('change', suggest);
+    }
+  });
+  const rf = $('#rename-form');
+  if (rf) rf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const st = $('.slug-status', rf);
+    const to = $('input[name=slug]', rf).value.replace(/-+$/, '');
+    try {
+      const r = await post(api('rename'), { slug: to });
+      toast(LC.slug.saved);
+      setTimeout(() => { location.href = location.pathname.replace(/\/p\/[^/]+/, '/p/' + r.slug); }, 700);
+    } catch (err) { st.className = 'slug-status bad'; st.textContent = E(err.message); }
+  });
+
   /* Quản lý nhân sự: cấp / đổi / thu quyền */
   const stf = $('#staff-form');
   if (stf) stf.addEventListener('submit', async (e) => {
