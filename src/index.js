@@ -2,6 +2,7 @@
 // Một Worker phục vụ cả 2 tên miền:
 //   lamchoi.com        → trang chính (khám phá, đăng dự án, hồ sơ…)
 //   <slug>.lamchoi.app → dự án người dùng tải lên (file lưu trong R2)
+import { staffList, recentLog } from './lib/adminlog.js';
 import { splitLang, makeT, href } from './i18n/index.js';
 import { layout } from './views/layout.js';
 import * as P from './views/pages.js';
@@ -82,7 +83,7 @@ async function page(request, env, url, user) {
   const fp = path.match(/^\/forum\/([a-z0-9-]+)$/);
   if (fp) {
     const post = await F.getPost(env, fp[1]);
-    if (post && (post.status === 'live' || user?.isAdmin || user?.id === post.userId)) {
+    if (post && (post.status === 'live' || user?.isMod || user?.id === post.userId)) {
       const replies = await F.listReplies(env, post.id);
       const voted = await F.myVotes(env, user?.id, [post.id, ...replies.map((r) => r.id)]);
       const project = post.projectId ? await env.DB.prepare("SELECT slug, name FROM projects WHERE id = ? AND status = 'live'").bind(post.projectId).first() : null;
@@ -136,7 +137,8 @@ async function page(request, env, url, user) {
   if (path === '/me') return user ? redirect(L('/u/' + user.handle)) : redirect(loginHref);
 
   if (path === '/admin') {
-    if (!user?.isAdmin) return render({ body: P.notFound(ctx) }, 404);
+    // Kiểm duyệt viên cũng vào được, nhưng chỉ thấy phần kiểm duyệt
+    if (!user?.isMod) return render({ body: P.notFound(ctx) }, 404);
     const reports = (await env.DB.prepare(
       `SELECT r.*, p.slug, p.name, p.status FROM reports r JOIN projects p ON p.id = r.project_id WHERE r.resolved = 0 ORDER BY r.created_at DESC LIMIT 100`
     ).all()).results;
@@ -146,10 +148,13 @@ async function page(request, env, url, user) {
     const { stats, review } = await R.adminData(env);
     const challenges = await R.listChallenges(env, lang);
     const forum = await F.forumAdmin(env);
-    const metrics = await eventStats(env).catch(() => null);
+    const metrics = user.isAdmin ? await eventStats(env).catch(() => null) : null;
+    const staff = user.isAdmin ? await staffList(env).catch(() => []) : [];
+    const owners = String(env.ADMIN_EMAILS || '').toLowerCase().split(/[,\s]+/).filter(Boolean);
+    const log = user.isAdmin ? await recentLog(env).catch(() => []) : [];
     const forumSeeded = await env.DB.prepare('SELECT COUNT(*) AS n FROM forum_posts').first();
     const seeded = await env.DB.prepare(`SELECT COUNT(*) AS n, SUM(cover_key IS NULL) AS nocover FROM projects WHERE slug IN (${TET_GAMES.map(() => '?').join(',')})`).bind(...TET_GAMES.map((g) => g.slug)).first();
-    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { metrics, reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0), seedNoCover: seeded?.nocover || 0, forum, forumEmpty: !(forumSeeded?.n) }) });
+    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { viewer: user, staff, owners, log, metrics, reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0), seedNoCover: seeded?.nocover || 0, forum, forumEmpty: !(forumSeeded?.n) }) });
   }
 
   let m = path.match(/^\/p\/([a-z0-9-]+)\/edit$/);
@@ -165,7 +170,7 @@ async function page(request, env, url, user) {
   m = path.match(/^\/p\/([a-z0-9-]+)$/);
   if (m) {
     const p = await R.getProject(env, m[1], { includeHidden: true });
-    if (p && (p.status === 'live' || user?.isAdmin || (user && user.id === p.userId))) {
+    if (p && (p.status === 'live' || user?.isMod || (user && user.id === p.userId))) {
       const [comments, liked, more, following, remix, challenge] = p.sample
         ? [[], false, R.sampleProjectsOf(p.author.handle).filter((x) => x.slug !== p.slug).slice(0, 3), false, { source: null, count: 0 }, null]
         : await Promise.all([
@@ -201,7 +206,7 @@ async function page(request, env, url, user) {
       const projects = u.sample ? R.sampleProjectsOf(u.handle) : await R.listProjects(env, { userId: u.id, sort: 'new', limit: 96 });
       const isMe = !!user && user.id === u.id;
       const following = await R.isFollowing(env, user?.id, u.id);
-      return render({ title: u.name, description: u.bio, active: isMe ? 'me' : '', body: P.profile(ctx, { u, projects, isMe, following, isAdmin: isMe && !!user?.isAdmin }) });
+      return render({ title: u.name, description: u.bio, active: isMe ? 'me' : '', body: P.profile(ctx, { u, projects, isMe, following, isAdmin: isMe && !!user?.isMod }) });
     }
   }
   return render({ title: t('common.notFoundTitle'), body: P.notFound(ctx) }, 404);

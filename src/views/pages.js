@@ -458,14 +458,16 @@ function metricsPanel(ctx, m) {
 // Ngày theo giờ Việt Nam dạng YYYY-MM-DD cho ô chọn ngày
 const vnDate = (ms) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 
-export function admin(ctx, { metrics = null, reports, projects, stats, review, challenges = [], seedLeft = 0, seedNoCover = 0, forum = { reports: [], posts: [] }, forumEmpty = false }) {
+export function admin(ctx, { viewer = {}, staff = [], owners = [], log = [], metrics = null, reports, projects, stats, review, challenges = [], seedLeft = 0, seedNoCover = 0, forum = { reports: [], posts: [] }, forumEmpty = false }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const pct = Math.min(100, Math.round((stats.storageMB / 10240) * 1000) / 10);
   const tile = (n, label, extra = '') => `<div class="stat-tile glass"><b>${n}</b><span>${label}</span>${extra}</div>`;
+  const isAdmin = !!viewer.isAdmin;
+  const mail = (e) => (isAdmin ? esc(e) : ''); // kiểm duyệt viên không xem email người dùng
   const btn = (slug, status) => `<button class="btn btn-ghost btn-sm" data-admin="/api/admin/projects/${esc(slug)}/${status === 'live' ? 'hide' : 'show'}">${status === 'live' ? t('admin.hide') : status === 'review' ? t('admin.approve') : t('admin.show')}</button>`;
   return `
-<section class="wrap page-head"><h1>${t('admin.title')}</h1></section>
+<section class="wrap page-head"><h1>${t('admin.title')}</h1>${isAdmin ? '' : `<p class="lead">${t('admin.modLead')}</p>`}</section>
 <section class="wrap section-tight admin">
   <div class="stat-grid">
     ${tile(fmt(stats.users, lang), t('admin.users'), `<small>+${stats.usersToday} ${t('admin.today')}</small>`)}
@@ -477,7 +479,9 @@ export function admin(ctx, { metrics = null, reports, projects, stats, review, c
 
   ${metricsPanel(ctx, metrics)}
 
-  ${seedLeft ? `<div class="panel seed-panel"><h2>🧧 ${t('admin.seedTitle')}</h2><p class="muted">${t('admin.seedText', { n: seedLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-tet">${t('admin.seedButton')}</button></div>`
+  ${isAdmin ? staffPanel(ctx, { viewer, staff, owners }) : ''}
+
+  ${!isAdmin ? '' : seedLeft ? `<div class="panel seed-panel"><h2>🧧 ${t('admin.seedTitle')}</h2><p class="muted">${t('admin.seedText', { n: seedLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-tet">${t('admin.seedButton')}</button></div>`
     : seedNoCover ? `<div class="panel seed-panel"><h2>🖼️ ${t('admin.seedCoverTitle')}</h2><p class="muted">${t('admin.seedCoverText', { n: seedNoCover })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-tet">${t('admin.seedCoverButton')}</button></div>` : ''}
 
   <div class="panel">
@@ -486,7 +490,7 @@ export function admin(ctx, { metrics = null, reports, projects, stats, review, c
     ${review.length ? `<table class="tbl"><tbody>${review.map((r) => `<tr>
       <td><a href="${L('/p/' + r.slug)}"><b>${esc(r.name)}</b></a><br><small class="muted">${esc(r.slug)}</small></td>
       <td>${r.flags.map((f) => `<span class="flag">${t('admin.flags.' + f)}</span>`).join(' ')}</td>
-      <td><a href="${L('/u/' + r.handle)}">@${esc(r.handle)}</a><br><small class="muted">${esc(r.email)}</small></td>
+      <td><a href="${L('/u/' + r.handle)}">@${esc(r.handle)}</a><br><small class="muted">${mail(r.email)}</small></td>
       <td class="nowrap">${btn(r.slug, 'review')} <button class="btn btn-ghost btn-sm" data-admin="/api/admin/projects/${esc(r.slug)}/hide">${t('admin.hide')}</button></td></tr>`).join('')}</tbody></table>` : `<p class="muted">${t('admin.noReview')}</p>`}
   </div>
 
@@ -500,7 +504,7 @@ export function admin(ctx, { metrics = null, reports, projects, stats, review, c
       <button class="btn btn-ghost btn-sm" data-admin="/api/admin/reports/${esc(r.id)}/resolve">${t('admin.resolve')}</button></td></tr>`).join('')}</tbody></table>` : `<p class="muted">${t('admin.noReports')}</p>`}
   </div>
 
-  ${forumEmpty ? `<div class="panel seed-panel"><h2>💬 ${t('admin.forumSeedTitle')}</h2><p class="muted">${t('admin.forumSeedText')}</p><button class="btn btn-primary" data-admin="/api/admin/seed-forum">${t('admin.forumSeedButton')}</button></div>` : ''}
+  ${forumEmpty && isAdmin ? `<div class="panel seed-panel"><h2>💬 ${t('admin.forumSeedTitle')}</h2><p class="muted">${t('admin.forumSeedText')}</p><button class="btn btn-primary" data-admin="/api/admin/seed-forum">${t('admin.forumSeedButton')}</button></div>` : ''}
 
   <div class="panel" id="admin-forum">
     <h2>💬 ${t('admin.forumTitle')}</h2>
@@ -519,7 +523,7 @@ export function admin(ctx, { metrics = null, reports, projects, stats, review, c
       <button class="btn btn-ghost btn-sm" data-admin="/api/admin/forum/${esc(f.slug)}/pin">📌</button></td></tr>`).join('')}</tbody></table>
   </div>
 
-  <div class="panel" id="admin-challenges">
+  ${isAdmin ? `<div class="panel" id="admin-challenges">
     <h2>🏆 ${t('admin.challenges')}</h2>
     <form class="challenge-form" id="challenge-form">
       <input type="hidden" name="id" value="">
@@ -549,18 +553,67 @@ export function admin(ctx, { metrics = null, reports, projects, stats, review, c
       <td>${t('challenge.state_' + c.state)}</td>
       <td class="nowrap"><button class="btn btn-ghost btn-sm" type="button" data-ch-edit="${esc(JSON.stringify({ id: c.id, emoji: c.emoji, title_vi: c.title_vi, title_en: c.title_en, desc_vi: c.desc_vi, desc_en: c.desc_en, starts: vnDate(c.starts_at), ends: vnDate(c.ends_at) }))}">✏️ ${t('admin.chEdit')}</button>
       <button class="btn btn-ghost btn-sm" data-admin="/api/admin/challenges/${c.id}/delete">${t('admin.chDelete')}</button></td></tr>`).join('')}</tbody></table>` : ''}
-  </div>
+  </div>` : ''}
 
   <div class="panel">
     <h2>${t('admin.projects')}</h2>
     <table class="tbl"><tbody>${projects.map((p) => `<tr>
       <td><a href="${L('/p/' + p.slug)}"><b>${esc(p.name)}</b></a><br><small class="muted">${esc(p.slug)} · ${p.mode}</small></td>
-      <td><a href="${L('/u/' + p.handle)}">@${esc(p.handle)}</a><br><small class="muted">${esc(p.email)}</small></td>
+      <td><a href="${L('/u/' + p.handle)}">@${esc(p.handle)}</a><br><small class="muted">${mail(p.email)}</small></td>
       <td><small class="muted">${timeAgo(p.created_at, t)}</small></td>
       <td>${p.status === 'live' ? t('admin.live') : p.status === 'review' ? `<b class="warn-text">${t('admin.review')}</b>` : `<b class="danger">${t('admin.hidden')}</b>`}</td>
       <td class="nowrap">${btn(p.slug, p.status)}</td></tr>`).join('')}</tbody></table>
   </div>
+
+  ${isAdmin ? logPanel(ctx, log) : ''}
 </section>`;
+}
+
+/** Quản lý nhân sự: ai đang có quyền, cấp / thu quyền (chỉ Chủ sở hữu thao tác) */
+function staffPanel(ctx, { viewer, staff, owners }) {
+  const { lang, t } = ctx;
+  const L = (x) => href(lang, x);
+  const roleOf = (u) => (owners.includes(String(u.email || '').toLowerCase()) ? 'owner' : u.role === 'mod' ? 'mod' : 'admin');
+  const badge = (r) => `<span class="role-badge role-${r}">${t('admin.roles.' + r)}</span>`;
+  const can = !!viewer.isOwner;
+  return `<div class="panel" id="admin-staff">
+    <h2>👥 ${t('admin.staffTitle')}</h2>
+    <div class="role-help">
+      <div>${badge('owner')}<span>${t('admin.roleHelp.owner')}</span></div>
+      <div>${badge('admin')}<span>${t('admin.roleHelp.admin')}</span></div>
+      <div>${badge('mod')}<span>${t('admin.roleHelp.mod')}</span></div>
+    </div>
+    <table class="tbl staff-tbl"><tbody>
+      ${owners.map((e) => `<tr><td>${esc(e)}</td><td>${badge('owner')}</td><td class="muted small">${t('admin.ownerNote')}</td></tr>`).join('')}
+      ${staff.filter((u) => roleOf(u) !== 'owner').map((u) => `<tr>
+        <td><a href="${L('/u/' + u.handle)}"><b>${esc(u.name)}</b></a> <small class="muted">@${esc(u.handle)}</small><br><small class="muted">${esc(u.email)}</small></td>
+        <td>${badge(roleOf(u))}</td>
+        <td class="nowrap">${can ? `${roleOf(u) === 'mod'
+          ? `<button class="btn btn-ghost btn-sm" data-role-who="${esc(u.handle)}" data-role="admin">⬆ ${t('admin.makeAdmin')}</button>`
+          : `<button class="btn btn-ghost btn-sm" data-role-who="${esc(u.handle)}" data-role="mod">⬇ ${t('admin.makeMod')}</button>`}
+          <button class="btn btn-ghost btn-sm danger" data-role-who="${esc(u.handle)}" data-role="" data-confirm="${esc(t('admin.revokeConfirm', { name: u.name }))}">${t('admin.revoke')}</button>` : ''}</td></tr>`).join('')}
+    </tbody></table>
+    ${can ? `<form class="staff-form" id="staff-form">
+      <div class="field"><label for="staff-who">${t('admin.grantWho')}</label><input id="staff-who" name="who" required placeholder="ten@gmail.com hoặc @tenrieng" autocomplete="off"></div>
+      <div class="field"><label for="staff-role">${t('admin.grantRole')}</label><select id="staff-role" name="role"><option value="mod">${t('admin.roles.mod')}</option><option value="admin">${t('admin.roles.admin')}</option></select></div>
+      <button class="btn btn-primary" type="submit">${t('admin.grant')}</button>
+      <p class="hint">${t('admin.grantHint')}</p>
+      <p class="form-error" id="staff-error"></p>
+    </form>` : `<p class="muted small">${t('admin.onlyOwner')}</p>`}
+  </div>`;
+}
+
+/** Nhật ký thao tác của những người quản lý */
+function logPanel(ctx, log) {
+  const { t } = ctx;
+  return `<div class="panel" id="admin-log">
+    <h2>📝 ${t('admin.logTitle')}</h2>
+    ${log.length ? `<table class="tbl"><tbody>${log.map((l) => `<tr>
+      <td class="nowrap"><small class="muted">${timeAgo(l.created_at, t)}</small></td>
+      <td>${l.handle ? `@${esc(l.handle)}` : '—'}</td>
+      <td>${esc(t('admin.log.' + l.action) || l.action)}</td>
+      <td><small class="muted">${esc(l.target || '')}</small></td></tr>`).join('')}</tbody></table>` : `<p class="muted">${t('admin.logEmpty')}</p>`}
+  </div>`;
 }
 
 function followBtn(t, handle, following, small = false) {

@@ -15,7 +15,10 @@ export async function currentUser(request, env) {
     .first();
   if (!u || u.banned) return null;
   const admins = String(env.ADMIN_EMAILS || '').toLowerCase().split(/[,\s]+/).filter(Boolean);
-  u.isAdmin = !!u.is_admin || admins.includes(String(u.email).toLowerCase());
+  // Ba cấp: Chủ sở hữu (ADMIN_EMAILS) > Quản trị viên > Kiểm duyệt viên
+  u.isOwner = admins.includes(String(u.email).toLowerCase());
+  u.isAdmin = u.isOwner || !!u.is_admin || u.role === 'admin';
+  u.isMod = u.isAdmin || u.role === 'mod';
   return u;
 }
 

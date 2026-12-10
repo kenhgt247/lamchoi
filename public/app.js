@@ -611,6 +611,21 @@
   try { if (sessionStorage.getItem('lc_remix')) { sessionStorage.removeItem('lc_remix'); toast(LC.remixDone); } } catch (e) {}
 
   /* Quản trị: tạo thử thách */
+  /* Quản lý nhân sự: cấp / đổi / thu quyền */
+  const stf = $('#staff-form');
+  if (stf) stf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('#staff-error').textContent = '';
+    try { await post('/api/admin/roles', Object.fromEntries(new FormData(stf))); toast(LC.roleGranted); setTimeout(() => location.reload(), 600); }
+    catch (err) { $('#staff-error').textContent = E(err.message); }
+  });
+  $$('[data-role-who]').forEach((b) => b.addEventListener('click', async () => {
+    if (b.dataset.confirm && !confirm(b.dataset.confirm)) return;
+    b.disabled = true;
+    try { await post('/api/admin/roles', { who: b.dataset.roleWho, role: b.dataset.role }); toast(LC.roleGranted); setTimeout(() => location.reload(), 600); }
+    catch (err) { b.disabled = false; toast(E(err.message)); }
+  }));
+
   const chf = $('#challenge-form');
   if (chf) {
     const submitBtn = $('#ch-submit'), cancelBtn = $('#ch-cancel'), editing = $('#ch-editing');

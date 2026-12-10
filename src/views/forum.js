@@ -75,7 +75,8 @@ export function forumPost(ctx, { post: p, replies, voted, user, project }) {
   const { t, lang } = ctx;
   const L = (x) => href(lang, x);
   const isAuthor = user && user.id === p.userId;
-  const canMod = isAuthor || user?.isAdmin;
+  const canEdit = isAuthor || user?.isAdmin; // sửa bài: tác giả hoặc quản trị viên
+  const canMod = canEdit || user?.isMod; // xoá bài: thêm cả kiểm duyệt viên
   const solved = replies.find((r) => r.id === p.solvedReplyId);
   const ordered = solved ? [solved, ...replies.filter((r) => r !== solved)] : replies;
   return `
@@ -97,7 +98,7 @@ export function forumPost(ctx, { post: p, replies, voted, user, project }) {
     <div class="f-actions">
       <button class="link-btn" data-share>${t('project.share')}</button>
       <button class="link-btn" data-freport="">${t('project.report')}</button>
-      ${canMod ? `<a class="link-btn" href="${L('/forum/' + p.slug + '/edit')}">${t('forum.edit')}</a><button class="link-btn danger" data-fdelete>${t('forum.delete')}</button>` : ''}
+      ${canEdit ? `<a class="link-btn" href="${L('/forum/' + p.slug + '/edit')}">${t('forum.edit')}</a>` : ''}${canMod ? `<button class="link-btn danger" data-fdelete>${t('forum.delete')}</button>` : ''}
     </div>
   </article>
 
@@ -111,9 +112,9 @@ export function forumPost(ctx, { post: p, replies, voted, user, project }) {
       <div class="f-author">${avatar(r.author, 'sm')}<div><a href="${L('/u/' + r.author.handle)}"><b>${esc(r.author.name)}</b></a>${r.userId === p.userId ? ` <span class="op">${t('forum.op')}</span>` : ''}<small class="muted">${timeAgo(r.createdAt, t)}</small></div></div>
       <div class="md">${md(t, r.body)}</div>
       <div class="f-actions">
-        ${p.category === 'ask' && canMod ? `<button class="link-btn ok" data-solve="${r.id}">${r.id === p.solvedReplyId ? t('forum.unaccept') : t('forum.accept')}</button>` : ''}
+        ${p.category === 'ask' && canEdit ? `<button class="link-btn ok" data-solve="${r.id}">${r.id === p.solvedReplyId ? t('forum.unaccept') : t('forum.accept')}</button>` : ''}
         <button class="link-btn" data-freport="${r.id}">${t('project.report')}</button>
-        ${user && (user.id === r.userId || user.isAdmin) ? `<button class="link-btn danger" data-rdelete="${r.id}">${t('forum.delete')}</button>` : ''}
+        ${user && (user.id === r.userId || user.isMod) ? `<button class="link-btn danger" data-rdelete="${r.id}">${t('forum.delete')}</button>` : ''}
       </div>
     </div>
   </article>`).join('')}

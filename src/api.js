@@ -1,4 +1,5 @@
 // Các API (đăng dự án, thích, góp ý, báo cáo, xoá, quản trị)
+import { logAction } from './lib/adminlog.js';
 import { json, newId, now, slugify, hashHue, glyphFor, isHttpUrl, sameOrigin } from './lib/util.js';
 import { prepareFiles, prepareZip, fetchGithubZip, storeFiles, deletePrefix, deleteVersion, nextVersion, readSiteFiles, forgetStatus, UploadError } from './lib/sitefiles.js';
 import { findSecrets } from './lib/secrets.js';
@@ -476,11 +477,12 @@ export async function handleApi(request, env, user, path, ctx) {
   // Quản trị
   m = path.match(/^\/api\/admin\/projects\/([a-z0-9-]+)\/(hide|show)$/);
   if (m) {
-    if (!user?.isAdmin) return fail('forbidden', 403);
+    if (!user?.isMod) return fail('forbidden', 403);
     const p = await projectRow(env, m[1]);
     if (!p) return fail('not_found', 404);
     await env.DB.prepare('UPDATE projects SET status = ? WHERE id = ?').bind(m[2] === 'hide' ? 'hidden' : 'live', p.id).run();
     forgetStatus(p.slug);
+    await logAction(env, user, m[2] === 'hide' ? 'project_hide' : p.status === 'review' ? 'project_approve' : 'project_show', p.slug);
     if (m[2] === 'show' && p.status === 'review') {
       // Duyệt xong: báo chủ dự án và người theo dõi
       await env.DB.prepare("INSERT INTO notifications (id, user_id, type, actor_id, project_id, data, created_at) VALUES (?, ?, 'approved', NULL, ?, '{}', ?)")
@@ -546,6 +548,7 @@ export async function handleApi(request, env, user, path, ctx) {
       const res = await env.DB.prepare('UPDATE challenges SET emoji = ?, title_vi = ?, title_en = ?, desc_vi = ?, desc_en = ?, starts_at = ?, ends_at = ? WHERE id = ?')
         .bind(...fields, String(b.id)).run();
       if (!res.meta?.changes) return fail('not_found', 404);
+      await logAction(env, user, 'challenge_edit', titleVi);
       return json({ ok: true });
     }
     let slug = slugify(b.slug || titleVi, 40) || 'thu-thach';
@@ -555,6 +558,7 @@ export async function handleApi(request, env, user, path, ctx) {
     )
       .bind(newId(), slug, ...fields, now())
       .run();
+    await logAction(env, user, 'challenge_create', titleVi);
     return json({ ok: true, slug });
   }
   m = path.match(/^\/api\/admin\/challenges\/([a-f0-9]+)\/delete$/);
@@ -564,13 +568,30 @@ export async function handleApi(request, env, user, path, ctx) {
       env.DB.prepare('DELETE FROM challenges WHERE id = ?').bind(m[1]),
       env.DB.prepare('UPDATE projects SET challenge_id = NULL WHERE challenge_id = ?').bind(m[1]),
     ]);
+    await logAction(env, user, 'challenge_delete', m[1]);
     return json({ ok: true });
   }
 
   m = path.match(/^\/api\/admin\/reports\/([a-f0-9]+)\/resolve$/);
   if (m) {
-    if (!user?.isAdmin) return fail('forbidden', 403);
+    if (!user?.isMod) return fail('forbidden', 403);
     await env.DB.prepare('UPDATE reports SET resolved = 1 WHERE id = ?').bind(m[1]).run();
+    await logAction(env, user, 'report_resolve', m[1]);
+    return json({ ok: true });
+  }
+
+  // Phân quyền: chỉ Chủ sở hữu được cấp / thu quyền
+  if (path === '/api/admin/roles') {
+    if (!user?.isOwner) return fail('forbidden', 403);
+    const b = await request.json().catch(() => ({}));
+    const role = ['admin', 'mod', ''].includes(b.role) ? b.role : null;
+    const who = String(b.who || '').trim().toLowerCase().replace(/^@/, '');
+    if (role === null || !who) return fail('role_bad');
+    const target = await env.DB.prepare('SELECT id, email, handle FROM users WHERE lower(email) = ? OR handle = ?').bind(who, who).first();
+    if (!target) return fail('role_nouser', 404);
+    if (target.id === user.id) return fail('role_self');
+    await env.DB.prepare('UPDATE users SET role = ?, is_admin = 0 WHERE id = ?').bind(role || null, target.id).run();
+    await logAction(env, user, role ? 'role_' + role : 'role_remove', '@' + target.handle);
     return json({ ok: true });
   }
   return fail('not_found', 404);
