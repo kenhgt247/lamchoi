@@ -47,6 +47,8 @@ function projectView(env, r) {
     hasToken: !!r.deploy_token_hash,
     deployedAt: r.deployed_at || null,
     hasPrev: r.mode === 'hosted' && r.prev_ver != null,
+    featured: !!r.featured_at,
+    featuredAt: r.featured_at || null,
     ogUrl: r.og_key ? `/og/${r.id}.png?v=${r.og_at}` : null,
     flags: r.flags ? JSON.parse(r.flags) : [],
     challengeId: r.challenge_id || null,
@@ -128,11 +130,11 @@ export async function getUserByHandle(env, handle) {
   const r = await env.DB.prepare('SELECT * FROM users WHERE handle = ? AND banned = 0').bind(handle).first();
   if (r) {
     // Tổng số dự án, lượt chạy, lượt thích của các dự án đang công khai (số thật, không cộng dồn giả)
-    const c = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(plays), 0) AS plays, COALESCE(SUM(likes), 0) AS likes FROM projects WHERE user_id = ? AND status = 'live'").bind(r.id).first();
+    const c = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(plays), 0) AS plays, COALESCE(SUM(likes), 0) AS likes, SUM(featured_at IS NOT NULL) AS featured FROM projects WHERE user_id = ? AND status = 'live'").bind(r.id).first();
     const fl = await env.DB.prepare('SELECT COUNT(*) AS n FROM follows WHERE followee_id = ?').bind(r.id).first();
     let links = {};
     try { links = JSON.parse(r.links || '{}'); } catch {}
-    return { id: r.id, handle: r.handle, name: r.name, hue: r.hue, avatar: r.avatar_url, bio: r.bio || '', links, joined: r.created_at, projectCount: c?.n || 0, totalPlays: c?.plays || 0, totalLikes: c?.likes || 0, pinnedId: r.pinned_project_id || null, followers: fl?.n || 0, sample: false };
+    return { id: r.id, handle: r.handle, name: r.name, hue: r.hue, avatar: r.avatar_url, bio: r.bio || '', links, joined: r.created_at, projectCount: c?.n || 0, totalPlays: c?.plays || 0, totalLikes: c?.likes || 0, featuredCount: c?.featured || 0, pinnedId: r.pinned_project_id || null, followers: fl?.n || 0, sample: false };
   }
   const s = S.getUser(handle);
   if (!s) return null;
@@ -314,4 +316,16 @@ export async function sitemapData(env) {
   const u = (await env.DB.prepare("SELECT DISTINCT u.handle FROM users u JOIN projects p ON p.user_id = u.id WHERE p.status = 'live' LIMIT 5000").all()).results;
   const c = (await env.DB.prepare('SELECT slug, created_at FROM challenges LIMIT 500').all()).results;
   return { projects: p, users: u, challenges: c };
+}
+
+/* ---------- Tuyển chọn ---------- */
+/** Dự án tuyển chọn đang hiện ở trang chủ: được chọn trong 14 ngày gần nhất, mới nhất trước */
+export async function featuredNow(env, limit = 4) {
+  const { results } = await env.DB.prepare(`${SELECT} WHERE p.status = 'live' AND p.featured_at > ? ORDER BY p.featured_at DESC LIMIT ?`).bind(now() - 14 * 864e5, limit).all();
+  return results.map((r) => projectView(env, r));
+}
+/** Tất cả dự án từng được tuyển chọn (cho trang lưu trữ theo tuần) */
+export async function featuredAll(env, limit = 200) {
+  const { results } = await env.DB.prepare(`${SELECT} WHERE p.status = 'live' AND p.featured_at IS NOT NULL ORDER BY p.featured_at DESC LIMIT ?`).bind(limit).all();
+  return results.map((r) => projectView(env, r));
 }

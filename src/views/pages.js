@@ -11,6 +11,7 @@ export function card(p, { lang, t }, rank = 0) {
   <div class="card-media">
     ${cover(p)}
     ${p.sample ? `<span class="chip chip-sample">${t('card.sample')}</span>` : ''}
+    ${p.featured && !rank ? `<span class="chip chip-featured">⭐ ${t('featured.badge')}</span>` : ''}
     ${rank ? `<span class="rank rank-${Math.min(rank, 4)}">${rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : '#' + rank}</span>` : ''}
     <span class="chip chip-float ${p.hosted ? 'chip-live' : ''}">${p.hosted ? '<i class="dot"></i>' + t('card.runsHere') : icons.external + t('card.external')}</span>
     <span class="card-play">${icons.play}</span>
@@ -70,9 +71,9 @@ export function home(ctx, { trending, newest, stats: s, topWeek = [], challenge 
 </section>
 
 ${playNow.length >= 3 ? `<section class="wrap play-now" aria-labelledby="play-now-h">
-  <div class="section-head"><h2 id="play-now-h">🎮 ${t('home.playNow')} <small class="muted">${t('home.playNowHint')}</small></h2><a class="see-all" href="${L('/explore')}">${t('home.seeAll')} →</a></div>
-  <div class="strip">${playNow.map((p) => `<a class="play-tile" href="${L('/p/' + p.slug)}#play">
-    <span class="play-tile-media">${cover(p)}<span class="play-tile-btn">${icons.play}<span>${t('home.play')}</span></span></span>
+  <div class="section-head"><h2 id="play-now-h">🎮 ${t('home.playNow')} <small class="muted">${t('home.playNowHint')}</small></h2><a class="see-all" href="${L(playNow.some((p) => p.featured) ? '/tuyen-chon' : '/explore')}">${playNow.some((p) => p.featured) ? '⭐ ' + t('featured.all') : t('home.seeAll')} →</a></div>
+  <div class="strip">${playNow.map((p) => `<a class="play-tile${p.featured ? ' is-featured' : ''}" href="${L('/p/' + p.slug)}${p.hosted ? '#play' : ''}">
+    <span class="play-tile-media">${cover(p)}${p.featured ? `<span class="chip chip-featured">⭐ ${t('featured.badge')}</span>` : ''}<span class="play-tile-btn">${icons.play}<span>${t('home.play')}</span></span></span>
     <b>${esc(p.name)}</b></a>`).join('')}</div>
 </section>` : ''}
 
@@ -195,6 +196,7 @@ export function project(ctx, { p, comments, liked, user, more, following, remix 
         <span class="chip ${p.hosted ? 'chip-live' : ''}">${p.hosted ? '<i class="dot"></i>' + t('project.hostedHere') : icons.external + t('project.hostedExternal')}</span>
         ${p.sample ? `<span class="chip chip-sample-inline">${t('card.sample')}</span>` : ''}
         ${isOwner ? `<span class="chip chip-own">${t('project.yours')}</span>` : ''}
+        ${p.featured ? `<a class="chip chip-featured-inline" href="${L('/tuyen-chon')}">⭐ ${t('featured.badge')}</a>` : ''}
         <h1 class="project-title">${esc(p.name)}</h1>
         ${remix.source ? `<p class="remix-src">🔁 ${t('remix.from')} <a href="${L('/p/' + remix.source.slug)}"><b>${esc(remix.source.name)}</b></a> ${t('card.by')} <a href="${L('/u/' + remix.source.handle)}">${esc(remix.source.author)}</a></p>` : ''}
         ${challenge ? `<a class="chip chip-challenge" href="${L('/c/' + challenge.slug)}">${esc(challenge.emoji)} ${esc(challenge.title)}</a>` : ''}
@@ -206,6 +208,7 @@ export function project(ctx, { p, comments, liked, user, more, following, remix 
           <button class="btn btn-ghost" data-share="${esc(p.slug)}">${icons.share}<span>${t('project.share')}</span></button>
           <button class="btn btn-ghost btn-icon" data-report title="${t('project.report')}">${icons.flag}</button>
         </div>
+        ${user?.isMod && !p.sample && p.status === 'live' ? `<button class="btn btn-ghost btn-sm feature-btn" data-admin="/api/admin/projects/${esc(p.slug)}/feature">${p.featured ? '✖ ' + t('featured.remove') : '⭐ ' + t('featured.add')}</button>` : ''}
         <div class="kv"><span>${icons.play}${fmt(p.plays, lang)} ${t('card.plays')}</span><span>${t('categories.' + p.category)}</span>${remix.count ? `<span>🔁 ${remix.count} ${t('remix.count')}</span>` : ''}</div>
         ${
           p.hosted && !p.sample && (['remix', 'commercial'].includes(p.license) || ['personal', 'remix', 'commercial'].includes(p.license) || isOwner)
@@ -383,7 +386,7 @@ export function profile(ctx, { u, projects, isMe, following, isAdmin = false }) 
       <p class="muted">@${esc(u.handle)} · ${t('profile.joined')} ${new Date(u.joined).toLocaleDateString(lang === 'en' ? 'en-US' : 'vi-VN', { month: 'long', year: 'numeric' })}</p>
       ${u.bio ? `<p class="pre">${esc(u.bio)}</p>` : ''}
       ${Object.keys(u.links || {}).length ? `<div class="social">${Object.entries(u.links).map(([k, v]) => `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer nofollow ugc">${t('edit.link_' + k)}</a>`).join('')}</div>` : ''}
-      <div class="kv"><span><b>${u.projectCount}</b> ${t('profile.projects').toLowerCase()}</span>${u.sample ? '' : `<span>${icons.play}<b>${fmt(u.totalPlays || 0, lang)}</b> ${t('profile.plays')}</span><span>${icons.heart}<b>${fmt(u.totalLikes || 0, lang)}</b> ${t('profile.likes')}</span>`}<span><b data-followers>${fmt(u.followers || 0, lang)}</b> ${t('profile.followers')}</span></div>
+      <div class="kv"><span><b>${u.projectCount}</b> ${t('profile.projects').toLowerCase()}</span>${u.sample ? '' : `<span>${icons.play}<b>${fmt(u.totalPlays || 0, lang)}</b> ${t('profile.plays')}</span><span>${icons.heart}<b>${fmt(u.totalLikes || 0, lang)}</b> ${t('profile.likes')}</span>${u.featuredCount ? `<span class="chip chip-featured-inline">⭐ ${t('featured.profile', { n: u.featuredCount })}</span>` : ''}`}<span><b data-followers>${fmt(u.followers || 0, lang)}</b> ${t('profile.followers')}</span></div>
     </div>
     ${!isMe && !u.sample ? `<div class="profile-btns">${followBtn(t, u.handle, following)}</div>` : ''}
     ${isMe ? `<div class="profile-btns"><a class="btn btn-primary" href="${L('/settings')}">${t('edit.editProfile')}</a>${isAdmin ? `<a class="btn btn-ghost" href="${L('/admin')}">⚙ ${t('nav.admin')}</a>` : ''}<a class="btn btn-ghost" href="/auth/logout">${t('nav.logout')}</a></div>` : ''}
@@ -566,6 +569,30 @@ export function admin(ctx, { viewer = {}, staff = [], owners = [], log = [], met
   </div>
 
   ${isAdmin ? logPanel(ctx, log) : ''}
+</section>`;
+}
+
+/** Trang Tuyển chọn: tiêu chí + các lựa chọn theo tuần */
+export function featuredPage(ctx, { list }) {
+  const { lang, t } = ctx;
+  // Gom theo tuần (thứ Hai → Chủ nhật, giờ Việt Nam)
+  const weekOf = (ms) => { const d = new Date(ms + 7 * 3600e3); const day = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - day); return d.toISOString().slice(0, 10); };
+  const groups = [];
+  for (const p of list) {
+    const w = weekOf(p.featuredAt);
+    const g = groups.find((x) => x.w === w) || (groups.push({ w, items: [] }), groups[groups.length - 1]);
+    g.items.push(p);
+  }
+  const label = (w) => { const a = new Date(w + 'T00:00:00Z'); const b = new Date(a); b.setUTCDate(b.getUTCDate() + 6); const f = (d) => `${d.getUTCDate()}/${d.getUTCMonth() + 1}`; return t('featured.week', { from: f(a), to: f(b) + '/' + b.getUTCFullYear() }); };
+  return `
+<section class="wrap page-head"><h1>⭐ ${t('featured.title')}</h1><p class="lead">${t('featured.lead')}</p></section>
+<section class="wrap section-tight">
+  <div class="panel featured-criteria">
+    <h2>${t('featured.criteriaTitle')}</h2>
+    <ul>${t('featured.criteria').map((c) => `<li>${c}</li>`).join('')}</ul>
+  </div>
+  ${groups.length ? groups.map((g, i) => `<div class="section-head"><h2>${i === 0 && Date.now() - new Date(g.w + 'T00:00:00+07:00').getTime() < 7 * 864e5 ? '🔥 ' + t('featured.thisWeek') : label(g.w)}</h2></div>
+  <div class="grid">${g.items.map((p) => card(p, ctx)).join('')}</div>`).join('') : `<div class="panel empty-state"><p class="muted">${t('featured.empty')}</p><a class="btn btn-primary" href="${href(lang, '/submit')}">${t('project.makeButton')}</a></div>`}
 </section>`;
 }
 

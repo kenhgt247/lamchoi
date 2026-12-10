@@ -2,7 +2,7 @@ import { esc, icons, avatar, timeAgo } from './util.js';
 import { href, LANGS } from '../i18n/index.js';
 
 // Đổi số này mỗi khi sửa styles.css / app.js / md.js để trình duyệt tải bản mới
-export const ASSET_V = 17;
+export const ASSET_V = 18;
 
 export function layout({ lang, t, path, title, description, body, active = '', user = null, notifs = [], showSampleBanner = false, image = null, canonical = null, type = 'website', jsonld = null, origin = 'https://lamchoi.com', beacon = '' }) {
   const pageTitle = title ? `${title} · Làm Chơi` : t('meta.title');
@@ -98,6 +98,7 @@ ${body}
     <div>
       <h4>${t('footer.product')}</h4>
       <a href="${L('/explore')}">${t('nav.explore')}</a>
+      <a href="${L('/tuyen-chon')}">⭐ ${t('featured.title')}</a>
       <a href="${L('/submit')}">${t('nav.submit')}</a>
       <a href="${L('/guide')}">${t('nav.guide')}</a>
       <a href="${L('/forum')}">${t('nav.forum')}</a>
