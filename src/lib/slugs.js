@@ -4,7 +4,7 @@ import { scanText } from './scan.js';
 
 // Tên dành riêng cho hệ thống
 const RESERVED = new Set(['www', 'api', 'admin', 'app', 'mail', 'static', 'cdn', 'assets', 'lamchoi', 'lam-choi', 'blog', 'help', 'status', 'docs', 'dev', 'test',
-  'auth', 'login', 'logout', 'signin', 'signup', 'register', 'account', 'support', 'root', 'system', 'secure', 'security', 'verify', 'official', 'ftp', 'smtp', 'ns1', 'ns2']);
+  'auth', 'login', 'logout', 'signin', 'signup', 'register', 'account', 'support', 'root', 'system', 'secure', 'security', 'verify', 'official', 'ftp', 'smtp', 'ns1', 'ns2', 'ads', 'ad', 'quang-cao']);
 // Thương hiệu hay bị giả mạo để lừa đảo: cấm nếu địa chỉ CHỨA các tên này
 const BRANDS = ['vietcombank', 'techcombank', 'agribank', 'vietinbank', 'sacombank', 'mbbank', 'vpbank', 'tpbank', 'shinhan', 'hdbank', 'ocb', 'bidv',
   'momo', 'zalopay', 'vnpay', 'shopeepay', 'viettelpay', 'paypal', 'visa', 'mastercard', 'binance', 'metamask',

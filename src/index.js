@@ -2,6 +2,7 @@
 // Một Worker phục vụ cả 2 tên miền:
 //   lamchoi.com        → trang chính (khám phá, đăng dự án, hồ sơ…)
 //   <slug>.lamchoi.app → dự án người dùng tải lên (file lưu trong R2)
+import { getAds, saveAds, activeSlots, adSlotPage, adsTxt, AD_SLOTS } from './lib/ads.js';
 import { redirectTarget } from './lib/slugs.js';
 import { staffList, recentLog } from './lib/adminlog.js';
 import { splitLang, makeT, href } from './i18n/index.js';
@@ -41,6 +42,9 @@ async function page(request, env, url, user) {
   const L = (p) => href(lang, p);
   const loginHref = `/auth/google?next=${encodeURIComponent(L(path))}`;
   const ctx = { lang, t, loginHref, siteUrl: env.SITE_URL || 'https://lamchoi.com', needsBuild: url.searchParams.get('build') === '1' };
+  // Quảng cáo: vị trí đang bật cho người xem này (mặc định tắt hết)
+  ctx.ads = activeSlots(await getAds(env), user);
+  ctx.adBase = R.appUrl(env, 'ads');
   const notifs = user ? await R.listNotifications(env, user.id) : [];
   const sampleBanner = false;
   const render = (o, status = 200) => html(layout({ lang, t, path, user, notifs, showSampleBanner: sampleBanner, origin: url.origin, beacon: env.CF_BEACON_TOKEN || '', ...o }), status);
@@ -158,9 +162,10 @@ async function page(request, env, url, user) {
     const staff = user.isAdmin ? await staffList(env).catch(() => []) : [];
     const owners = String(env.ADMIN_EMAILS || '').toLowerCase().split(/[,\s]+/).filter(Boolean);
     const log = user.isAdmin ? await recentLog(env).catch(() => []) : [];
+    const adsCfg = user.isOwner ? await getAds(env, true) : null;
     const forumSeeded = await env.DB.prepare('SELECT COUNT(*) AS n FROM forum_posts').first();
     const seeded = await env.DB.prepare(`SELECT COUNT(*) AS n, SUM(cover_key IS NULL) AS nocover FROM projects WHERE slug IN (${TET_GAMES.map(() => '?').join(',')})`).bind(...TET_GAMES.map((g) => g.slug)).first();
-    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { viewer: user, staff, owners, log, metrics, reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0), seedNoCover: seeded?.nocover || 0, forum, forumEmpty: !(forumSeeded?.n) }) });
+    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { viewer: user, staff, owners, log, adsCfg, metrics, reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0), seedNoCover: seeded?.nocover || 0, forum, forumEmpty: !(forumSeeded?.n) }) });
   }
 
   let m = path.match(/^\/p\/([a-z0-9-]+)\/edit$/);
@@ -234,7 +239,10 @@ export default {
     const siteUrl = env.SITE_URL || 'https://lamchoi.com';
 
     // 1) Dự án người dùng: <slug>.lamchoi.app
+    // ads.txt (mạng quảng cáo yêu cầu đặt ở tên miền gốc) — chỉ có nội dung khi Chủ sở hữu đã điền
+    if (url.pathname === '/ads.txt' && (host === appDomain || host === new URL(siteUrl).hostname)) return adsTxt(await getAds(env));
     if (host === appDomain || host === 'www.' + appDomain) return redirect(siteUrl, 301);
+    if (host === 'ads.' + appDomain) return adSlotPage(env, request);
     if (host.endsWith('.' + appDomain)) {
       return serveSite(request, env, host.slice(0, -(appDomain.length + 1)));
     }

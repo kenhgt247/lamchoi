@@ -1,4 +1,5 @@
 // Các API (đăng dự án, thích, góp ý, báo cáo, xoá, quản trị)
+import { saveAds } from './lib/ads.js';
 import { shortSlug, freeSlug, checkSlug, storeSlug } from './lib/slugs.js';
 import { logAction } from './lib/adminlog.js';
 import { json, newId, now, slugify, hashHue, glyphFor, isHttpUrl, sameOrigin } from './lib/util.js';
@@ -628,6 +629,15 @@ export async function handleApi(request, env, user, path, ctx) {
     if (!user?.isMod) return fail('forbidden', 403);
     await env.DB.prepare('UPDATE reports SET resolved = 1 WHERE id = ?').bind(m[1]).run();
     await logAction(env, user, 'report_resolve', m[1]);
+    return json({ ok: true });
+  }
+
+  // Quảng cáo: chỉ Chủ sở hữu được bật/tắt và dán mã (mã quảng cáo là mã chạy trên trang)
+  if (path === '/api/admin/ads') {
+    if (!user?.isOwner) return fail('forbidden', 403);
+    const b = await request.json().catch(() => ({}));
+    const saved = await saveAds(env, b);
+    await logAction(env, user, saved.enabled ? 'ads_on' : 'ads_off', Object.entries(saved.slots).filter(([, s]) => s.on).map(([k]) => k).join(','));
     return json({ ok: true });
   }
 
