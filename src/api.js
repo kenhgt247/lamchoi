@@ -8,7 +8,7 @@ import { newToken } from './lib/util.js';
 import { appUrl, recordPlay, vnDay } from './data/repo.js';
 import { track, bg, sidOf } from './lib/events.js';
 import { RESERVED } from './lib/auth.js';
-import { scanFiles } from './lib/scan.js';
+import { scanFiles, scanText } from './lib/scan.js';
 import { TET_GAMES } from './data/seed-tet.js';
 import { CATEGORIES, LICENSES, AI_TOOLS } from './data/sample.js';
 
@@ -123,7 +123,8 @@ async function createProject(request, env, user) {
 
   const challengeId = await pickChallenge(env, get('challenge'));
   const t = now();
-  const scan = prepared ? scanFiles(prepared.files) : { suspicious: false, reasons: [] };
+  // Quét cả file lẫn tên, mô tả, link (dự án dạng link ngoài cũng được kiểm tra)
+  const scan = scanFiles(prepared ? prepared.files : [], [name, tagline, description, url].join('\n'));
   const status = scan.suspicious ? 'review' : 'live';
   await env.DB.prepare(
     `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, url, github, github_repo, cover_key, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at, deployed_at, status, flags, challenge_id, files_ver)
@@ -153,7 +154,7 @@ async function sha256(text) {
 async function replaceFiles(env, p, prepared) {
   const secrets = findSecrets(prepared.files);
   if (secrets.block.length) throw Object.assign(new UploadError('secret_found'), { secrets: secrets.block });
-  const scan = scanFiles(prepared.files);
+  const scan = scanFiles(prepared.files, [p.name, p.tagline, p.description].join('\n'));
   const status = p.status === 'live' && scan.suspicious ? 'review' : p.status;
   const cur = p.mode === 'hosted' ? p.files_ver || 0 : null; // 0 = bản cũ trước khi có phiên bản
   const ver = nextVersion(p.files_ver);
@@ -385,13 +386,19 @@ export async function handleApi(request, env, user, path, ctx) {
         await env.SITES.delete(coverKey);
         coverKey = null;
       }
+      // Sửa tên / mô tả thành nội dung vi phạm → chuyển về chờ duyệt
+      const textScan = scanText([name, get('tagline'), get('description')].join('\n'));
+      if (textScan.suspicious && p.status === 'live') {
+        await env.DB.prepare("UPDATE projects SET status = 'review', flags = ? WHERE id = ?").bind(JSON.stringify(textScan.reasons), p.id).run();
+        forgetStatus(p.slug);
+      }
       await env.DB.prepare(
         'UPDATE projects SET name = ?, tagline = ?, description = ?, category = ?, tools = ?, license = ?, github = ?, cover_key = ?, glyph = ?, challenge_id = ?, updated_at = ? WHERE id = ?'
       )
         .bind(name, get('tagline').slice(0, 120), get('description').slice(0, 3000), category, JSON.stringify(tools), license, github || null, coverKey, glyphFor(name),
           form.has('challenge') ? (await pickChallenge(env, get('challenge'))) || (get('challenge') === p.challenge_id ? p.challenge_id : null) : p.challenge_id, now(), p.id)
         .run();
-      return json({ ok: true });
+      return json({ ok: true, review: textScan.suspicious && p.status === 'live' });
     }
     if (action === 'og') {
       // Ảnh chia sẻ Facebook/Zalo do trình duyệt của chủ dự án vẽ sẵn (PNG 1200x630)

@@ -480,7 +480,7 @@ export default {
     reviewHint: 'Hệ thống tự đưa vào đây các dự án có dấu hiệu lừa đảo, giả mạo, cờ bạc. Mở xem thử rồi Duyệt hoặc Ẩn.',
     noReview: 'Không có dự án nào chờ duyệt.',
     approve: 'Duyệt',
-    flags: { password: 'Ô mật khẩu', card: 'Số thẻ', otp: 'Mã OTP', bank: 'Ngân hàng/ví', brand_login: 'Giả đăng nhập', crypto: 'Ví crypto', exfil: 'Gửi dữ liệu ra Telegram/Discord', gambling: 'Cờ bạc' },
+    flags: { password: 'Ô mật khẩu', card: 'Số thẻ', otp: 'Mã OTP', bank: 'Ngân hàng/ví', brand_login: 'Giả đăng nhập', crypto: 'Ví crypto', exfil: 'Gửi dữ liệu ra Telegram/Discord', gambling: 'Cờ bạc', weapon: 'Vũ khí thật', adult: 'Nội dung người lớn' },
     title: 'Quản trị',
     reports: 'Báo cáo chưa xử lý',
     noReports: 'Không có báo cáo nào. Yên bình!',

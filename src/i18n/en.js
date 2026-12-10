@@ -479,7 +479,7 @@ export default {
     reviewHint: 'Projects showing signs of scams, impersonation or gambling land here automatically. Open them, then Approve or Hide.',
     noReview: 'Nothing waiting for review.',
     approve: 'Approve',
-    flags: { password: 'Password field', card: 'Card number', otp: 'OTP code', bank: 'Bank/wallet', brand_login: 'Fake login', crypto: 'Crypto wallet', exfil: 'Sends data to Telegram/Discord', gambling: 'Gambling' },
+    flags: { password: 'Password field', card: 'Card number', otp: 'OTP code', bank: 'Bank/wallet', brand_login: 'Fake login', crypto: 'Crypto wallet', exfil: 'Sends data to Telegram/Discord', gambling: 'Gambling' , weapon: 'Real weapons', adult: 'Adult content' },
     title: 'Admin',
     reports: 'Open reports',
     noReports: 'No reports. All quiet!',
