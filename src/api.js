@@ -579,6 +579,24 @@ export async function handleApi(request, env, user, path, ctx) {
     return json({ ok: true });
   }
 
+  // Tuyển chọn: Kiểm duyệt viên / Quản trị viên chọn hoặc bỏ chọn dự án
+  m = path.match(/^\/api\/admin\/projects\/([a-z0-9-]+)\/feature$/);
+  if (m) {
+    if (!user?.isMod) return fail('forbidden', 403);
+    const p = await projectRow(env, m[1]);
+    if (!p) return fail('not_found', 404);
+    if (p.status !== 'live') return fail('feature_live');
+    const on = !p.featured_at;
+    await env.DB.prepare('UPDATE projects SET featured_at = ? WHERE id = ?').bind(on ? now() : null, p.id).run();
+    await logAction(env, user, on ? 'feature_on' : 'feature_off', p.slug);
+    if (on && p.user_id !== user.id) {
+      // Báo tin vui cho tác giả
+      await env.DB.prepare("INSERT INTO notifications (id, user_id, type, actor_id, project_id, data, created_at) VALUES (?, ?, 'featured', NULL, ?, '{}', ?)")
+        .bind(newId(), p.user_id, p.id, now()).run();
+    }
+    return json({ ok: true, featured: on });
+  }
+
   m = path.match(/^\/api\/admin\/reports\/([a-f0-9]+)\/resolve$/);
   if (m) {
     if (!user?.isMod) return fail('forbidden', 403);

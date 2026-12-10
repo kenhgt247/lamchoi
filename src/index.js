@@ -54,8 +54,9 @@ async function page(request, env, url, user) {
       F.listPosts(env, { sort: 'active', limit: 5 }),
       R.listProjects(env, { sort: 'trending', limit: 18 }),
     ]);
-    // "Chơi ngay": dự án chạy ngay trên Làm Chơi (không phải link ra ngoài)
-    const playNow = hot.filter((p) => p.hosted).slice(0, 6);
+    // "Chơi ngay": dự án Tuyển chọn đứng đầu (có nhãn ⭐), sau đó là dự án đang hot chạy ngay trên Làm Chơi
+    const picks = await R.featuredNow(env, 4).catch(() => []);
+    const playNow = picks.concat(hot.filter((p) => p.hosted && !picks.some((x) => x.id === p.id))).slice(0, 6);
     return render({ active: 'home', canonical: url.origin + L('/'), jsonld: siteJsonLd(url.origin), body: P.home(ctx, { trending, newest, stats, topWeek, challenge: active[0] || null, playNow }) + FV.forumHomeSection(ctx, forumLatest.posts) });
   }
   if (path === '/forum') {
@@ -102,6 +103,10 @@ async function page(request, env, url, user) {
     const period = url.searchParams.get('all') ? 'all' : 'week';
     const list = period === 'all' ? await R.topAll(env, 24) : await R.topWeek(env, 24);
     return render({ title: t('top.title'), active: 'top', description: t('top.lead'), body: P.top(ctx, { list, period }) });
+  }
+  if (path === '/tuyen-chon') {
+    const list = await R.featuredAll(env);
+    return render({ title: t('featured.title'), active: 'explore', description: t('featured.lead'), body: P.featuredPage(ctx, { list }) });
   }
   if (path === '/challenges') {
     return render({ title: t('challenge.title'), active: 'challenges', description: t('challenge.lead'), body: P.challenges(ctx, { list: await R.listChallenges(env, lang) }) });
@@ -332,7 +337,7 @@ async function sitemap(env, origin) {
       urls.push(`<url><loc>${xmlEsc(origin + href(l, path))}</loc>${lastmod ? `<lastmod>${new Date(lastmod).toISOString().slice(0, 10)}</lastmod>` : ''}<xhtml:link rel="alternate" hreflang="vi" href="${xmlEsc(origin + href('vi', path))}"/><xhtml:link rel="alternate" hreflang="en" href="${xmlEsc(origin + href('en', path))}"/></url>`);
     }
   };
-  ['/', '/explore', '/top', '/challenges', '/guide', '/submit', '/terms'].forEach((p) => add(p));
+  ['/', '/explore', '/tuyen-chon', '/top', '/challenges', '/guide', '/submit', '/terms'].forEach((p) => add(p));
   d.projects.forEach((p) => add('/p/' + p.slug, p.updated_at));
   d.users.forEach((u) => add('/u/' + u.handle));
   d.challenges.forEach((c) => add('/c/' + c.slug, c.created_at));
