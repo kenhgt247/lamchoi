@@ -60,9 +60,9 @@ button{font:inherit;cursor:pointer}
 .legend span{background:rgba(0,0,0,.18);border-radius:999px;padding:4px 10px}
 </style></head><body>
 <div class="app">
-  <div class="top"><div class="title">🐭 Đập Chuột Đồng</div><div class="pills"><span class="pill">⭐ <b id="sc">0</b></span><span class="pill">⏱️ <b id="tm">30</b></span></div><button class="icon-btn" id="mute"></button></div>
+  <div class="top"><div class="title">🐭️ Đập Chuột Đồng</div><div class="pills"><span class="pill">⭐ <b id="sc">0</b></span><span class="pill">⏱️ <b id="tm">30</b></span></div><button class="icon-btn" id="mute"></button></div>
   <div class="stage">
-    <div class="legend"><span>🐭 +1</span><span>🐀 +3</span><span>🐱 −5</span></div>
+    <div class="legend"><span>🐭️ +1</span><span>🐀️ +3</span><span>🐱️ −5</span></div>
     <div class="field" id="f"></div>
   </div>
 </div>
@@ -163,7 +163,7 @@ button{font:inherit;cursor:pointer}
   function whack(h, e) {
     if (!run || !h.up || h.hitd) return;
     h.hitd = true; h.el.classList.add('hit');
-    const v = h.kind === '🐀' ? 3 : h.kind === '🐱' ? -5 : 1; score = Math.max(0, score + v); $('#sc').textContent = score;
+    const v = h.kind === '🐀️' ? 3 : h.kind === '🐱️' ? -5 : 1; score = Math.max(0, score + v); $('#sc').textContent = score;
     K.floatText((v > 0 ? '+' : '') + v, e.clientX, e.clientY, v > 0 ? '#fde047' : '#fecaca');
     if (v > 0) K.sound(v > 1 ? 'ok' : 'pop'); else { K.sound('bad'); K.vibrate(120); }
     setTimeout(() => down(h), 220);
@@ -172,9 +172,9 @@ button{font:inherit;cursor:pointer}
   function pop() {
     const free = holes.filter((h) => !h.up); if (!free.length) return;
     const h = K.pick(free), r = Math.random();
-    h.kind = r < 0.14 ? '🐱' : r < 0.26 ? '🐀' : '🐭'; h.m.textContent = h.kind;
+    h.kind = r < 0.14 ? '🐱️' : r < 0.26 ? '🐀️' : '🐭️'; h.m.textContent = h.kind;
     h.up = true; h.el.classList.add('up');
-    const stay = Math.max(0.55, 1.15 - (T - left) * 0.02) * (h.kind === '🐀' ? 0.7 : 1);
+    const stay = Math.max(0.55, 1.15 - (T - left) * 0.02) * (h.kind === '🐀️' ? 0.7 : 1);
     h.t = stay;
   }
   function start() { score = 0; left = T; next = 0.3; last = 0; run = true; holes.forEach(down); $('#sc').textContent = 0; requestAnimationFrame(loop); }
@@ -190,7 +190,7 @@ button{font:inherit;cursor:pointer}
   function end() {
     run = false; holes.forEach(down); const best = K.best('dap-chuot', score);
     K.sound(score >= 30 ? 'win' : 'lose'); if (score >= 30) K.confetti();
-    K.overlay({ emoji: score >= 45 ? '🏆' : score >= 30 ? '🔨' : '🐭', title: score >= 45 ? 'Vua bắt chuột!' : score >= 30 ? 'Ruộng sạch chuột rồi!' : 'Chuột chạy mất rồi!', score, scoreLabel: `điểm · kỷ lục ${best}`, text: 'Chuột cống 🐀 thụt xuống rất nhanh nhưng được 3 điểm. Đừng đập nhầm bạn mèo 🐱 nhé!', button: 'Chơi lại', onGo: start });
+    K.overlay({ emoji: score >= 45 ? '🏆' : score >= 30 ? '🔨' : '🐭️', title: score >= 45 ? 'Vua bắt chuột!' : score >= 30 ? 'Ruộng sạch chuột rồi!' : 'Chuột chạy mất rồi!', score, scoreLabel: `điểm · kỷ lục ${best}`, text: 'Chuột cống 🐀️ thụt xuống rất nhanh nhưng được 3 điểm. Đừng đập nhầm bạn mèo 🐱️ nhé!', button: 'Chơi lại', onGo: start });
   }
   K.overlay({ tag: 'Góc Game Vui · Làm Chơi', emoji: '🔨', title: 'Đập Chuột Đồng', text: 'Chuột đồng phá lúa! Chạm thật nhanh vào chuột khi chúng ngoi lên khỏi hang. Bạn có 30 giây.', onGo: start });
 })();
