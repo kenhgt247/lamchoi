@@ -47,8 +47,8 @@ button{font:inherit;cursor:pointer}
 .fxcv{position:fixed;inset:0;pointer-events:none;z-index:60}
 
 :root{--bg1:#fdba74;--bg2:#713f12;--accent:#2563eb;--accent-d:#1e3a8a}
-.cv{width:100%;max-width:460px;flex:1;min-height:300px;display:flex;justify-content:center;align-items:center}
-canvas{width:100%;height:100%;max-height:600px;object-fit:contain;border-radius:22px;box-shadow:0 8px 0 rgba(0,0,0,.25);touch-action:none;background:#d6b27c}
+.cv{position:relative;width:100%;max-width:460px;flex:1 1 0;min-height:300px}
+canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:100%;border-radius:22px;box-shadow:0 8px 0 rgba(0,0,0,.25);touch-action:none;background:#d6b27c}
 </style></head><body>
 <div class="app">
   <div class="top"><div class="title">🔵 Bắn Bi</div><div class="pills"><span class="pill">🎯 <b id="sc">0</b></span><span class="pill">Màn <b id="lv">1</b></span><span class="pill">🔵 <b id="sh">5</b></span></div><button class="icon-btn" id="mute"></button></div>
@@ -151,7 +151,9 @@ canvas{width:100%;height:100%;max-height:600px;object-fit:contain;border-radius:
   const ctx = cv.getContext('2d');
   const COLS = ['#ef4444', '#f59e0b', '#22c55e', '#a855f7', '#ec4899', '#14b8a6', '#eab308', '#f97316'];
   let balls, me, shots, score, level, moving, aim, drag, raf, last, over;
-  function fit() { const d = Math.min(window.devicePixelRatio || 1, 2); cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+  function fit() { const d = Math.min(window.devicePixelRatio || 1, 2); cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); size(); }
+  function size() { const b = cv.parentElement.getBoundingClientRect(); if (!b.width || !b.height) return; const s = Math.min(b.width / W, b.height / H); cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px'; }
+  window.addEventListener('resize', size); setTimeout(size, 50);
   function setup() {
     const n = Math.min(4 + level, 10); balls = [];
     while (balls.length < n) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * R * 0.55, b = { x: CX + Math.cos(a) * d, y: CY + Math.sin(a) * d, vx: 0, vy: 0, c: COLS[balls.length % COLS.length] }; if (balls.every((o) => Math.hypot(o.x - b.x, o.y - b.y) > BR * 2.3)) balls.push(b); }

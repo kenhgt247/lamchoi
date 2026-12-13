@@ -57,7 +57,7 @@ button{font:inherit;cursor:pointer}
 .tray{display:flex;flex-wrap:wrap;gap:4px;min-height:28px;flex:1}
 .tray span{font-size:11px;font-weight:900;border-radius:4px;padding:3px 5px;color:#fff}
 .notes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
-.note{border:0;border-radius:10px;color:#fff;font-weight:900;font-size:clamp(14px,4vw,17px);height:52px;box-shadow:0 4px 0 rgba(0,0,0,.25),inset 0 0 0 3px rgba(255,255,255,.35);text-shadow:0 1px 0 rgba(0,0,0,.35)}
+.note{border:0;border-radius:10px;color:#fff;font-weight:900;font-size:clamp(14px,4.2vw,18px);height:52px;padding:0 2px;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.25),inset 0 0 0 3px rgba(255,255,255,.35);text-shadow:0 1px 0 rgba(0,0,0,.35)}
 .note:active{transform:translateY(3px)}
 .acts{display:flex;gap:10px}
 .btn.sm{font-size:17px;padding:11px 18px}
@@ -69,6 +69,7 @@ button{font:inherit;cursor:pointer}
     <div class="stall" id="st"></div>
     <div class="give"><span>Thối lại:</span><div class="tray" id="tray"></div><span id="gv">0đ</span></div>
     <div class="notes" id="nt"></div>
+    <div class="hint">Các tờ tiền tính bằng đồng. Chạm nhiều lần để đưa nhiều tờ.</div>
     <div class="acts"><button class="btn alt sm" id="undo">↩ Bỏ tờ cuối</button><button class="btn sm" id="ok">Đưa tiền ✔</button></div>
   </div>
 </div>
@@ -183,7 +184,7 @@ button{font:inherit;cursor:pointer}
     const g = given.reduce((s, v) => s + v, 0); $('#gv').textContent = fmt(g);
     $('#tray').innerHTML = given.map((v) => `<span style="background:${NOTES.find((x) => x[0] === v)[1]}">${v / 1000}k</span>`).join('');
   }
-  $('#nt').replaceChildren(...NOTES.map(([v, c]) => { const b = document.createElement('button'); b.className = 'note'; b.style.background = c; b.textContent = fmt(v); b.onclick = () => { if (given.length >= 12) return; given.push(v); K.sound('pop'); paint(); }; return b; }));
+  $('#nt').replaceChildren(...NOTES.map(([v, c]) => { const b = document.createElement('button'); b.className = 'note'; b.style.background = c; b.textContent = v.toLocaleString('vi-VN').replace(/,/g, '.'); b.onclick = () => { if (given.length >= 12) return; given.push(v); K.sound('pop'); paint(); }; return b; }));
   $('#undo').onclick = () => { given.pop(); K.sound('tap'); paint(); };
   $('#ok').onclick = () => {
     const g = given.reduce((s, v) => s + v, 0);

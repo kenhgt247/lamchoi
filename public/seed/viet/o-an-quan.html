@@ -72,7 +72,7 @@ button{font:inherit;cursor:pointer}
     <div class="board" id="bd"></div>
     <div class="side turn" id="sP"><span>🙂 Bạn (hàng dưới)</span><span id="pP">0 điểm</span></div>
     <div class="hint" id="msg">Chạm một ô ở hàng dưới có sỏi, rồi chọn rải sang trái hay phải.</div>
-    <div class="legend">Sỏi nhỏ 1 điểm · Quan (viên đỏ to) 10 điểm</div>
+    <div class="legend">Sỏi nhỏ 1 điểm · Quan (viên đỏ to) 10 điểm · Quan non (dưới 5 sỏi) chưa được ăn</div>
   </div>
 </div>
 <script>const K = (() => {
@@ -183,7 +183,7 @@ button{font:inherit;cursor:pointer}
       let p = pos;
       for (;;) {
         const a = nx(p, d), b = nx(a, d);
-        if (val(s, a) === 0 && val(s, b) > 0) { got += val(s, b); s[b].s = 0; s[b].q = false; ev.push(['cap', b]); p = b; }
+        if (val(s, a) === 0 && val(s, b) > 0 && !(s[b].q && s[b].s < 5)) { got += val(s, b); s[b].s = 0; s[b].q = false; ev.push(['cap', b]); p = b; }
         else break;
       }
       break;
@@ -267,7 +267,7 @@ button{font:inherit;cursor:pointer}
     pts = [0, 0]; turn = 0; busy = false; sel = null; over = false;
     $('#msg').textContent = 'Chạm một ô ở hàng dưới có sỏi, rồi chọn rải sang trái hay phải.'; draw();
   }
-  K.overlay({ tag: 'Góc Game Dân Gian · Làm Chơi', emoji: '🪨', title: 'Ô Ăn Quan', text: 'Bạn giữ 5 ô hàng dưới. Bốc hết sỏi một ô, rải lần lượt mỗi ô một viên. Hết sỏi mà ô kế tiếp còn sỏi thì bốc rải tiếp; ô kế tiếp trống và ô sau đó có sỏi thì được ăn ô đó. Gặp ô quan hoặc hai ô trống liền là mất lượt. Hết hai ô quan thì tính điểm.', onGo: start });
+  K.overlay({ tag: 'Góc Game Dân Gian · Làm Chơi', emoji: '🪨', title: 'Ô Ăn Quan', text: 'Bạn giữ 5 ô hàng dưới. Bốc hết sỏi một ô, rải lần lượt mỗi ô một viên. Hết sỏi mà ô kế tiếp còn sỏi thì bốc rải tiếp; ô kế tiếp trống và ô sau đó có sỏi thì được ăn ô đó. Gặp ô quan hoặc hai ô trống liền là mất lượt. Ô quan còn dưới 5 viên sỏi (quan non) thì chưa được ăn. Hết hai ô quan thì tính điểm.', onGo: start });
 })();
 </script>
 </body></html>
