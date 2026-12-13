@@ -148,7 +148,7 @@ canvas{width:100%;height:100%;max-height:620px;object-fit:contain;border-radius:
 <script>
 (() => {
   const $ = K.$, cv = $('#cv'), W = 400, H = 560, ctx = cv.getContext('2d');
-  let kite, birds, stars, clouds, h, lives, inv, run, raf, last, tx, keys = {}, spawnB, spawnS, boost;
+  let kite, birds, stars, clouds, h = 0, lives, inv, run, raf, last, tx, keys = {}, spawnB, spawnS, boost;
   function fit() { const d = Math.min(window.devicePixelRatio || 1, 2); cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
   function start() {
     kite = { x: W / 2, y: H * 0.42, vx: 0, t: 0 }; tx = W / 2; birds = []; stars = []; h = 0; lives = 3; inv = 0; spawnB = 1.2; spawnS = 3; boost = 0;
