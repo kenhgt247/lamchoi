@@ -50,7 +50,7 @@ button{font:inherit;cursor:pointer}
 .info{display:flex;gap:10px;align-items:center;font-weight:800}
 .turn{background:#fff;color:#5b3415;border-radius:999px;padding:6px 14px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
 .bd{display:grid;width:min(94vw,64vh,520px);aspect-ratio:1;background:#f5deb3;border-radius:14px;padding:6px;box-shadow:0 10px 0 rgba(0,0,0,.25),inset 0 0 0 3px #b8864b;gap:0}
-.cl{border:0;background:none;border-right:1px solid #c9a06d;border-bottom:1px solid #c9a06d;padding:0;display:grid;place-items:center;font-weight:900;font-size:clamp(18px,6.6vw,32px);line-height:1}
+.cl{min-width:0;min-height:0;overflow:hidden;border:0;background:none;border-right:1px solid #c9a06d;border-bottom:1px solid #c9a06d;padding:0;display:grid;place-items:center;font-weight:900;font-size:clamp(18px,6.6vw,32px);line-height:1}
 .cl.x{color:#dc2626}.cl.o{color:#1d4ed8}
 .cl.last{background:rgba(250,204,21,.45);border-radius:6px}
 .cl.win{background:#86efac;border-radius:6px}
@@ -159,7 +159,7 @@ button{font:inherit;cursor:pointer}
 <script>
 (() => {
   const $ = K.$, S = 11, bd = $('#bd');
-  bd.style.gridTemplateColumns = `repeat(${S},1fr)`;
+  bd.style.gridTemplateColumns = bd.style.gridTemplateRows = `repeat(${S},minmax(0,1fr))`;
   let b, over, hist, cells = [], hard = 1, wins = +K.best('caro-w'), loss = +K.best('caro-l');
   for (let k = 0; k < S * S; k++) { const e = document.createElement('button'); e.className = 'cl'; e.onclick = () => play(k); cells.push(e); bd.appendChild(e); }
   const paintScore = () => { $('#w').textContent = wins; $('#l').textContent = loss; };
