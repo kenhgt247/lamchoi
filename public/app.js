@@ -280,17 +280,39 @@
     $$('.pf-anc').forEach((el) => el.classList.remove('pf-anc'));
   }
   window.addEventListener('popstate', () => { if (fullOpen) closeFull(); });
+  // Máy tính: phím Esc thoát lớp phủ toàn màn hình (khi trình duyệt không có toàn màn hình thật)
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && fullOpen) (history.state && history.state.lcFull ? history.back() : closeFull()); });
 
   const runBtn = $('[data-run]');
+  const fsFab = $('.stage-fs');
   if (runBtn) {
     runBtn.addEventListener('click', () => {
+      if (runBtn.dataset.started) return;
+      runBtn.dataset.started = '1';
+      const poster = $('#poster');
       const f = document.createElement('iframe');
       f.src = runBtn.dataset.run;
       f.title = document.title;
       f.setAttribute('sandbox', runBtn.dataset.sandbox || 'allow-scripts');
       f.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-write');
+      // Giữ ảnh bìa + "Đang tải…" phủ lên trên cho tới khi dự án tải xong (thay vì màn hình đen / trắng)
+      const loading = $('.stage-loading', poster);
+      runBtn.hidden = true;
+      if (loading) loading.hidden = false;
+      poster.classList.add('is-loading');
+      let done = false;
+      const slowT = setTimeout(() => { const sm = loading && $('small', loading); if (sm && sm.dataset.slow) sm.textContent = sm.dataset.slow; }, 8000);
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(slowT);
+        poster.classList.add('is-done');
+        setTimeout(() => poster.remove(), 250);
+      };
+      f.addEventListener('load', finish);
+      setTimeout(finish, 25000); // phòng khi trình duyệt không báo "tải xong"
       $('#stage').appendChild(f);
-      $('#poster').remove();
+      if (fsFab) fsFab.hidden = false;
       if (!isSample) fetch(api('play'), { method: 'POST' }).catch(() => {});
       if (isPhone()) openFull();
     });
@@ -301,13 +323,16 @@
   if (ctaMake) ctaMake.addEventListener('click', () => track('cta_make', { s: ($('.project') || {}).dataset?.slug || '' }));
   // Đến từ "Chơi ngay" → chạy luôn, không phải bấm thêm
   if (runBtn && location.hash === '#play') { history.replaceState(null, '', location.pathname + location.search); runBtn.click(); }
-  const fsBtn = $('[data-fullscreen]');
-  if (fsBtn) fsBtn.addEventListener('click', () => {
-    if (isPhone()) { if (runBtn && document.body.contains(runBtn)) runBtn.click(); else openFull(); return; }
-    if (runBtn && document.body.contains(runBtn)) runBtn.click();
+  // Nút toàn màn hình (biểu tượng trên thanh địa chỉ và nút to ở góc khung chơi)
+  $$('[data-fullscreen]').forEach((fsBtn) => fsBtn.addEventListener('click', () => {
+    const notStarted = runBtn && !runBtn.dataset.started;
+    if (isPhone()) { if (notStarted) runBtn.click(); else openFull(); return; }
+    if (notStarted) runBtn.click();
     const s = $('.stage-frame');
-    s.requestFullscreen && s.requestFullscreen();
-  });
+    const req = s.requestFullscreen || s.webkitRequestFullscreen;
+    if (!req) return openFull(); // trình duyệt không có toàn màn hình thật → dùng lớp phủ kín cửa sổ
+    try { const r = req.call(s); if (r && r.catch) r.catch(() => openFull()); } catch (e) { openFull(); }
+  }));
 
   const like = $('[data-like]');
   if (like) like.addEventListener('click', async () => {

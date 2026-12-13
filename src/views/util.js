@@ -15,11 +15,19 @@ export function ago(days, t) {
   return days === 0 ? t('common.today') : t('common.daysAgo', { n: days });
 }
 
-/** Ảnh bìa: ảnh người dùng tải lên, hoặc tự tạo (dải màu + chữ lớn) */
+const CAT_EMOJI = { game: '🎮', web: '🌐', tool: '🛠️', education: '📚', app: '📱', software: '💻', ai: '🤖' };
+
+/** Ảnh bìa: ảnh người dùng tải lên, hoặc tự tạo kiểu áp phích (dải màu + biểu tượng + tên dự án + loại) */
 export function cover(p, size = '') {
   const c = p.cover || p;
   if (p.coverUrl) return `<div class="cover ${size}"><img src="${esc(p.coverUrl)}" alt="" loading="lazy"></div>`;
-  return `<div class="cover ${size}" style="--h1:${+c.a || 0};--h2:${+c.b || 0}"><span class="cover-glyph">${esc(c.glyph)}</span><span class="cover-grid"></span></div>`;
+  const glyph = String(c.glyph || '✦');
+  const long = [...glyph].length > 2 ? ' cover-glyph-long' : '';
+  const cat = CAT_EMOJI[p.category] || '';
+  return `<div class="cover cover-auto ${size}" style="--h1:${+c.a || 0};--h2:${+c.b || 0}"><span class="cover-grid"></span><span class="cover-orb cover-orb-a"></span><span class="cover-orb cover-orb-b"></span>
+    ${cat ? `<span class="cover-cat" aria-hidden="true">${cat}</span>` : ''}
+    <span class="cover-tile"><span class="cover-glyph${long}">${esc(glyph)}</span></span>
+    ${p.name ? `<span class="cover-name">${esc(p.name)}</span>` : ''}</div>`;
 }
 
 export function avatar(u, size = '') {
