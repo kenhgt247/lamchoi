@@ -55,7 +55,7 @@ svg.bd line{stroke:#92400e;stroke-width:3;stroke-linecap:round}
 .tg{fill:#22c55e;opacity:.55}
 </style></head><body>
 <div class="app">
-  <div class="top"><div class="title">⚫ Cờ Gánh</div><div class="pills"><span class="pill" id="mv">Nước 0</span></div><button class="icon-btn" id="mute"></button></div>
+  <div class="top"><div class="title">🔴 Cờ Gánh</div><div class="pills"><span class="pill" id="mv">Nước 0</span></div><button class="icon-btn" id="mute"></button></div>
   <div class="stage">
     <div class="side" id="sAI"><span>🤖 Máy (quân xanh)</span><span id="cAI">8 quân</span></div>
     <svg class="bd" id="bd" viewBox="-42 -42 484 484"></svg>
@@ -229,7 +229,7 @@ svg.bd line{stroke:#92400e;stroke-width:3;stroke-linecap:round}
     K.overlay({ emoji: res === 'win' ? '🏆' : res === 'tie' ? '🤝' : '🤖', title: res === 'win' ? 'Bạn thắng rồi!' : res === 'tie' ? 'Hoà nhau!' : 'Máy thắng ván này', score: `${count(g, 1)} : ${count(g, 2)}`, scoreLabel: 'quân đỏ : quân xanh', text: long ? `Đã đi ${MAXM} nước, bên nhiều quân hơn thắng.` : 'Mẹo: đứng vào giữa hai quân đối thủ để gánh, và đừng để quân mình bị dồn vào góc.', button: 'Chơi ván mới', onGo: start });
   }
   function start() { init(); turn = 1; sel = null; busy = false; moves = 0; over = false; $('#msg').textContent = 'Chạm quân đỏ của bạn, rồi chạm chấm xanh để đi.'; draw(); }
-  K.overlay({ tag: 'Góc Game Dân Gian · Làm Chơi', emoji: '⚫', title: 'Cờ Gánh', text: 'Mỗi bên 8 quân, mỗi lượt đi một bước theo đường kẻ. Đi vào giữa hai quân địch nằm thẳng hàng thì "gánh" cả hai thành quân mình. Quân địch bị vây kín không còn đường đi cũng thành quân mình. Ăn hết quân đối thủ là thắng.', onGo: start });
+  K.overlay({ tag: 'Góc Game Dân Gian · Làm Chơi', emoji: '🔴', title: 'Cờ Gánh', text: 'Mỗi bên 8 quân, mỗi lượt đi một bước theo đường kẻ. Đi vào giữa hai quân địch nằm thẳng hàng thì "gánh" cả hai thành quân mình. Quân địch bị vây kín không còn đường đi cũng thành quân mình. Ăn hết quân đối thủ là thắng.', onGo: start });
 })();
 </script>
 </body></html>
