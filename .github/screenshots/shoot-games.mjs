@@ -47,6 +47,7 @@ async function act(p, slug) {
     'ban-cung': async () => { await sleep(600); const [a, b] = at(200, 450); await p.mouse.move(a, b); await p.mouse.down(); for (let i = 1; i <= 10; i++) { await p.mouse.move(a, b + i * 10 * cb.s); await sleep(30); } await sleep(400); },
     'keo-co': async () => { for (let i = 0; i < 14; i++) { await tap(200, 470); await sleep(90); } },
     'dua-thuyen-rong': async () => { await sleep(3500); for (let i = 0; i < 8; i++) { await tap(i % 2 ? 300 : 100, 500); await sleep(350); } },
+    'di-ca-kheo': async () => { await sleep(500); },
     'xe-dap-duong-lang': async () => { const [a, b] = at(100, 520); await p.mouse.move(a, b); await p.mouse.down(); await sleep(1800); await p.mouse.up(); },
   };
   if (plans[slug]) return plans[slug]();
