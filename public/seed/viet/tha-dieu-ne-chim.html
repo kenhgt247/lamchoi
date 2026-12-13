@@ -180,7 +180,7 @@ canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:1
     for (const s of stars) s.y += sp * dt;
     birds = birds.filter((b) => b.y < H + 30 && b.x > -60 && b.x < W + 60); stars = stars.filter((s) => s.y < H + 30);
     inv -= dt;
-    for (const s of stars.slice()) if (Math.hypot(s.x - kite.x, s.y - kite.y) < 30) { stars.splice(stars.indexOf(s), 1); boost = 2.5; h += 25; K.sound('ok'); K.floatText(cv, 'Gió lên! +25 m'); }
+    for (const s of stars.slice()) if (Math.hypot(s.x - kite.x, s.y - kite.y) < 30) { stars.splice(stars.indexOf(s), 1); boost = 2.5; h += 25; K.sound('ok'); K.floatText('Gió lên! +25 m', innerWidth / 2, innerHeight * 0.3, '#fde047'); }
     if (inv <= 0) for (const b of birds) if (Math.abs(b.x - kite.x) < 26 && Math.abs(b.y - kite.y) < 24) {
       lives--; inv = 1.6; $('#lv').textContent = lives; K.sound('bad'); K.vibrate(120); K.shake(cv);
       $('#msg').textContent = lives > 0 ? 'Ối, va phải chim rồi! Cẩn thận nhé.' : ''; if (lives <= 0) return end(); break;

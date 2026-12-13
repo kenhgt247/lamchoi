@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#65a30d"><title>Xe Đạp Đường Làng</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;color:#fff;background:radial-gradient(130% 100% at 15% 0%,var(--bg1),var(--bg2) 70%);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(10px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.top{width:100%;max-width:600px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:40px}
+.title{font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.pills{display:flex;gap:6px;flex-shrink:0}
+.pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);padding:5px 11px;border-radius:999px;font-weight:800;font-size:15px;white-space:nowrap;min-width:44px;text-align:center}
+.icon-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;width:36px;height:36px;font-size:17px;padding:0;flex-shrink:0}
+.stage{flex:1;width:100%;max-width:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:0;position:relative}
+.panel{background:rgba(255,255,255,.96);color:#232543;border-radius:24px;box-shadow:0 12px 34px rgba(0,0,0,.22);padding:18px;width:100%}
+.btn{font-weight:900;border:0;border-radius:16px;padding:14px 30px;font-size:20px;background:var(--accent);color:var(--ink,#fff);box-shadow:0 5px 0 var(--accent-d,rgba(0,0,0,.28));transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--accent-d,rgba(0,0,0,.28))}
+.btn.alt{background:#eef0fb;color:#3b3f6b;box-shadow:0 5px 0 #cfd3ea}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.choice{font-weight:800;font-size:clamp(18px,5.2vw,26px);background:#fff;color:#232543;border:0;border-radius:18px;padding:16px 8px;min-height:64px;box-shadow:0 5px 0 rgba(20,20,60,.18);transition:transform .08s,background .15s}
+.choice:active{transform:translateY(3px)}
+.choice.ok{background:#22c55e;color:#fff;box-shadow:0 5px 0 #15803d}
+.choice.bad{background:#ef4444;color:#fff;box-shadow:0 5px 0 #b91c1c}
+.choice:disabled{cursor:default}
+.bar{height:12px;width:100%;background:rgba(255,255,255,.22);border-radius:99px;overflow:hidden;flex-shrink:0}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#fde047,#facc15);border-radius:99px;transition:width .25s linear}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,10,40,.5);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:50}
+.ov[hidden]{display:none}
+.ovc{background:#fff;color:#232543;border-radius:28px;padding:26px 22px 22px;max-width:390px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:pop .4s cubic-bezier(.2,1.5,.4,1);max-height:100%;overflow:auto}
+.ovc .big{font-size:68px;line-height:1.1;filter:drop-shadow(0 6px 8px rgba(0,0,0,.15))}
+.ovc h1{margin:8px 0 6px;font-size:27px;line-height:1.2;color:var(--head,#232543)}
+.ovc p{margin:0 0 14px;line-height:1.55;color:#555a7e;font-size:16px}
+.ovc .score{font-size:52px;font-weight:900;color:var(--accent);line-height:1.1}
+.ovc .sub{font-size:14px;color:#7a7fa3;margin-bottom:16px}
+.ovc .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ovc .extra{margin:0 0 14px}
+.tag{display:inline-block;background:#eef0fb;color:#4b4f80;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:4px}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes bounce{40%{transform:scale(1.12)}}
+@keyframes floatup{to{transform:translateY(-60px);opacity:0}}
+.shake{animation:shake .4s}
+.bounce{animation:bounce .35s}
+.fx{position:fixed;pointer-events:none;font-weight:900;font-size:26px;z-index:40;animation:floatup .8s ease-out forwards;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.hint{font-size:14px;opacity:.85;text-align:center}
+.fxcv{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+.cv{position:relative;width:100%;max-width:460px;flex:1 1 0;min-height:300px}
+canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:100%;border-radius:22px;box-shadow:0 8px 0 rgba(0,0,0,.25);touch-action:none}
+:root{--bg1:#bef264;--bg2:#3f6212;--accent:#f97316;--accent-d:#c2410c}
+canvas{background:#7dd3fc}
+</style></head><body>
+<div class="app">
+  <div class="top"><div class="title">🚲 Xe Đạp Đường Làng</div><div class="pills"><span class="pill">⭐ <b id="sc">0</b></span><span class="pill">❤️ <b id="lv">3</b></span></div><button class="icon-btn" id="mute"></button></div>
+  <div class="stage">
+    <div class="cv"><canvas id="cv"></canvas></div>
+    <div class="hint" id="msg">Giữ nửa trái để đạp nhanh, chạm nửa phải để nhảy. Máy tính: giữ → để đạp, Space hoặc ↑ để nhảy.</div>
+  </div>
+</div>
+<script>const K = (() => {
+  const $ = (s) => document.querySelector(s);
+  let ac = null, muted = false;
+  try { muted = localStorage.getItem('lc-mute') === '1'; } catch (e) {}
+  function tone(f, d = 0.12, type = 'sine', v = 0.14, when = 0) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.03);
+    } catch (e) {}
+  }
+  const SFX = {
+    tap: () => tone(700, 0.05, 'triangle', 0.07),
+    ok: () => { tone(660, 0.1, 'triangle'); tone(990, 0.16, 'triangle', 0.14, 0.08); },
+    bad: () => { tone(220, 0.18, 'square', 0.06); tone(160, 0.22, 'square', 0.06, 0.1); },
+    win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.14, i * 0.11)),
+    pop: () => tone(880 + Math.random() * 300, 0.07, 'sine', 0.12),
+    lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, 'triangle', 0.12, i * 0.14)),
+  };
+  const sound = (k) => { if (!muted && SFX[k]) SFX[k](); };
+  const vibrate = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  function best(key, v, low) {
+    let b = null;
+    try { const s = localStorage.getItem('lc-' + key); b = s == null ? null : +s; } catch (e) {}
+    if (v != null && (b == null || (low ? v < b : v > b))) { b = v; try { localStorage.setItem('lc-' + key, v); } catch (e) {} }
+    return b == null ? 0 : b;
+  }
+  let voices = [];
+  const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };
+  try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+  const canSay = () => 'speechSynthesis' in window;
+  function say(text, lang = 'en-US') {
+    if (muted || !canSay()) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = 0.85;
+      const v = voices.find((x) => x.lang === lang) || voices.find((x) => x.lang && x.lang.slice(0, 2) === lang.slice(0, 2));
+      if (v) u.voice = v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  const sample = (a, n) => shuffle(a.slice()).slice(0, n);
+  function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  const shake = (el) => restart(el, 'shake');
+  const bounce = (el) => restart(el, 'bounce');
+  function floatText(text, x, y, color) {
+    const d = document.createElement('div'); d.className = 'fx'; d.textContent = text;
+    d.style.left = x - 20 + 'px'; d.style.top = y - 20 + 'px'; d.style.color = color || '#fff';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 850);
+  }
+  function confetti(n = 120) {
+    const cv = document.createElement('canvas'); cv.className = 'fxcv'; document.body.appendChild(cv);
+    const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const x = cv.getContext('2d'), cols = ['#f43f5e', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#fb923c'];
+    const ps = Array.from({ length: n }, () => ({ x: cv.width / 2 + (Math.random() - 0.5) * cv.width * 0.3, y: cv.height * 0.35, vx: (Math.random() - 0.5) * 18 * dpr, vy: (-Math.random() * 16 - 6) * dpr, r: Math.random() * 6, c: pick(cols), s: (4 + Math.random() * 5) * dpr }));
+    let f = 0;
+    (function step() {
+      x.clearRect(0, 0, cv.width, cv.height);
+      for (const p of ps) { p.vy += 0.6 * dpr; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.r += 0.2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+      if (++f < 110) requestAnimationFrame(step); else cv.remove();
+    })();
+  }
+  let ov = null;
+  function overlay(o) {
+    if (!ov) { ov = document.createElement('div'); ov.className = 'ov'; document.body.appendChild(ov); }
+    if (!o) { ov.hidden = true; return; }
+    ov.innerHTML = `<div class="ovc">${o.tag ? `<span class="tag">${o.tag}</span>` : ''}<div class="big">${o.emoji || '🎮'}</div><h1>${o.title || ''}</h1>${o.score != null ? `<div class="score">${o.score}</div><div class="sub">${o.scoreLabel || ''}</div>` : ''}${o.text ? `<p>${o.text}</p>` : ''}${o.extra ? `<div class="extra">${o.extra}</div>` : ''}<div class="row"><button class="btn" id="ov-go">${o.button || 'Chơi ngay'}</button>${o.alt ? `<button class="btn alt" id="ov-alt">${o.alt}</button>` : ''}</div></div>`;
+    ov.hidden = false;
+    $('#ov-go').onclick = () => { sound('tap'); ov.hidden = true; o.onGo && o.onGo(); };
+    if (o.alt) $('#ov-alt').onclick = () => { sound('tap'); ov.hidden = true; o.onAlt && o.onAlt(); };
+    if (o.onReady) o.onReady(ov);
+  }
+  function muteButton(el) {
+    if (!el) return;
+    const paint = () => { el.textContent = muted ? '🔇' : '🔊'; };
+    paint();
+    el.onclick = () => { muted = !muted; try { localStorage.setItem('lc-mute', muted ? '1' : '0'); } catch (e) {} paint(); if (!muted) sound('tap'); };
+  }
+  document.addEventListener('DOMContentLoaded', () => muteButton($('#mute')));
+  return { $, sound, vibrate, best, say, canSay, shuffle, rand, pick, sample, shake, bounce, floatText, confetti, overlay, tone, isMuted: () => muted };
+})();
+</script>
+<script>// G: khung game canvas dùng chung cho gói này (vẽ sắc nét, tự co theo màn hình, cảm ứng + chuột + phím, vòng lặp tự dừng khi ẩn tab)
+const G = (W, H, sel = '#cv') => {
+  const cv = document.querySelector(sel), ctx = cv.getContext('2d');
+  const g = { cv, ctx, W, H, keys: {}, down: false, px: 0, py: 0, run: false, t: 0, on: {} };
+  function size() { const b = cv.parentElement.getBoundingClientRect(); if (!b.width || !b.height) return; const s = Math.min(b.width / W, b.height / H); cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px'; }
+  function fit() { const d = Math.min(window.devicePixelRatio || 1, 2); cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); size(); }
+  window.addEventListener('resize', size); setTimeout(size, 50); fit();
+  g.pt = (e) => { const r = cv.getBoundingClientRect(), s = Math.min(r.width / W, r.height / H) || 1; return [(e.clientX - r.left - (r.width - W * s) / 2) / s, (e.clientY - r.top - (r.height - H * s) / 2) / s]; };
+  cv.addEventListener('pointerdown', (e) => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} g.down = true; [g.px, g.py] = g.pt(e); g.on.down && g.on.down(g.px, g.py, e); });
+  cv.addEventListener('pointermove', (e) => { [g.px, g.py] = g.pt(e); g.on.move && g.on.move(g.px, g.py, e); });
+  const up = (e) => { if (!g.down) return; g.down = false; [g.px, g.py] = g.pt(e); g.on.up && g.on.up(g.px, g.py, e); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  window.addEventListener('keydown', (e) => { if (/^(Arrow|Space$)/.test(e.code) || e.key === ' ') e.preventDefault(); if (!g.keys[e.code]) g.on.key && g.on.key(e.code, e); g.keys[e.code] = true; });
+  window.addEventListener('keyup', (e) => { g.keys[e.code] = false; });
+  let raf = 0, last = 0;
+  function frame(ts) {
+    if (!g.run) return;
+    const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016; last = ts; g.t += dt;
+    g.update && g.update(dt); g.render && g.render(dt);
+    raf = requestAnimationFrame(frame);
+  }
+  g.start = () => { g.run = true; last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); };
+  g.stop = () => { g.run = false; cancelAnimationFrame(raf); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) last = 0; });
+  // Tiện ích vẽ
+  g.rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  g.circle = (x, y, r, fill) => { ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, 6.2832); if (fill) { ctx.fillStyle = fill; ctx.fill(); } };
+  g.text = (s, x, y, size = 20, color = '#fff', align = 'center', stroke = 'rgba(0,0,0,.35)') => {
+    ctx.font = `900 ${size}px "Segoe UI",system-ui,sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+    if (stroke) { ctx.lineWidth = size / 5; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+    ctx.fillStyle = color; ctx.fillText(s, x, y);
+  };
+  // Chữ bay lên ngay trên canvas (toạ độ của game)
+  g.pops = [];
+  g.pop = (s, x, y, color = '#fde047', size = 26) => g.pops.push({ s, x, y, color, size, t: 0 });
+  g.drawPops = (dt) => { for (const p of g.pops) { p.t += dt; ctx.globalAlpha = Math.max(0, 1 - p.t / 0.9); g.text(p.s, p.x, p.y - p.t * 60, p.size, p.color); } ctx.globalAlpha = 1; g.pops = g.pops.filter((p) => p.t < 0.9); };
+  g.clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  g.lerp = (a, b, t) => a + (b - a) * t;
+  return g;
+};
+</script>
+<script>
+(() => {
+  const $ = K.$, g = G(400, 600), ctx = g.ctx, W = 400, H = 600;
+  const BASE = 452, BX = 112, L = 12000, TIME = 90, VMIN = 55, VBASE = 120, VMAX = 285;
+  const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  let cam, v, y, vy, air, lives, pts, stars, cakes, time, inv, pedal, keyPedal, jumpBuf, obs, items, bridges, parts, phase, crank, wob, tip, shown;
+  // Mặt đường: phẳng, lên dốc cầu tre rồi xuống dốc
+  const ss = (t) => t * t * (3 - 2 * t);
+  function ground(wx) {
+    for (const b of bridges) {
+      const r = wx - b.x; if (r < 0 || r > b.len) continue;
+      if (r < b.ramp) return BASE - b.h * ss(r / b.ramp);
+      if (r > b.len - b.ramp) return BASE - b.h * ss((b.len - r) / b.ramp);
+      return BASE - b.h;
+    }
+    return BASE;
+  }
+  const slope = (wx) => (ground(wx + 4) - ground(wx - 4)) / 8;
+  function build() {
+    obs = []; items = []; bridges = [];
+    let x = 760, lastB = -9999, n = 0;
+    while (x < L - 700) {
+      const k = x / L; n++;
+      if (x - lastB > 2300 && n > 3 && Math.random() < 0.35) {
+        const b = { x, ramp: 150, h: 64, len: 520 }; bridges.push(b); lastB = x;
+        for (let i = 0; i < 5; i++) items.push({ x: x + 170 + i * 44, y: BASE - b.h - 34, t: 'star' });
+        x += b.len + 260; continue;
+      }
+      const t = K.pick(k < 0.15 ? ['o', 'r'] : ['o', 'r', 'v', 'v', 'r']);
+      const o = t === 'o' ? { t, x, w: 44, h: 0 } : t === 'r' ? { t, x, w: 54, h: 50 } : { t, x, w: 76, h: 30, walk: 0 };
+      obs.push(o);
+      // Sao bay theo đường nhảy qua chướng ngại
+      if (Math.random() < 0.6) for (let i = -2; i <= 2; i++) items.push({ x: x + o.w / 2 + i * 30, y: BASE - 70 - (4 - i * i) * 9 - o.h * 0.4, t: 'star' });
+      const gap = g.lerp(560, 330, k) + Math.random() * 220;
+      if (Math.random() < 0.55) for (let i = 0; i < 3; i++) items.push({ x: x + o.w + 110 + i * 36, y: BASE - 30, t: 'star' });
+      else if (Math.random() < 0.45) items.push({ x: x + o.w + gap * 0.5, y: BASE - 118, t: 'cake' });
+      x += o.w + gap;
+    }
+  }
+  function start() {
+    cam = 0; v = VBASE; y = BASE; vy = 0; air = false; lives = 3; pts = 0; stars = 0; cakes = 0; time = TIME; inv = 0;
+    pedal = false; keyPedal = false; jumpBuf = 0; parts = []; phase = 'play'; crank = 0; wob = 0; tip = 1; shown = {};
+    build(); $('#sc').textContent = 0; $('#lv').textContent = 3; $('#msg').textContent = 'Giữ nửa trái để đạp nhanh, chạm nửa phải để nhảy.'; g.start();
+  }
+  function jump() { if (phase !== 'play') return; if (!air) { vy = -585; air = true; K.sound('tap'); for (let i = 0; i < 6; i++) dust(BX - 22, y, -1); } else jumpBuf = 0.14; }
+  // Hai ngón: một ngón giữ đạp, ngón kia chạm nhảy (theo dõi riêng từng ngón)
+  let pid = null;
+  g.on.down = (x, yy, e) => { if (x < W / 2) { pedal = true; pid = e ? e.pointerId : null; } else jump(); };
+  const rel = (e) => { if (pid === null || !e || e.pointerId === pid) { pedal = false; pid = null; } };
+  g.cv.addEventListener('pointerup', rel); g.cv.addEventListener('pointercancel', rel);
+  g.on.key = (k) => { if (k === 'Space' || k === 'ArrowUp') jump(); };
+  function dust(x, yy, dir) { parts.push({ x, y: yy - 2, vx: dir * (40 + Math.random() * 60), vy: -30 - Math.random() * 50, r: 3 + Math.random() * 4, life: 0.6, c: 'rgba(180,140,90,' }); }
+  function spark(x, yy, c) { for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, s = 60 + Math.random() * 120; parts.push({ x, y: yy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 2 + Math.random() * 3, life: 0.5, c }); } }
+  function hit(o) {
+    if (inv > 0) return; lives--; inv = 1.6; v = Math.max(VMIN, v * 0.45); wob = 1;
+    $('#lv').textContent = lives; K.sound('bad'); K.vibrate(120); K.shake(g.cv);
+    const msg = o.t === 'o' ? 'Xóc ổ gà!' : o.t === 'r' ? 'Đâm đống rơm!' : 'Quác quác!';
+    g.pop(msg, BX + 20, y - 90, '#fff', 26);
+    if (o.t === 'v') o.scared = 1;
+    if (o.t === 'r') spark(o.x - cam + 20, BASE - 30, 'rgba(250,204,21,');
+    $('#msg').textContent = lives > 0 ? 'Cẩn thận! Chạm nửa phải màn hình để nhảy qua.' : 'Ngã xe mất rồi!';
+    if (lives <= 0) finish(false);
+  }
+  function finish(win) {
+    if (phase !== 'play') return; phase = win ? 'win' : 'lose';
+    if (win) { K.sound('win'); g.pop('VỀ TỚI ĐÌNH!', 200, 200, '#fde047', 34); }
+    else K.sound('lose');
+    setTimeout(end, 1300);
+  }
+  g.update = (dt) => {
+    for (const p of parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 200 * dt; }
+    parts = parts.filter((p) => p.life > 0);
+    tip = Math.max(0, tip - dt * 0.12);
+    if (phase !== 'play') { if (phase === 'win') { cam += v * dt; v = Math.max(0, v - 650 * dt); crank += v * dt / 16; } return; }
+    time -= dt; if (time <= 0) { time = 0; $('#msg').textContent = 'Hết giờ rồi, chưa về tới đình!'; finish(false); return; }
+    const wx = cam + BX, sl = air ? 0 : slope(wx);
+    const push = pedal || g.keys.ArrowRight;
+    // Đạp thì tăng tốc, thả ra thì xe chậm dần về tốc độ thường; dốc lên làm chậm, dốc xuống làm nhanh
+    if (push) v += 240 * dt; else v += (VBASE - v) * Math.min(1, dt * 1.2);
+    v -= sl * 520 * dt * (sl > 0 ? 0.55 : 1);
+    v = g.clamp(v, VMIN, VMAX + (sl > 0.05 ? 60 : 0));
+    cam += v * dt; crank += v * dt / 16 * (push ? 1.4 : 1);
+    const gy = ground(cam + BX);
+    if (air) { vy += 1550 * dt; y += vy * dt; if (y >= gy) { y = gy; vy = 0; air = false; for (let i = 0; i < 5; i++) dust(BX, y, Math.random() < 0.5 ? -1 : 1); if (jumpBuf > 0) jump(); } }
+    else { if (gy > y + 10) { air = true; vy = 0; } else y = gy; }
+    jumpBuf = Math.max(0, jumpBuf - dt); inv = Math.max(0, inv - dt); wob = Math.max(0, wob - dt * 1.4);
+    if (!air && push && Math.random() < dt * 14) dust(BX - 24, y, -1);
+    // Chướng ngại
+    for (const o of obs) {
+      if (o.t === 'v') { o.walk += dt; if (o.x - cam < W + 40) o.x -= (o.scared ? 0 : 22) * dt; }
+      const sx = o.x - cam; if (sx < -120 || sx > W + 60 || o.done) continue;
+      const bl = BX - 24, br = BX + 26;
+      if (o.t === 'o') { if (!air && BX + 18 > sx + 12 && BX - 18 < sx + o.w - 12) { o.done = 1; hit(o); } }
+      else if (br > sx + 6 && bl < sx + o.w - 6 && y > BASE - o.h + 6) { o.done = 1; hit(o); }
+    }
+    for (const it of items) {
+      if (it.got) continue; const sx = it.x - cam; if (sx < -40 || sx > W + 40) continue;
+      if (Math.abs(sx - BX) < 30 && Math.abs(it.y - (y - 40)) < 42) {
+        it.got = 1;
+        if (it.t === 'star') { stars++; pts += 1; K.sound('pop'); spark(sx, it.y, 'rgba(253,224,71,'); g.pop('+1', sx, it.y - 10, '#fde047', 22); }
+        else { cakes++; pts += 5; K.sound('ok'); K.vibrate(20); spark(sx, it.y, 'rgba(74,222,128,'); g.pop('Bánh chưng +5', sx, it.y - 14, '#bbf7d0', 22); }
+        $('#sc').textContent = pts;
+      }
+    }
+    // Báo trước cầu tre
+    for (const b of bridges) { const sx = b.x - cam; if (!shown[b.x] && sx < W + 40) { shown[b.x] = 1; g.pop('Dốc cầu tre! Giữ để đạp!', 200, 150, '#fff', 22); $('#msg').textContent = 'Lên dốc cầu tre: giữ nửa trái để đạp mạnh.'; } }
+    if (cam + BX >= L - 30) finish(true);
+  };
+  // ===== Vẽ =====
+  function sky() {
+    const gr = ctx.createLinearGradient(0, 0, 0, 330); gr.addColorStop(0, '#38bdf8'); gr.addColorStop(0.7, '#bae6fd'); gr.addColorStop(1, '#fef3c7');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, W, 340);
+    g.circle(320, 96, 46, 'rgba(254,240,138,.35)'); g.circle(320, 96, 30, '#fde047');
+    for (let i = 0; i < 4; i++) { const x = ((i * 170 - cam * 0.05) % 680 + 680) % 680 - 120, yy = 70 + hash(i) * 70; for (const [dx, dy, r] of [[0, 0, 20], [22, -8, 24], [46, 0, 18], [24, 6, 18]]) g.circle(x + dx, yy + dy, r, 'rgba(255,255,255,.92)'); }
+    // Núi xa
+    ctx.fillStyle = '#93c5fd'; ctx.beginPath(); ctx.moveTo(0, 300);
+    for (let x = 0; x <= W; x += 10) { const wx = x + cam * 0.08; ctx.lineTo(x, 262 - Math.sin(wx * 0.012) * 26 - Math.sin(wx * 0.031) * 12); }
+    ctx.lineTo(W, 300); ctx.fill();
+  }
+  function bamboo(x, by, s, seed) {
+    // Bụi tre: nhiều thân cong, lá nhọn
+    for (let i = 0; i < 6; i++) {
+      const h = (90 + hash(seed + i) * 60) * s, lean = (i - 2.5) * 7 * s + Math.sin(g.t * 1.2 + i + seed) * 2;
+      ctx.strokeStyle = i % 2 ? '#4d7c0f' : '#3f6212'; ctx.lineWidth = 4 * s; ctx.beginPath(); ctx.moveTo(x + (i - 2.5) * 4 * s, by); ctx.quadraticCurveTo(x + lean * 0.3, by - h * 0.6, x + lean * 2, by - h); ctx.stroke();
+      ctx.fillStyle = i % 2 ? '#65a30d' : '#4d7c0f';
+      for (let j = 0; j < 4; j++) { const t = 0.45 + j * 0.17, lx = x + lean * 2 * t * t, ly = by - h * t; ctx.beginPath(); ctx.ellipse(lx + 8 * s, ly, 13 * s, 4 * s, -0.4 + j * 0.2, 0, 6.28); ctx.fill(); ctx.beginPath(); ctx.ellipse(lx - 8 * s, ly + 3, 12 * s, 4 * s, 0.5, 0, 6.28); ctx.fill(); }
+    }
+  }
+  function dinh(x, by) {
+    // Mái đình cong, cột đỏ
+    ctx.fillStyle = '#e7d3b0'; ctx.fillRect(x - 56, by - 40, 112, 40);
+    ctx.fillStyle = '#b91c1c'; for (let i = 0; i < 5; i++) ctx.fillRect(x - 50 + i * 24, by - 40, 6, 40);
+    ctx.fillStyle = '#7c2d12'; ctx.beginPath(); ctx.moveTo(x - 86, by - 38); ctx.quadraticCurveTo(x - 70, by - 46, x - 50, by - 70); ctx.lineTo(x + 50, by - 70); ctx.quadraticCurveTo(x + 70, by - 46, x + 86, by - 38); ctx.quadraticCurveTo(x + 92, by - 46, x + 90, by - 54); ctx.lineTo(x + 66, by - 48); ctx.lineTo(x - 66, by - 48); ctx.lineTo(x - 90, by - 54); ctx.quadraticCurveTo(x - 92, by - 46, x - 86, by - 38); ctx.fill();
+    ctx.fillStyle = '#9a3412'; ctx.beginPath(); ctx.moveTo(x - 50, by - 70); ctx.quadraticCurveTo(x, by - 98, x + 50, by - 70); ctx.fill();
+    ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 46, by - 72); ctx.lineTo(x + 46, by - 72); ctx.stroke();
+    g.circle(x, by - 84, 5, '#facc15');
+  }
+  function midLayer() {
+    const off = cam * 0.3, by = 330;
+    for (let i = Math.floor(off / 130) - 1; i < Math.floor(off / 130) + 5; i++) {
+      const x = i * 130 - off;
+      if (i % 7 === 3) dinh(x + 40, by); else bamboo(x + hash(i) * 40, by, 0.75 + hash(i + 9) * 0.35, i);
+    }
+    ctx.fillStyle = '#4d7c0f'; ctx.fillRect(0, by - 4, W, 8);
+  }
+  function field() {
+    const gr = ctx.createLinearGradient(0, 330, 0, 440); gr.addColorStop(0, '#84cc16'); gr.addColorStop(1, '#4d7c0f'); ctx.fillStyle = gr; ctx.fillRect(0, 330, W, 112);
+    const off = cam * 0.65;
+    // Bờ ruộng xiên theo phối cảnh
+    ctx.strokeStyle = 'rgba(120,90,40,.45)'; ctx.lineWidth = 3;
+    for (let i = Math.floor(off / 160) - 2; i < Math.floor(off / 160) + 5; i++) { const x = i * 160 - off; ctx.beginPath(); ctx.moveTo(x + 40, 332); ctx.lineTo(x - 30, 440); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(0, 372); ctx.lineTo(W, 372); ctx.stroke();
+    // Khóm lúa
+    for (let r = 0; r < 4; r++) { const yy = 342 + r * 26, sp = 16 + r * 5, o = cam * (0.55 + r * 0.08);
+      for (let i = Math.floor(o / sp) - 1; i < Math.floor(o / sp) + W / sp + 2; i++) { const x = i * sp - o + (r % 2) * 7, sw = Math.sin(g.t * 2 + i * 0.6) * 2;
+        ctx.strokeStyle = r % 2 ? '#a3e635' : '#bef264'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x - 4 + sw, yy - 8 - r * 2); ctx.moveTo(x, yy); ctx.lineTo(x + sw, yy - 10 - r * 2); ctx.moveTo(x, yy); ctx.lineTo(x + 4 + sw, yy - 8 - r * 2); ctx.stroke(); } }
+    // Cò trắng và bù nhìn
+    for (let i = Math.floor(off / 420) - 1; i < Math.floor(off / 420) + 3; i++) { const x = i * 420 - off + 200 * hash(i + 3);
+      if (hash(i) < 0.5) { const yy = 392 + hash(i + 1) * 20; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x, yy, 9, 5, -0.2, 0, 6.28); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 6, yy - 2); ctx.lineTo(x + 10, yy - 12); ctx.stroke(); g.circle(x + 11, yy - 13, 3, '#fff'); ctx.strokeStyle = '#f59e0b'; ctx.beginPath(); ctx.moveTo(x + 13, yy - 13); ctx.lineTo(x + 19, yy - 11); ctx.stroke(); ctx.strokeStyle = '#374151'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - 2, yy + 4); ctx.lineTo(x - 2, yy + 13); ctx.moveTo(x + 2, yy + 4); ctx.lineTo(x + 3, yy + 13); ctx.stroke(); }
+      else { const yy = 380; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, yy + 30); ctx.lineTo(x, yy - 12); ctx.moveTo(x - 16, yy); ctx.lineTo(x + 16, yy); ctx.stroke(); ctx.fillStyle = '#2563eb'; ctx.fillRect(x - 8, yy - 4, 16, 18); g.circle(x, yy - 14, 6, '#fde68a'); ctx.fillStyle = '#eab308'; ctx.beginPath(); ctx.moveTo(x - 14, yy - 14); ctx.lineTo(x, yy - 30); ctx.lineTo(x + 14, yy - 14); ctx.fill(); }
+    }
+  }
+  function road() {
+    // Đường đất, kênh nước dưới cầu
+    ctx.fillStyle = '#65a30d'; ctx.fillRect(0, 440, W, 10);
+    const rg = ctx.createLinearGradient(0, BASE - 6, 0, 500); rg.addColorStop(0, '#d6a86a'); rg.addColorStop(1, '#a16207'); ctx.fillStyle = rg; ctx.fillRect(0, BASE - 2, W, 52);
+    ctx.fillStyle = 'rgba(120,80,30,.35)'; for (let i = Math.floor(cam / 34); i < cam / 34 + 14; i++) { const x = i * 34 - cam; ctx.fillRect(x + hash(i) * 20, 462 + hash(i + 2) * 28, 6, 3); }
+    const gg = ctx.createLinearGradient(0, 500, 0, 600); gg.addColorStop(0, '#4d7c0f'); gg.addColorStop(1, '#365314'); ctx.fillStyle = gg; ctx.fillRect(0, 500, W, 100);
+    for (const b of bridges) {
+      const x0 = b.x - cam; if (x0 > W + 20 || x0 + b.len < -20) continue;
+      const wx0 = x0 + b.ramp - 10, wx1 = x0 + b.len - b.ramp + 10;
+      const wg = ctx.createLinearGradient(0, 440, 0, 600); wg.addColorStop(0, '#38bdf8'); wg.addColorStop(1, '#0369a1'); ctx.fillStyle = wg; ctx.fillRect(wx0, 444, wx1 - wx0, 156);
+      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; for (let k = 0; k < 6; k++) { const yy = 470 + k * 22, xx = wx0 + ((k * 37 + g.t * 30) % (wx1 - wx0 - 30)); ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx + 22, yy); ctx.stroke(); }
+      // Cột tre chống cầu
+      ctx.strokeStyle = '#a16207'; ctx.lineWidth = 6; for (let px = x0 + 40; px < x0 + b.len - 30; px += 46) { const gy = ground(px + cam); ctx.beginPath(); ctx.moveTo(px, gy + 4); ctx.lineTo(px - 4, 590); ctx.stroke(); }
+      // Mặt cầu
+      ctx.strokeStyle = '#ca8a04'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); for (let px = x0; px <= x0 + b.len; px += 8) { const gy = ground(px + cam) + 4; px === x0 ? ctx.moveTo(px, gy) : ctx.lineTo(px, gy); } ctx.stroke();
+      ctx.strokeStyle = '#854d0e'; ctx.lineWidth = 2; ctx.stroke();
+      // Tay vịn
+      ctx.strokeStyle = '#a16207'; ctx.lineWidth = 3; ctx.beginPath(); for (let px = x0 + 30; px <= x0 + b.len - 30; px += 8) { const gy = ground(px + cam) - 28; px === x0 + 30 ? ctx.moveTo(px, gy) : ctx.lineTo(px, gy); } ctx.stroke();
+      for (let px = x0 + 30; px <= x0 + b.len - 30; px += 34) { const gy = ground(px + cam); ctx.beginPath(); ctx.moveTo(px, gy); ctx.lineTo(px, gy - 30); ctx.stroke(); }
+    }
+    // Rào tre phía trước
+    const off = cam * 1.25; ctx.strokeStyle = '#a3a35a';
+    for (let i = Math.floor(off / 22) - 1; i < off / 22 + 20; i++) { const x = i * 22 - off; ctx.fillStyle = i % 2 ? '#bfa36a' : '#a8894f'; g.rr(x, 548 + hash(i) * 6, 8, 60, 3); ctx.fill(); }
+    ctx.fillStyle = '#8a6d3b'; ctx.fillRect(0, 562, W, 5); ctx.fillRect(0, 582, W, 5);
+  }
+  function gate(x) {
+    ctx.fillStyle = '#e5e7eb'; ctx.fillRect(x - 70, BASE - 130, 22, 130); ctx.fillRect(x + 48, BASE - 130, 22, 130);
+    ctx.fillStyle = '#7c2d12'; ctx.beginPath(); ctx.moveTo(x - 92, BASE - 128); ctx.quadraticCurveTo(x, BASE - 150, x + 92, BASE - 128); ctx.lineTo(x + 76, BASE - 150); ctx.quadraticCurveTo(x, BASE - 168, x - 76, BASE - 150); ctx.fill();
+    ctx.fillStyle = '#b91c1c'; g.rr(x - 50, BASE - 124, 100, 26, 6); ctx.fill(); g.text('CỔNG LÀNG', x, BASE - 111, 14, '#fde047', 'center', null);
+    for (let i = 0; i < 2; i++) { const fx = x + (i ? 59 : -59); ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx, BASE - 130); ctx.lineTo(fx, BASE - 176); ctx.stroke(); ctx.fillStyle = '#da251d'; ctx.beginPath(); ctx.moveTo(fx, BASE - 176); ctx.lineTo(fx + 26 + Math.sin(g.t * 6 + i) * 2, BASE - 170); ctx.lineTo(fx, BASE - 160); ctx.fill(); g.text('★', fx + 9, BASE - 169, 8, '#ffde00', 'center', null); }
+  }
+  function drawObs(o) {
+    const x = o.x - cam; if (x < -100 || x > W + 60) return;
+    if (o.t === 'o') {
+      ctx.fillStyle = '#5b3a1a'; ctx.beginPath(); ctx.ellipse(x + o.w / 2, BASE + 6, o.w / 2, 8, 0, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#7c9cb4'; ctx.beginPath(); ctx.ellipse(x + o.w / 2, BASE + 7, o.w / 2 - 6, 5, 0, 0, 6.28); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(x + o.w / 2 - 8, BASE + 5, 10, 2);
+    } else if (o.t === 'r') {
+      ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x + o.w / 2, BASE + 2, o.w / 2 + 6, 6, 0, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#eab308'; ctx.beginPath(); ctx.moveTo(x, BASE); ctx.quadraticCurveTo(x - 2, BASE - o.h * 0.8, x + o.w / 2, BASE - o.h); ctx.quadraticCurveTo(x + o.w + 2, BASE - o.h * 0.8, x + o.w, BASE); ctx.fill();
+      ctx.strokeStyle = '#ca8a04'; ctx.lineWidth = 1.5; for (let i = 0; i < 9; i++) { const sx = x + 6 + i * 5.5; ctx.beginPath(); ctx.moveTo(sx, BASE - 4); ctx.lineTo(sx + 3, BASE - o.h * (0.45 + hash(i) * 0.4)); ctx.stroke(); }
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + o.w / 2, BASE - o.h + 2); ctx.lineTo(x + o.w / 2 + 3, BASE - o.h - 14); ctx.stroke();
+    } else {
+      for (let i = 0; i < 3; i++) {
+        const dx = x + 12 + i * 26, bob = Math.abs(Math.sin(o.walk * 9 + i * 2)) * 3, fly = o.scared ? Math.min(40, (o.scared += 0.6)) * (i % 2 ? 1 : 0.6) : 0, dy = BASE - 10 - bob - fly;
+        ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.beginPath(); ctx.ellipse(dx, BASE + 2, 12, 3, 0, 0, 6.28); ctx.fill();
+        // Vịt cỏ: thân nâu đốm, đuôi vểnh, cổ xanh, mỏ dẹt cam
+        ctx.fillStyle = '#d6b48a'; ctx.beginPath(); ctx.moveTo(dx + 14, dy - 8); ctx.quadraticCurveTo(dx + 16, dy + 6, dx, dy + 8); ctx.quadraticCurveTo(dx - 14, dy + 8, dx - 12, dy - 2); ctx.quadraticCurveTo(dx, dy - 8, dx + 14, dy - 8); ctx.fill();
+        ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.ellipse(dx + 3, dy - 1, 8, 4.5, 0.25 + (o.scared ? Math.sin(g.t * 30) * 0.6 : 0), 0, 6.28); ctx.fill();
+        ctx.fillStyle = '#d6b48a'; ctx.fillRect(dx - 12, dy - 12, 6, 10);
+        ctx.fillStyle = '#166534'; ctx.beginPath(); ctx.arc(dx - 10, dy - 14, 6, 0, 6.28); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillRect(dx - 13, dy - 9, 7, 2);
+        ctx.fillStyle = '#f97316'; g.rr(dx - 23, dy - 15, 10, 4, 2); ctx.fill();
+        g.circle(dx - 11, dy - 16, 1.6, '#111');
+        ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(dx - 2, dy + 8); ctx.lineTo(dx - 3 + bob, BASE); ctx.moveTo(dx + 3, dy + 8); ctx.lineTo(dx + 4 - bob, BASE); ctx.stroke();
+      }
+    }
+  }
+  function drawItem(it) {
+    if (it.got) return; const x = it.x - cam; if (x < -30 || x > W + 30) return;
+    const b = Math.sin(g.t * 4 + it.x) * 3;
+    if (it.t === 'star') { g.circle(x, it.y + b, 13, 'rgba(253,224,71,.3)'); ctx.fillStyle = '#000'; ctx.font = '22px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⭐', x, it.y + b + 1); }
+    else { g.circle(x, it.y + b, 20, 'rgba(134,239,172,.35)'); ctx.save(); ctx.translate(x, it.y + b); ctx.rotate(Math.sin(g.t * 3) * 0.15); ctx.fillStyle = '#15803d'; g.rr(-13, -13, 26, 26, 4); ctx.fill(); ctx.fillStyle = '#22c55e'; g.rr(-10, -10, 20, 20, 3); ctx.fill(); ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, -13); ctx.lineTo(-4, 13); ctx.moveTo(4, -13); ctx.lineTo(4, 13); ctx.moveTo(-13, -4); ctx.lineTo(13, -4); ctx.moveTo(-13, 4); ctx.lineTo(13, 4); ctx.stroke(); ctx.restore(); }
+  }
+  function wheel(x, yy, rot) {
+    ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, yy, 15, 0, 6.28); ctx.stroke();
+    ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = rot + i * 1.047; ctx.moveTo(x, yy); ctx.lineTo(x + Math.cos(a) * 13, yy + Math.sin(a) * 13); } ctx.stroke();
+    g.circle(x, yy, 2.5, '#6b7280');
+  }
+  function bike() {
+    const ang = air ? g.clamp(vy / 2200, -0.3, 0.35) : Math.atan(slope(cam + BX));
+    if (inv > 0 && Math.floor(inv * 10) % 2 && phase === 'play') ctx.globalAlpha = 0.45;
+    ctx.fillStyle = 'rgba(0,0,0,.22)'; const gy = ground(cam + BX); ctx.beginPath(); ctx.ellipse(BX, gy + 2, 30 - (gy - y) * 0.1, 5, 0, 0, 6.28); ctx.fill();
+    ctx.save(); ctx.translate(BX, y); ctx.rotate(ang + Math.sin(g.t * 30) * wob * 0.12);
+    const rot = crank * 1.3; wheel(-22, -15, rot); wheel(24, -15, rot);
+    // Khung xe đỏ
+    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-22, -15); ctx.lineTo(-2, -15); ctx.lineTo(-9, -38); ctx.closePath(); ctx.moveTo(-2, -15); ctx.lineTo(17, -36); ctx.lineTo(-9, -36); ctx.moveTo(17, -36); ctx.lineTo(24, -15); ctx.moveTo(17, -36); ctx.lineTo(15, -46); ctx.stroke();
+    ctx.strokeStyle = '#374151'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(10, -47); ctx.lineTo(19, -46); ctx.stroke();
+    ctx.fillStyle = '#111827'; g.rr(-16, -42, 14, 4, 2); ctx.fill();
+    // Giỏ xe có bó hoa
+    ctx.fillStyle = '#b45309'; g.rr(19, -44, 16, 12, 3); ctx.fill(); ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1; ctx.strokeRect(21, -42, 12, 8);
+    g.circle(23, -47, 3.2, '#f472b6'); g.circle(29, -48, 3.2, '#facc15'); g.circle(33, -46, 3, '#f472b6');
+    // Bé đạp xe: chân theo bàn đạp
+    const ca = crank, f1 = [-2 + Math.cos(ca) * 7, -15 + Math.sin(ca) * 7], f2 = [-2 - Math.cos(ca) * 7, -15 - Math.sin(ca) * 7];
+    const hip = [-8, -44];
+    const leg = (f, c) => { const mx = (hip[0] + f[0]) / 2 + 9, my = (hip[1] + f[1]) / 2 - 3; ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(hip[0], hip[1]); ctx.lineTo(mx, my); ctx.lineTo(f[0], f[1]); ctx.stroke(); g.circle(f[0] + 1, f[1], 3, '#1f2937'); };
+    leg(f2, '#1e3a8a');
+    ctx.strokeStyle = '#4b5563'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(f1[0], f1[1]); ctx.lineTo(f2[0], f2[1]); ctx.stroke();
+    // Thân áo trắng, khăn quàng đỏ
+    ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.moveTo(-14, -44); ctx.lineTo(-4, -44); ctx.lineTo(4, -66); ctx.lineTo(-8, -70); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#1e40af'; g.rr(-15, -48, 13, 8, 3); ctx.fill();
+    leg(f1, '#1e3a8a');
+    ctx.strokeStyle = '#fcd9b6'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-2, -64); ctx.lineTo(8, -54); ctx.lineTo(13, -47); ctx.stroke();
+    const flap = Math.sin(g.t * 16) * 3; ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.moveTo(-2, -66); ctx.lineTo(-18, -63 + flap); ctx.lineTo(-16, -58 + flap); ctx.lineTo(-2, -62); ctx.fill();
+    // Đầu đội nón lá
+    g.circle(0, -77, 8, '#fcd9b6'); g.circle(3, -78, 1.4, '#111'); ctx.fillStyle = '#f9a8a8'; g.circle(4, -74, 2, 'rgba(244,114,182,.5)');
+    ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.arc(-1, -79, 8, Math.PI * 0.95, Math.PI * 1.6); ctx.lineTo(-4, -79); ctx.fill();
+    ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.moveTo(-19, -80); ctx.lineTo(1, -98); ctx.lineTo(20, -80); ctx.quadraticCurveTo(0, -77, -19, -80); ctx.fill();
+    ctx.strokeStyle = '#ca8a04'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-11, -82); ctx.lineTo(11, -82); ctx.moveTo(-5, -88); ctx.lineTo(6, -88); ctx.stroke();
+    ctx.restore(); ctx.globalAlpha = 1;
+    // Vệt gió khi chạy nhanh
+    if (v > 210) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { const yy = y - 30 - i * 18, len = (v - 200) * 0.35; const xx = BX - 50 - ((g.t * 400 + i * 40) % 60); ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx - len, yy); ctx.stroke(); } }
+  }
+  function hud() {
+    // Thanh quãng đường về cổng làng
+    ctx.fillStyle = 'rgba(15,23,42,.35)'; g.rr(16, 12, 300, 14, 7); ctx.fill();
+    const p = g.clamp((cam + BX) / (L - 30), 0, 1); ctx.fillStyle = '#facc15'; g.rr(16, 12, Math.max(14, 300 * p), 14, 7); ctx.fill();
+    ctx.fillStyle = '#000'; ctx.font = '18px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🏯', 322, 18); ctx.fillText('🚲', 16 + 300 * p, 6 + 10);
+    g.text(Math.max(0, Math.round((L - 30 - cam - BX) / 10)) + ' m', 166, 40, 14, '#fff');
+    const tc = time < 15 ? '#fca5a5' : '#fff'; g.text('⏱ ' + Math.ceil(time) + 's', 372, 19, 16, tc);
+    // Gợi ý vùng chạm
+    const a = 0.12 + tip * 0.5; ctx.globalAlpha = a; ctx.fillStyle = '#fff'; g.rr(8, 504, 186, 84, 18); ctx.fill(); g.rr(206, 504, 186, 84, 18); ctx.fill(); ctx.globalAlpha = Math.min(1, a * 2.2);
+    g.text('GIỮ: ĐẠP NHANH', 101, 534, 15, '#1e293b', 'center', null); g.text('🦵 ⏩', 101, 562, 20, '#1e293b', 'center', null);
+    g.text('CHẠM: NHẢY', 299, 534, 15, '#1e293b', 'center', null); g.text('⤴️', 299, 562, 20, '#1e293b', 'center', null); ctx.globalAlpha = 1;
+    if (pedal || g.keys.ArrowRight) { ctx.strokeStyle = 'rgba(253,224,71,.9)'; ctx.lineWidth = 3; g.rr(8, 504, 186, 84, 18); ctx.stroke(); }
+  }
+  g.render = (dt = 0.016) => {
+    sky(); midLayer(); field(); road();
+    if (L - cam < W + 200) gate(L - cam);
+    for (const o of obs) drawObs(o);
+    for (const it of items) drawItem(it);
+    bike();
+    for (const p of parts) { ctx.fillStyle = p.c + Math.max(0, p.life * 1.6).toFixed(2) + ')'; g.circle(p.x, p.y, p.r); ctx.fill(); }
+    hud(); g.drawPops(dt);
+  };
+  function end() {
+    g.stop(); const win = phase === 'win';
+    const bonus = win ? Math.ceil(time) + lives * 10 : 0; pts += bonus; $('#sc').textContent = pts;
+    const best = K.best('xe-dap-duong-lang', pts);
+    if (win && pts >= 60) K.confetti();
+    const title = win ? (pts >= 80 ? 'Tay đua đường làng!' : 'Về tới cổng làng rồi!') : (cam + BX > L * 0.6 ? 'Suýt về tới nơi!' : 'Đường làng nhiều ổ gà quá!');
+    K.overlay({ emoji: win ? '🏆' : '🚲', title, score: pts, scoreLabel: `điểm · ${stars} ⭐ · ${cakes} bánh chưng${win ? ' · thưởng về đích ' + bonus : ''} · kỷ lục ${best}`,
+      text: win ? 'Giỏi quá! Thử đạp nhanh hơn để còn nhiều giây, mỗi giây dư và mỗi tim còn lại đều được cộng điểm.' : 'Mẹo: giữ nửa trái để đạp nhanh, nhất là lúc lên dốc cầu tre. Thấy ổ gà, đống rơm hay đàn vịt thì chạm nửa phải để nhảy qua.',
+      button: 'Chơi lại', onGo: start });
+  }
+  cam = 0; v = VBASE; y = BASE; air = false; crank = 0; wob = 0; inv = 0; tip = 1; time = TIME; parts = []; phase = 'idle'; bridges = []; obs = []; items = []; pedal = false; build(); g.render();
+  K.overlay({ tag: 'Góc Phiêu Lưu · Làm Chơi', emoji: '🚲', title: 'Xe Đạp Đường Làng', text: 'Đạp xe về cổng làng trong 90 giây. Giữ nửa trái màn hình để đạp nhanh, chạm nửa phải để nhảy qua ổ gà, đống rơm, đàn vịt. Nhặt ⭐ và bánh chưng để ghi điểm!', onGo: start });
+})();
+</script>
+</body></html>

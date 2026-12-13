@@ -17,6 +17,7 @@ import { createZip } from './lib/zip.js';
 import { TET_GAMES } from './data/seed-tet.js';
 import { HOC_GAMES } from './data/seed-hoc.js';
 import { VIET_GAMES } from './data/seed-viet.js';
+import { THETHAO_GAMES } from './data/seed-thethao.js';
 import { handleApi } from './api.js';
 import { handleForumApi } from './forum-api.js';
 import * as F from './data/forum.js';
@@ -176,7 +177,8 @@ async function page(request, env, url, user) {
     const seeded = await env.DB.prepare(`SELECT COUNT(*) AS n, SUM(cover_key IS NULL) AS nocover FROM projects WHERE slug IN (${TET_GAMES.map(() => '?').join(',')})`).bind(...TET_GAMES.map((g) => g.slug)).first();
     const hocSeeded = await env.DB.prepare(`SELECT COUNT(*) AS n FROM projects WHERE slug IN (${HOC_GAMES.map(() => '?').join(',')})`).bind(...HOC_GAMES.map((g) => g.slug)).first();
     const vietSeeded = await env.DB.prepare(`SELECT COUNT(*) AS n FROM projects WHERE slug IN (${VIET_GAMES.map(() => '?').join(',')})`).bind(...VIET_GAMES.map((g) => g.slug)).first();
-    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { viewer: user, staff, owners, log, adsCfg, metrics, reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0), seedNoCover: seeded?.nocover || 0, hocLeft: HOC_GAMES.length - (hocSeeded?.n || 0), vietLeft: VIET_GAMES.length - (vietSeeded?.n || 0), forum, forumEmpty: !(forumSeeded?.n) }) });
+    const ttSeeded = await env.DB.prepare(`SELECT COUNT(*) AS n FROM projects WHERE slug IN (${THETHAO_GAMES.map(() => '?').join(',')})`).bind(...THETHAO_GAMES.map((g) => g.slug)).first();
+    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { viewer: user, staff, owners, log, adsCfg, metrics, reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0), seedNoCover: seeded?.nocover || 0, hocLeft: HOC_GAMES.length - (hocSeeded?.n || 0), vietLeft: VIET_GAMES.length - (vietSeeded?.n || 0), thethaoLeft: THETHAO_GAMES.length - (ttSeeded?.n || 0), forum, forumEmpty: !(forumSeeded?.n) }) });
   }
 
   let m = path.match(/^\/p\/([a-z0-9-]+)\/edit$/);
