@@ -50,12 +50,12 @@ button{font:inherit;cursor:pointer}
 .info{display:flex;gap:10px;align-items:center;font-weight:800}
 .turn{background:#fff;color:#5b3415;border-radius:999px;padding:6px 14px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
 .bd{display:grid;width:min(94vw,64vh,520px);aspect-ratio:1;background:#f5deb3;border-radius:14px;padding:6px;box-shadow:0 10px 0 rgba(0,0,0,.25),inset 0 0 0 3px #b8864b;gap:0}
-.cl{border:0;background:none;border-right:1px solid #c9a06d;border-bottom:1px solid #c9a06d;padding:0;display:grid;place-items:center;font-weight:900;font-size:clamp(16px,5.4vw,28px);line-height:1}
+.cl{border:0;background:none;border-right:1px solid #c9a06d;border-bottom:1px solid #c9a06d;padding:0;display:grid;place-items:center;font-weight:900;font-size:clamp(18px,6.6vw,32px);line-height:1}
 .cl.x{color:#dc2626}.cl.o{color:#1d4ed8}
 .cl.last{background:rgba(250,204,21,.45);border-radius:6px}
 .cl.win{background:#86efac;border-radius:6px}
-.row{display:flex;gap:10px}
-.row button{background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:8px 16px;font-weight:800}
+.ctl{display:flex;gap:10px}
+.ctl button{background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:8px 16px;font-weight:800}
 .lv{display:flex;gap:8px;justify-content:center;margin-bottom:6px}
 .lv button{border:0;border-radius:12px;padding:10px 14px;font-weight:800;background:#eef0fb;color:#3b3f6b;box-shadow:0 4px 0 #cfd3ea}
 .lv button.on{background:#dc2626;color:#fff;box-shadow:0 4px 0 #991b1b}
@@ -65,7 +65,7 @@ button{font:inherit;cursor:pointer}
   <div class="stage">
     <div class="info"><span class="turn" id="turn">Lượt của bạn (X)</span></div>
     <div class="bd" id="bd"></div>
-    <div class="row"><button id="undo">↩️ Đi lại</button><button id="new">🔄 Ván mới</button></div>
+    <div class="ctl"><button id="undo">↩️ Đi lại</button><button id="new">🔄 Ván mới</button></div>
   </div>
 </div>
 <script>const K = (() => {
