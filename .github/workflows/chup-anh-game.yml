@@ -1,0 +1,41 @@
+# Chụp ảnh 20 game để duyệt (chỉ chạy trên nhánh chup-anh-*, không triển khai gì lên Cloudflare)
+name: Chup anh 20 game
+on:
+  push:
+    branches: ['chup-anh-*']
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Chup anh
+        run: |
+          nohup python3 -m http.server 8099 --directory public/seed/hoc > srv.log 2>&1 &
+          sleep 2
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright-core@1.49.1 >/dev/null
+          cp $GITHUB_WORKSPACE/.github/screenshots/shoot-games.mjs /tmp/pw/
+          node /tmp/pw/shoot-games.mjs $GITHUB_WORKSPACE/public/seed/hoc $GITHUB_WORKSPACE/shots
+      - name: Lam anh bia webp
+        if: always()
+        run: |
+          pip install pillow >/dev/null
+          python3 - <<'PY'
+          import pathlib
+          from PIL import Image
+          for f in sorted(pathlib.Path('shots/cover').glob('*.png')):
+              im = Image.open(f).convert('RGB').resize((1200, 750))
+              im.save(f.with_suffix('.webp'), 'WEBP', quality=82)
+              f.unlink()
+          PY
+      - name: Luu anh vao nhanh tam
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add shots
+          git commit -m "Ảnh chụp 20 game [skip ci]" && git push
