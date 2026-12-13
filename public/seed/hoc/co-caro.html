@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#78350f"><title>Cờ Caro</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;color:#fff;background:radial-gradient(130% 100% at 15% 0%,var(--bg1),var(--bg2) 70%);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(10px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.top{width:100%;max-width:600px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:40px}
+.title{font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.pills{display:flex;gap:6px;flex-shrink:0}
+.pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);padding:5px 11px;border-radius:999px;font-weight:800;font-size:15px;white-space:nowrap;min-width:44px;text-align:center}
+.icon-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;width:36px;height:36px;font-size:17px;padding:0;flex-shrink:0}
+.stage{flex:1;width:100%;max-width:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:0;position:relative}
+.panel{background:rgba(255,255,255,.96);color:#232543;border-radius:24px;box-shadow:0 12px 34px rgba(0,0,0,.22);padding:18px;width:100%}
+.btn{font-weight:900;border:0;border-radius:16px;padding:14px 30px;font-size:20px;background:var(--accent);color:var(--ink,#fff);box-shadow:0 5px 0 var(--accent-d,rgba(0,0,0,.28));transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--accent-d,rgba(0,0,0,.28))}
+.btn.alt{background:#eef0fb;color:#3b3f6b;box-shadow:0 5px 0 #cfd3ea}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.choice{font-weight:800;font-size:clamp(18px,5.2vw,26px);background:#fff;color:#232543;border:0;border-radius:18px;padding:16px 8px;min-height:64px;box-shadow:0 5px 0 rgba(20,20,60,.18);transition:transform .08s,background .15s}
+.choice:active{transform:translateY(3px)}
+.choice.ok{background:#22c55e;color:#fff;box-shadow:0 5px 0 #15803d}
+.choice.bad{background:#ef4444;color:#fff;box-shadow:0 5px 0 #b91c1c}
+.choice:disabled{cursor:default}
+.bar{height:12px;width:100%;background:rgba(255,255,255,.22);border-radius:99px;overflow:hidden;flex-shrink:0}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#fde047,#facc15);border-radius:99px;transition:width .25s linear}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,10,40,.5);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:50}
+.ov[hidden]{display:none}
+.ovc{background:#fff;color:#232543;border-radius:28px;padding:26px 22px 22px;max-width:390px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:pop .4s cubic-bezier(.2,1.5,.4,1);max-height:100%;overflow:auto}
+.ovc .big{font-size:68px;line-height:1.1;filter:drop-shadow(0 6px 8px rgba(0,0,0,.15))}
+.ovc h1{margin:8px 0 6px;font-size:27px;line-height:1.2;color:var(--head,#232543)}
+.ovc p{margin:0 0 14px;line-height:1.55;color:#555a7e;font-size:16px}
+.ovc .score{font-size:52px;font-weight:900;color:var(--accent);line-height:1.1}
+.ovc .sub{font-size:14px;color:#7a7fa3;margin-bottom:16px}
+.ovc .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ovc .extra{margin:0 0 14px}
+.tag{display:inline-block;background:#eef0fb;color:#4b4f80;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:4px}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes bounce{40%{transform:scale(1.12)}}
+@keyframes floatup{to{transform:translateY(-60px);opacity:0}}
+.shake{animation:shake .4s}
+.bounce{animation:bounce .35s}
+.fx{position:fixed;pointer-events:none;font-weight:900;font-size:26px;z-index:40;animation:floatup .8s ease-out forwards;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.hint{font-size:14px;opacity:.85;text-align:center}
+.fxcv{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+:root{--bg1:#d6a46a;--bg2:#5b3415;--accent:#dc2626;--accent-d:#991b1b}
+.info{display:flex;gap:10px;align-items:center;font-weight:800}
+.turn{background:#fff;color:#5b3415;border-radius:999px;padding:6px 14px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.bd{display:grid;width:min(94vw,64vh,520px);aspect-ratio:1;background:#f5deb3;border-radius:14px;padding:6px;box-shadow:0 10px 0 rgba(0,0,0,.25),inset 0 0 0 3px #b8864b;gap:0}
+.cl{border:0;background:none;border-right:1px solid #c9a06d;border-bottom:1px solid #c9a06d;padding:0;display:grid;place-items:center;font-weight:900;font-size:clamp(16px,5.4vw,28px);line-height:1}
+.cl.x{color:#dc2626}.cl.o{color:#1d4ed8}
+.cl.last{background:rgba(250,204,21,.45);border-radius:6px}
+.cl.win{background:#86efac;border-radius:6px}
+.row{display:flex;gap:10px}
+.row button{background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:8px 16px;font-weight:800}
+.lv{display:flex;gap:8px;justify-content:center;margin-bottom:6px}
+.lv button{border:0;border-radius:12px;padding:10px 14px;font-weight:800;background:#eef0fb;color:#3b3f6b;box-shadow:0 4px 0 #cfd3ea}
+.lv button.on{background:#dc2626;color:#fff;box-shadow:0 4px 0 #991b1b}
+</style></head><body>
+<div class="app">
+  <div class="top"><div class="title">⭕ Cờ Caro</div><div class="pills"><span class="pill">🙂 <b id="w">0</b> – <b id="l">0</b> 🤖</span></div><button class="icon-btn" id="mute"></button></div>
+  <div class="stage">
+    <div class="info"><span class="turn" id="turn">Lượt của bạn (X)</span></div>
+    <div class="bd" id="bd"></div>
+    <div class="row"><button id="undo">↩️ Đi lại</button><button id="new">🔄 Ván mới</button></div>
+  </div>
+</div>
+<script>const K = (() => {
+  const $ = (s) => document.querySelector(s);
+  let ac = null, muted = false;
+  try { muted = localStorage.getItem('lc-mute') === '1'; } catch (e) {}
+  function tone(f, d = 0.12, type = 'sine', v = 0.14, when = 0) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.03);
+    } catch (e) {}
+  }
+  const SFX = {
+    tap: () => tone(700, 0.05, 'triangle', 0.07),
+    ok: () => { tone(660, 0.1, 'triangle'); tone(990, 0.16, 'triangle', 0.14, 0.08); },
+    bad: () => { tone(220, 0.18, 'square', 0.06); tone(160, 0.22, 'square', 0.06, 0.1); },
+    win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.14, i * 0.11)),
+    pop: () => tone(880 + Math.random() * 300, 0.07, 'sine', 0.12),
+    lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, 'triangle', 0.12, i * 0.14)),
+  };
+  const sound = (k) => { if (!muted && SFX[k]) SFX[k](); };
+  const vibrate = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  function best(key, v, low) {
+    let b = null;
+    try { const s = localStorage.getItem('lc-' + key); b = s == null ? null : +s; } catch (e) {}
+    if (v != null && (b == null || (low ? v < b : v > b))) { b = v; try { localStorage.setItem('lc-' + key, v); } catch (e) {} }
+    return b == null ? 0 : b;
+  }
+  let voices = [];
+  const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };
+  try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+  const canSay = () => 'speechSynthesis' in window;
+  function say(text, lang = 'en-US') {
+    if (muted || !canSay()) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = 0.85;
+      const v = voices.find((x) => x.lang === lang) || voices.find((x) => x.lang && x.lang.slice(0, 2) === lang.slice(0, 2));
+      if (v) u.voice = v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  const sample = (a, n) => shuffle(a.slice()).slice(0, n);
+  function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  const shake = (el) => restart(el, 'shake');
+  const bounce = (el) => restart(el, 'bounce');
+  function floatText(text, x, y, color) {
+    const d = document.createElement('div'); d.className = 'fx'; d.textContent = text;
+    d.style.left = x - 20 + 'px'; d.style.top = y - 20 + 'px'; d.style.color = color || '#fff';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 850);
+  }
+  function confetti(n = 120) {
+    const cv = document.createElement('canvas'); cv.className = 'fxcv'; document.body.appendChild(cv);
+    const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const x = cv.getContext('2d'), cols = ['#f43f5e', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#fb923c'];
+    const ps = Array.from({ length: n }, () => ({ x: cv.width / 2 + (Math.random() - 0.5) * cv.width * 0.3, y: cv.height * 0.35, vx: (Math.random() - 0.5) * 18 * dpr, vy: (-Math.random() * 16 - 6) * dpr, r: Math.random() * 6, c: pick(cols), s: (4 + Math.random() * 5) * dpr }));
+    let f = 0;
+    (function step() {
+      x.clearRect(0, 0, cv.width, cv.height);
+      for (const p of ps) { p.vy += 0.6 * dpr; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.r += 0.2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+      if (++f < 110) requestAnimationFrame(step); else cv.remove();
+    })();
+  }
+  let ov = null;
+  function overlay(o) {
+    if (!ov) { ov = document.createElement('div'); ov.className = 'ov'; document.body.appendChild(ov); }
+    if (!o) { ov.hidden = true; return; }
+    ov.innerHTML = `<div class="ovc">${o.tag ? `<span class="tag">${o.tag}</span>` : ''}<div class="big">${o.emoji || '🎮'}</div><h1>${o.title || ''}</h1>${o.score != null ? `<div class="score">${o.score}</div><div class="sub">${o.scoreLabel || ''}</div>` : ''}${o.text ? `<p>${o.text}</p>` : ''}${o.extra ? `<div class="extra">${o.extra}</div>` : ''}<div class="row"><button class="btn" id="ov-go">${o.button || 'Chơi ngay'}</button>${o.alt ? `<button class="btn alt" id="ov-alt">${o.alt}</button>` : ''}</div></div>`;
+    ov.hidden = false;
+    $('#ov-go').onclick = () => { sound('tap'); ov.hidden = true; o.onGo && o.onGo(); };
+    if (o.alt) $('#ov-alt').onclick = () => { sound('tap'); ov.hidden = true; o.onAlt && o.onAlt(); };
+    if (o.onReady) o.onReady(ov);
+  }
+  function muteButton(el) {
+    if (!el) return;
+    const paint = () => { el.textContent = muted ? '🔇' : '🔊'; };
+    paint();
+    el.onclick = () => { muted = !muted; try { localStorage.setItem('lc-mute', muted ? '1' : '0'); } catch (e) {} paint(); if (!muted) sound('tap'); };
+  }
+  document.addEventListener('DOMContentLoaded', () => muteButton($('#mute')));
+  return { $, sound, vibrate, best, say, canSay, shuffle, rand, pick, sample, shake, bounce, floatText, confetti, overlay, tone, isMuted: () => muted };
+})();
+</script>
+<script>
+(() => {
+  const $ = K.$, S = 11, bd = $('#bd');
+  bd.style.gridTemplateColumns = `repeat(${S},1fr)`;
+  let b, over, hist, cells = [], hard = 1, wins = +K.best('caro-w'), loss = +K.best('caro-l');
+  for (let k = 0; k < S * S; k++) { const e = document.createElement('button'); e.className = 'cl'; e.onclick = () => play(k); cells.push(e); bd.appendChild(e); }
+  const paintScore = () => { $('#w').textContent = wins; $('#l').textContent = loss; };
+  paintScore();
+  function newGame() { b = Array(S * S).fill(0); over = false; hist = []; draw(); $('#turn').textContent = 'Lượt của bạn (X)'; }
+  function draw(winLine) {
+    const lastK = hist[hist.length - 1];
+    cells.forEach((e, k) => { e.textContent = b[k] === 1 ? '✕' : b[k] === 2 ? '◯' : ''; e.className = 'cl' + (b[k] === 1 ? ' x' : b[k] === 2 ? ' o' : '') + (k === lastK ? ' last' : '') + (winLine && winLine.includes(k) ? ' win' : ''); });
+  }
+  const D4 = [[1, 0], [0, 1], [1, 1], [1, -1]];
+  function line(k, p) {
+    const x0 = k % S, y0 = (k / S) | 0;
+    for (const [dx, dy] of D4) {
+      const l = [k];
+      for (const s of [1, -1]) { let x = x0 + dx * s, y = y0 + dy * s; while (x >= 0 && y >= 0 && x < S && y < S && b[y * S + x] === p) { l.push(y * S + x); x += dx * s; y += dy * s; } }
+      if (l.length >= 5) return l;
+    }
+    return null;
+  }
+  function evalCell(k, p) {
+    const x0 = k % S, y0 = (k / S) | 0; let total = 0;
+    for (const [dx, dy] of D4) {
+      let cnt = 1, open = 0;
+      for (const s of [1, -1]) { let x = x0 + dx * s, y = y0 + dy * s; while (x >= 0 && y >= 0 && x < S && y < S && b[y * S + x] === p) { cnt++; x += dx * s; y += dy * s; } if (x >= 0 && y >= 0 && x < S && y < S && b[y * S + x] === 0) open++; }
+      if (cnt >= 5) total += 1e6; else if (cnt === 4) total += open === 2 ? 5e4 : open ? 4e3 : 0; else if (cnt === 3) total += open === 2 ? 3e3 : open ? 200 : 0; else if (cnt === 2) total += open === 2 ? 120 : open ? 20 : 0; else total += open;
+    }
+    return total;
+  }
+  function aiMove() {
+    let best = -1, bk = -1;
+    const near = (k) => { const x0 = k % S, y0 = (k / S) | 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = x0 + dx, y = y0 + dy; if (x >= 0 && y >= 0 && x < S && y < S && b[y * S + x]) return true; } return false; };
+    for (let k = 0; k < S * S; k++) {
+      if (b[k] || !near(k)) continue;
+      const atk = evalCell(k, 2), def = evalCell(k, 1);
+      let sc = atk * 1.1 + def * (hard ? 1 : 0.6) + Math.random() * (hard ? 5 : 60);
+      const cx = Math.abs((k % S) - 5) + Math.abs(((k / S) | 0) - 5); sc -= cx;
+      if (sc > best) { best = sc; bk = k; }
+    }
+    return bk < 0 ? ((S * S) / 2) | 0 : bk;
+  }
+  function put(k, p) {
+    b[k] = p; hist.push(k); K.tone(p === 1 ? 660 : 440, 0.06, 'triangle', 0.1);
+    const w = line(k, p);
+    if (w) { over = true; draw(w); setTimeout(() => finish(p), 700); return true; }
+    if (!b.includes(0)) { over = true; draw(); setTimeout(() => finish(0), 500); return true; }
+    draw(); return false;
+  }
+  function play(k) {
+    if (over || b[k] || $('#turn').dataset.ai === '1') return;
+    if (put(k, 1)) return;
+    $('#turn').textContent = 'Máy đang nghĩ…'; $('#turn').dataset.ai = '1';
+    setTimeout(() => { $('#turn').dataset.ai = ''; if (!put(aiMove(), 2)) $('#turn').textContent = 'Lượt của bạn (X)'; }, 380);
+  }
+  function finish(p) {
+    if (p === 1) { wins++; K.best('caro-w', wins); K.sound('win'); K.confetti(); }
+    else if (p === 2) { loss++; K.best('caro-l', loss); K.sound('lose'); }
+    paintScore();
+    K.overlay({ emoji: p === 1 ? '🏆' : p === 2 ? '🤖' : '🤝', title: p === 1 ? 'Bạn thắng rồi!' : p === 2 ? 'Máy thắng ván này!' : 'Hòa!', text: p === 2 ? 'Mẹo: khi máy có 3 quân liền nhau mà hai đầu còn trống, hãy chặn ngay!' : 'Chơi tiếp ván nữa nhé?', button: 'Ván mới', onGo: newGame });
+  }
+  $('#new').onclick = () => { K.sound('tap'); newGame(); };
+  $('#undo').onclick = () => { if (over || hist.length < 2) return; b[hist.pop()] = 0; b[hist.pop()] = 0; draw(); K.sound('tap'); };
+  newGame();
+  K.overlay({ tag: 'Góc Game Vui · Làm Chơi', emoji: '⭕', title: 'Cờ Caro', text: 'Bạn cầm quân ✕, máy cầm quân ◯. Ai xếp được 5 quân liền nhau theo hàng ngang, dọc hoặc chéo trước là thắng.', extra: '<div class="lv"><button data-h="0">😊 Dễ</button><button data-h="1" class="on">😤 Khó</button></div>', button: 'Vào ván', onGo: () => {}, onReady: (ov) => ov.querySelectorAll('.lv button').forEach((e) => (e.onclick = () => { hard = +e.dataset.h; ov.querySelectorAll('.lv button').forEach((z) => z.classList.toggle('on', z === e)); K.sound('tap'); })) });
+})();
+</script>
+</body></html>
