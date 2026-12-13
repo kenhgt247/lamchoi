@@ -12,6 +12,7 @@ import { track, bg, sidOf } from './lib/events.js';
 import { RESERVED } from './lib/auth.js';
 import { scanFiles, scanText } from './lib/scan.js';
 import { TET_GAMES } from './data/seed-tet.js';
+import { HOC_GAMES } from './data/seed-hoc.js';
 import { CATEGORIES, LICENSES, AI_TOOLS } from './data/sample.js';
 
 const DAILY_LIMIT = 10;
@@ -526,22 +527,27 @@ export async function handleApi(request, env, user, path, ctx) {
     }
     return json({ ok: true });
   }
-  if (path === '/api/admin/seed-tet') {
-    // Đăng 10 game Tết làm sẵn dưới tài khoản quản trị viên đang đăng nhập
+  // Đăng các gói game làm sẵn (public/seed/<gói>/<slug>.html + <slug>.webp) dưới tài khoản quản trị viên đang đăng nhập
+  const seedPacks = { 'seed-tet': ['tet', TET_GAMES], 'seed-hoc': ['hoc', HOC_GAMES] };
+  m = path.match(/^\/api\/admin\/(seed-tet|seed-hoc)$/);
+  if (m) {
     if (!user?.isAdmin) return fail('forbidden', 403);
-    let added = 0, covered = 0;
-    // Ảnh chụp thật của game (public/seed/tet/<slug>.webp) → lưu thành ảnh bìa
+    const [dir, games] = seedPacks[m[1]];
+    let added = 0, covered = 0, skipped = 0;
+    // Ảnh chụp thật của game → lưu thành ảnh bìa
     const putCover = async (g, id) => {
-      const r = await env.ASSETS.fetch(new Request(new URL(`/seed/tet/${g.slug}.webp`, request.url)));
+      const r = await env.ASSETS.fetch(new Request(new URL(`/seed/${dir}/${g.slug}.webp`, request.url)));
       if (!r.ok) return null;
       const buf = await r.arrayBuffer();
       if (imageType(buf) !== 'image/webp') return null;
       await env.SITES.put(`c/${id}`, buf, { httpMetadata: { contentType: 'image/webp' } });
       return `c/${id}`;
     };
-    for (const g of TET_GAMES) {
-      const old = await env.DB.prepare('SELECT id, cover_key FROM projects WHERE slug = ?').bind(g.slug).first();
+    for (const g of games) {
+      const old = await env.DB.prepare('SELECT id, user_id, cover_key FROM projects WHERE slug = ?').bind(g.slug).first();
       if (old) {
+        // Tên này đã thuộc về người khác → bỏ qua, không đụng vào dự án của họ
+        if (old.user_id !== user.id) { skipped++; continue; }
         // Game đã đăng từ trước mà chưa có ảnh → gắn ảnh, đánh dấu để vẽ lại ảnh chia sẻ
         if (!old.cover_key) {
           const key = await putCover(g, old.id);
@@ -549,23 +555,24 @@ export async function handleApi(request, env, user, path, ctx) {
         }
         continue;
       }
-      const res = await env.ASSETS.fetch(new Request(new URL(`/seed/tet/${g.slug}.html`, request.url)));
+      const res = await env.ASSETS.fetch(new Request(new URL(`/seed/${dir}/${g.slug}.html`, request.url)));
       if (!res.ok) continue;
       const data = new Uint8Array(await res.arrayBuffer());
       const ver = nextVersion(0);
       await storeFiles(env.SITES, g.slug, [{ path: 'index.html', data }], ver);
-      const t = now() - (TET_GAMES.length - added) * 60000;
+      const t = now() - (games.length - added) * 60000;
       const id = newId();
       const coverKey = await putCover(g, id);
       await env.DB.prepare(
         `INSERT INTO projects (id, slug, user_id, name, tagline, description, category, tools, license, mode, hue1, hue2, glyph, file_count, size_bytes, created_at, updated_at, deployed_at, status, files_ver, cover_key)
-         VALUES (?, ?, ?, ?, ?, ?, 'game', '["Claude"]', 'remix', 'hosted', ?, ?, ?, 1, ?, ?, ?, ?, 'live', ?, ?)`
+         VALUES (?, ?, ?, ?, ?, ?, ?, '["Claude"]', 'remix', 'hosted', ?, ?, ?, 1, ?, ?, ?, ?, 'live', ?, ?)`
       )
-        .bind(id, g.slug, user.id, g.name, g.tagline, g.description, hashHue(g.slug), hashHue(g.slug, 7), g.emoji || glyphFor(g.name), data.length, t, t, t, ver, coverKey)
+        .bind(id, g.slug, user.id, g.name, g.tagline, g.description, g.category || 'game', hashHue(g.slug), hashHue(g.slug, 7), g.emoji || glyphFor(g.name), data.length, t, t, t, ver, coverKey)
         .run();
       added++;
     }
-    return json({ ok: true, added, covered });
+    if (added) await logAction(env, user, 'seed_pack', `${dir}: ${added}`);
+    return json({ ok: true, added, covered, skipped });
   }
 
   if (path === '/api/admin/challenges') {
