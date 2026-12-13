@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0d9488"><title>Luyện Gõ Tiếng Việt</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;color:#fff;background:radial-gradient(130% 100% at 15% 0%,var(--bg1),var(--bg2) 70%);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(10px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.top{width:100%;max-width:600px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:40px}
+.title{font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.pills{display:flex;gap:6px;flex-shrink:0}
+.pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);padding:5px 11px;border-radius:999px;font-weight:800;font-size:15px;white-space:nowrap;min-width:44px;text-align:center}
+.icon-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;width:36px;height:36px;font-size:17px;padding:0;flex-shrink:0}
+.stage{flex:1;width:100%;max-width:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:0;position:relative}
+.panel{background:rgba(255,255,255,.96);color:#232543;border-radius:24px;box-shadow:0 12px 34px rgba(0,0,0,.22);padding:18px;width:100%}
+.btn{font-weight:900;border:0;border-radius:16px;padding:14px 30px;font-size:20px;background:var(--accent);color:var(--ink,#fff);box-shadow:0 5px 0 var(--accent-d,rgba(0,0,0,.28));transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--accent-d,rgba(0,0,0,.28))}
+.btn.alt{background:#eef0fb;color:#3b3f6b;box-shadow:0 5px 0 #cfd3ea}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.choice{font-weight:800;font-size:clamp(18px,5.2vw,26px);background:#fff;color:#232543;border:0;border-radius:18px;padding:16px 8px;min-height:64px;box-shadow:0 5px 0 rgba(20,20,60,.18);transition:transform .08s,background .15s}
+.choice:active{transform:translateY(3px)}
+.choice.ok{background:#22c55e;color:#fff;box-shadow:0 5px 0 #15803d}
+.choice.bad{background:#ef4444;color:#fff;box-shadow:0 5px 0 #b91c1c}
+.choice:disabled{cursor:default}
+.bar{height:12px;width:100%;background:rgba(255,255,255,.22);border-radius:99px;overflow:hidden;flex-shrink:0}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#fde047,#facc15);border-radius:99px;transition:width .25s linear}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,10,40,.5);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:50}
+.ov[hidden]{display:none}
+.ovc{background:#fff;color:#232543;border-radius:28px;padding:26px 22px 22px;max-width:390px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:pop .4s cubic-bezier(.2,1.5,.4,1);max-height:100%;overflow:auto}
+.ovc .big{font-size:68px;line-height:1.1;filter:drop-shadow(0 6px 8px rgba(0,0,0,.15))}
+.ovc h1{margin:8px 0 6px;font-size:27px;line-height:1.2;color:var(--head,#232543)}
+.ovc p{margin:0 0 14px;line-height:1.55;color:#555a7e;font-size:16px}
+.ovc .score{font-size:52px;font-weight:900;color:var(--accent);line-height:1.1}
+.ovc .sub{font-size:14px;color:#7a7fa3;margin-bottom:16px}
+.ovc .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ovc .extra{margin:0 0 14px}
+.tag{display:inline-block;background:#eef0fb;color:#4b4f80;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:4px}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes bounce{40%{transform:scale(1.12)}}
+@keyframes floatup{to{transform:translateY(-60px);opacity:0}}
+.shake{animation:shake .4s}
+.bounce{animation:bounce .35s}
+.fx{position:fixed;pointer-events:none;font-weight:900;font-size:26px;z-index:40;animation:floatup .8s ease-out forwards;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.hint{font-size:14px;opacity:.85;text-align:center}
+.fxcv{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+:root{--bg1:#5eead4;--bg2:#134e4a;--accent:#f59e0b;--accent-d:#b45309}
+.typ{width:100%;display:flex;gap:8px}
+.typ input{flex:1;min-width:0;font:800 22px system-ui;padding:12px 14px;border-radius:16px;border:3px solid #fff;background:#fff;color:#134e4a;outline:none}
+.typ input:focus{border-color:var(--accent)}
+.field{position:relative;width:100%;flex:1;min-height:260px;background:rgba(255,255,255,.12);border-radius:20px;overflow:hidden}
+.field::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:repeating-linear-gradient(90deg,#f87171 0 14px,transparent 14px 24px)}
+.w{position:absolute;transform:translateX(-50%);background:#fff;color:#134e4a;font-weight:900;font-size:clamp(18px,5vw,24px);padding:6px 12px;border-radius:14px;box-shadow:0 4px 0 rgba(0,0,0,.2);white-space:nowrap}
+.w.low{background:#fef3c7;outline:3px solid var(--accent)}
+.w small{display:block;font-size:11px;font-weight:700;color:#0f766e;text-align:center}
+.boom{position:absolute;transform:translate(-50%,-50%);font-size:28px;pointer-events:none;animation:bm .5s forwards}
+@keyframes bm{to{opacity:0;transform:translate(-50%,-90%) scale(1.6)}}
+.sw{display:flex;gap:8px;align-items:center;font-weight:800;font-size:14px}
+.sw button{border:0;border-radius:999px;padding:6px 12px;font-weight:800;background:rgba(255,255,255,.25);color:#fff}
+.sw button.on{background:#fff;color:#134e4a}
+</style></head><body>
+<div class="app">
+  <div class="top"><div class="title">⌨️ Luyện Gõ Tiếng Việt</div><div class="pills"><span class="pill">✅ <b id="sc">0</b></span><span class="pill">❤️ <b id="lv">3</b></span></div><button class="icon-btn" id="mute"></button></div>
+  <div class="stage">
+    <div class="typ"><input id="in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Gõ chữ ở đây…"></div>
+    <div class="sw">Gợi ý cách gõ Telex: <button id="hint" class="on">Bật</button></div>
+    <div class="field" id="fd"></div>
+    <div class="hint" id="msg">Gõ có dấu bằng bàn phím tiếng Việt hoặc gõ kiểu Telex: aa=â, aw=ă, ee=ê, oo=ô, ow=ơ, uw=ư, dd=đ, s=sắc, f=huyền, r=hỏi, x=ngã, j=nặng.</div>
+  </div>
+</div>
+<script>const K = (() => {
+  const $ = (s) => document.querySelector(s);
+  let ac = null, muted = false;
+  try { muted = localStorage.getItem('lc-mute') === '1'; } catch (e) {}
+  function tone(f, d = 0.12, type = 'sine', v = 0.14, when = 0) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.03);
+    } catch (e) {}
+  }
+  const SFX = {
+    tap: () => tone(700, 0.05, 'triangle', 0.07),
+    ok: () => { tone(660, 0.1, 'triangle'); tone(990, 0.16, 'triangle', 0.14, 0.08); },
+    bad: () => { tone(220, 0.18, 'square', 0.06); tone(160, 0.22, 'square', 0.06, 0.1); },
+    win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.14, i * 0.11)),
+    pop: () => tone(880 + Math.random() * 300, 0.07, 'sine', 0.12),
+    lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, 'triangle', 0.12, i * 0.14)),
+  };
+  const sound = (k) => { if (!muted && SFX[k]) SFX[k](); };
+  const vibrate = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  function best(key, v, low) {
+    let b = null;
+    try { const s = localStorage.getItem('lc-' + key); b = s == null ? null : +s; } catch (e) {}
+    if (v != null && (b == null || (low ? v < b : v > b))) { b = v; try { localStorage.setItem('lc-' + key, v); } catch (e) {} }
+    return b == null ? 0 : b;
+  }
+  let voices = [];
+  const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };
+  try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+  const canSay = () => 'speechSynthesis' in window;
+  function say(text, lang = 'en-US') {
+    if (muted || !canSay()) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = 0.85;
+      const v = voices.find((x) => x.lang === lang) || voices.find((x) => x.lang && x.lang.slice(0, 2) === lang.slice(0, 2));
+      if (v) u.voice = v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  const sample = (a, n) => shuffle(a.slice()).slice(0, n);
+  function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  const shake = (el) => restart(el, 'shake');
+  const bounce = (el) => restart(el, 'bounce');
+  function floatText(text, x, y, color) {
+    const d = document.createElement('div'); d.className = 'fx'; d.textContent = text;
+    d.style.left = x - 20 + 'px'; d.style.top = y - 20 + 'px'; d.style.color = color || '#fff';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 850);
+  }
+  function confetti(n = 120) {
+    const cv = document.createElement('canvas'); cv.className = 'fxcv'; document.body.appendChild(cv);
+    const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const x = cv.getContext('2d'), cols = ['#f43f5e', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#fb923c'];
+    const ps = Array.from({ length: n }, () => ({ x: cv.width / 2 + (Math.random() - 0.5) * cv.width * 0.3, y: cv.height * 0.35, vx: (Math.random() - 0.5) * 18 * dpr, vy: (-Math.random() * 16 - 6) * dpr, r: Math.random() * 6, c: pick(cols), s: (4 + Math.random() * 5) * dpr }));
+    let f = 0;
+    (function step() {
+      x.clearRect(0, 0, cv.width, cv.height);
+      for (const p of ps) { p.vy += 0.6 * dpr; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.r += 0.2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+      if (++f < 110) requestAnimationFrame(step); else cv.remove();
+    })();
+  }
+  let ov = null;
+  function overlay(o) {
+    if (!ov) { ov = document.createElement('div'); ov.className = 'ov'; document.body.appendChild(ov); }
+    if (!o) { ov.hidden = true; return; }
+    ov.innerHTML = `<div class="ovc">${o.tag ? `<span class="tag">${o.tag}</span>` : ''}<div class="big">${o.emoji || '🎮'}</div><h1>${o.title || ''}</h1>${o.score != null ? `<div class="score">${o.score}</div><div class="sub">${o.scoreLabel || ''}</div>` : ''}${o.text ? `<p>${o.text}</p>` : ''}${o.extra ? `<div class="extra">${o.extra}</div>` : ''}<div class="row"><button class="btn" id="ov-go">${o.button || 'Chơi ngay'}</button>${o.alt ? `<button class="btn alt" id="ov-alt">${o.alt}</button>` : ''}</div></div>`;
+    ov.hidden = false;
+    $('#ov-go').onclick = () => { sound('tap'); ov.hidden = true; o.onGo && o.onGo(); };
+    if (o.alt) $('#ov-alt').onclick = () => { sound('tap'); ov.hidden = true; o.onAlt && o.onAlt(); };
+    if (o.onReady) o.onReady(ov);
+  }
+  function muteButton(el) {
+    if (!el) return;
+    const paint = () => { el.textContent = muted ? '🔇' : '🔊'; };
+    paint();
+    el.onclick = () => { muted = !muted; try { localStorage.setItem('lc-mute', muted ? '1' : '0'); } catch (e) {} paint(); if (!muted) sound('tap'); };
+  }
+  document.addEventListener('DOMContentLoaded', () => muteButton($('#mute')));
+  return { $, sound, vibrate, best, say, canSay, shuffle, rand, pick, sample, shake, bounce, floatText, confetti, overlay, tone, isMuted: () => muted };
+})();
+</script>
+<script>
+(() => {
+  const $ = K.$;
+  const EASY = 'mẹ bố bà ông em anh chị nhà cửa sân cây hoa lá quả cá gà mèo chó bò trâu vịt mưa nắng gió mây trời sông núi biển đồng lúa ngô khoai bánh cơm canh rau trà sữa bàn ghế sách vở bút thước mũ áo quần giày dép tay chân mắt mũi miệng tai đỏ xanh vàng tím trắng đen'.split(' ');
+  const HARD = 'trường học bạn yêu nước quê hương tiếng việt chữ viết đọc nghĩ thương nhớ vui buồn khoẻ mạnh giỏi chăm ngoan thầy giáo đường phố chợ xe buýt thuyền điện thoại máy tính kẹo bưởi xoài nhãn chuối dừa phượng sen đào mai cúc tết trăng sao gương thuốc ngựa hươu'.split(' ');
+  const TONES = { '́': 's', '̀': 'f', '̉': 'r', '̃': 'x', '̣': 'j' };
+  const TONE_OF = { s: '́', f: '̀', r: '̉', x: '̃', j: '̣' };
+  const MOD = { 'â': 'aa', 'ă': 'aw', 'ê': 'ee', 'ô': 'oo', 'ơ': 'ow', 'ư': 'uw', 'đ': 'dd' };
+  // so sánh theo chữ gốc + thanh, không phụ thuộc vị trí đặt dấu (hòa = hoà)
+  function key(s) {
+    const d = s.normalize('NFD').toLowerCase(); let tone = '', base = '';
+    for (const ch of d) { if (TONES[ch]) tone = TONES[ch]; else base += ch; }
+    return base.normalize('NFC') + '|' + tone;
+  }
+  function telexToKey(raw) {
+    let s = raw.toLowerCase();
+    if (/[^\x00-\x7f]/.test(s)) return key(s);
+    const fv = s.search(/[aeiouy]/); let tone = '';
+    if (fv >= 0) { let out = s.slice(0, fv + 1); for (const ch of s.slice(fv + 1)) { if ('sfrxj'.includes(ch)) tone = ch; else if (ch === 'z') tone = ''; else out += ch; } s = out; }
+    s = s.replace(/dd/g, 'đ').replace(/uow/g, 'ươ').replace(/aa/g, 'â').replace(/ee/g, 'ê').replace(/oo/g, 'ô').replace(/aw/g, 'ă').replace(/ow/g, 'ơ').replace(/uw/g, 'ư');
+    if (s.includes('w')) { s = s.replace(/w/g, ''); if (/uo/.test(s)) s = s.replace('uo', 'ươ'); else s = s.replace(/[aou]/, (c) => ({ a: 'ă', o: 'ơ', u: 'ư' })[c]); }
+    return s + '|' + tone;
+  }
+  function toTelex(w) {
+    let base = '', tone = '';
+    for (const ch of w.normalize('NFD')) { if (TONES[ch]) tone = TONES[ch]; else base += ch; }
+    base = [...base.normalize('NFC')].map((c) => MOD[c] || c).join('');
+    return base.replace('uwow', 'uow') + tone;
+  }
+  let words, score, lives, t0, last, spawnT, run = false, hintOn = true, raf, typed;
+  const fd = $('#fd'), inp = $('#in');
+  function start() {
+    fd.innerHTML = ''; words = []; score = 0; lives = 3; typed = 0; spawnT = 0; last = 0; t0 = performance.now();
+    $('#sc').textContent = 0; $('#lv').textContent = 3; inp.value = ''; run = true;
+    try { inp.focus(); } catch (e) {}
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  }
+  function speed() { return 26 + score * 1.6; }
+  function spawn() {
+    const pool = score < 8 ? EASY : score < 20 ? EASY.concat(HARD) : HARD;
+    let w; do { w = K.pick(pool); } while (words.some((x) => x.w === w));
+    const el = document.createElement('div'); el.className = 'w';
+    el.innerHTML = w + (hintOn ? `<small>${toTelex(w)}</small>` : '');
+    const x = 14 + Math.random() * 72; el.style.left = x + '%'; el.style.top = '-40px'; fd.appendChild(el);
+    words.push({ w, k: key(w), el, y: -40, x });
+  }
+  function loop(t) {
+    if (!run) return;
+    const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t; spawnT -= dt;
+    const gap = Math.max(1.1, 3 - score * 0.06);
+    if (spawnT <= 0 && words.length < 6) { spawn(); spawnT = gap; }
+    const H = fd.clientHeight || 400; let low = null;
+    for (const o of words.slice()) {
+      o.y += speed() * dt; o.el.style.top = o.y + 'px';
+      if (o.y > H - 40) { miss(o); continue; }
+      if (!low || o.y > low.y) low = o;
+    }
+    words.forEach((o) => o.el.classList.toggle('low', o === low));
+    raf = requestAnimationFrame(loop);
+  }
+  function miss(o) {
+    o.el.remove(); words = words.filter((x) => x !== o); lives--; $('#lv').textContent = lives;
+    K.sound('bad'); K.vibrate(80); K.shake(fd);
+    $('#msg').textContent = `Lỡ mất chữ "${o.w}". Gõ Telex là: ${toTelex(o.w)}`;
+    if (lives <= 0) end();
+  }
+  function submit(v) {
+    v = v.trim(); if (!v || !run) return;
+    const k = telexToKey(v), cand = words.filter((o) => o.k === k).sort((a, b) => b.y - a.y)[0];
+    if (cand) {
+      const b = document.createElement('div'); b.className = 'boom'; b.textContent = '✨'; b.style.left = cand.x + '%'; b.style.top = cand.y + 'px'; fd.appendChild(b); setTimeout(() => b.remove(), 600);
+      cand.el.remove(); words = words.filter((o) => o !== cand); score++; typed += [...cand.w].length;
+      $('#sc').textContent = score; K.sound('ok');
+      if (score % 10 === 0) { K.floatText(fd, 'Nhanh hơn rồi! 🚀'); K.sound('win'); }
+      inp.value = '';
+    } else { K.sound('tap'); K.shake(inp); inp.select && inp.select(); $('#msg').textContent = `"${v}" chưa khớp chữ nào đang rơi. Xem gợi ý Telex dưới mỗi chữ nhé.`; }
+  }
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(inp.value); } });
+  inp.addEventListener('input', () => {
+    const v = inp.value;
+    if (/\s$/.test(v)) return submit(v);
+    if (/[^\x00-\x7f]/.test(v) && words.some((o) => o.w === v.normalize('NFC').toLowerCase())) submit(v);
+  });
+  $('#hint').onclick = () => { hintOn = !hintOn; $('#hint').classList.toggle('on', hintOn); $('#hint').textContent = hintOn ? 'Bật' : 'Tắt'; };
+  function end() {
+    run = false; cancelAnimationFrame(raf); inp.blur && inp.blur();
+    const mins = (performance.now() - t0) / 60000, wpm = Math.round(score / Math.max(mins, 0.25));
+    const best = K.best('go-tv', score);
+    if (score >= 15) { K.sound('win'); K.confetti(); } else K.sound('lose');
+    K.overlay({ emoji: score >= 30 ? '🏆' : score >= 15 ? '⚡' : '⌨️', title: score >= 30 ? 'Ngón tay thần tốc!' : score >= 15 ? 'Gõ giỏi lắm!' : 'Luyện thêm chút nữa nhé!', score: score, scoreLabel: `chữ gõ đúng · kỷ lục ${best}`, text: `Tốc độ khoảng ${wpm} chữ mỗi phút. Mẹo: đặt hai ngón trỏ lên phím F và J, mắt nhìn màn hình, không nhìn bàn phím.`, button: 'Chơi lại', onGo: start });
+  }
+  K.overlay({ tag: 'Góc Kỹ Năng · Làm Chơi', emoji: '⌨️', title: 'Luyện Gõ Tiếng Việt', text: 'Chữ rơi từ trên xuống, gõ thật nhanh trước khi chữ chạm đất. Gõ có dấu bằng bàn phím tiếng Việt, hoặc gõ kiểu Telex như gợi ý dưới mỗi chữ. Lỡ 3 chữ là hết lượt.', onGo: start });
+  window.__telex = { key, telexToKey, toTelex };
+})();
+</script>
+</body></html>

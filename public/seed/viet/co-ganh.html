@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1e3a8a"><title>Cờ Gánh</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;color:#fff;background:radial-gradient(130% 100% at 15% 0%,var(--bg1),var(--bg2) 70%);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(10px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.top{width:100%;max-width:600px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:40px}
+.title{font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.pills{display:flex;gap:6px;flex-shrink:0}
+.pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);padding:5px 11px;border-radius:999px;font-weight:800;font-size:15px;white-space:nowrap;min-width:44px;text-align:center}
+.icon-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;width:36px;height:36px;font-size:17px;padding:0;flex-shrink:0}
+.stage{flex:1;width:100%;max-width:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:0;position:relative}
+.panel{background:rgba(255,255,255,.96);color:#232543;border-radius:24px;box-shadow:0 12px 34px rgba(0,0,0,.22);padding:18px;width:100%}
+.btn{font-weight:900;border:0;border-radius:16px;padding:14px 30px;font-size:20px;background:var(--accent);color:var(--ink,#fff);box-shadow:0 5px 0 var(--accent-d,rgba(0,0,0,.28));transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--accent-d,rgba(0,0,0,.28))}
+.btn.alt{background:#eef0fb;color:#3b3f6b;box-shadow:0 5px 0 #cfd3ea}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.choice{font-weight:800;font-size:clamp(18px,5.2vw,26px);background:#fff;color:#232543;border:0;border-radius:18px;padding:16px 8px;min-height:64px;box-shadow:0 5px 0 rgba(20,20,60,.18);transition:transform .08s,background .15s}
+.choice:active{transform:translateY(3px)}
+.choice.ok{background:#22c55e;color:#fff;box-shadow:0 5px 0 #15803d}
+.choice.bad{background:#ef4444;color:#fff;box-shadow:0 5px 0 #b91c1c}
+.choice:disabled{cursor:default}
+.bar{height:12px;width:100%;background:rgba(255,255,255,.22);border-radius:99px;overflow:hidden;flex-shrink:0}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#fde047,#facc15);border-radius:99px;transition:width .25s linear}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,10,40,.5);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:50}
+.ov[hidden]{display:none}
+.ovc{background:#fff;color:#232543;border-radius:28px;padding:26px 22px 22px;max-width:390px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:pop .4s cubic-bezier(.2,1.5,.4,1);max-height:100%;overflow:auto}
+.ovc .big{font-size:68px;line-height:1.1;filter:drop-shadow(0 6px 8px rgba(0,0,0,.15))}
+.ovc h1{margin:8px 0 6px;font-size:27px;line-height:1.2;color:var(--head,#232543)}
+.ovc p{margin:0 0 14px;line-height:1.55;color:#555a7e;font-size:16px}
+.ovc .score{font-size:52px;font-weight:900;color:var(--accent);line-height:1.1}
+.ovc .sub{font-size:14px;color:#7a7fa3;margin-bottom:16px}
+.ovc .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ovc .extra{margin:0 0 14px}
+.tag{display:inline-block;background:#eef0fb;color:#4b4f80;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:4px}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes bounce{40%{transform:scale(1.12)}}
+@keyframes floatup{to{transform:translateY(-60px);opacity:0}}
+.shake{animation:shake .4s}
+.bounce{animation:bounce .35s}
+.fx{position:fixed;pointer-events:none;font-weight:900;font-size:26px;z-index:40;animation:floatup .8s ease-out forwards;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.hint{font-size:14px;opacity:.85;text-align:center}
+.fxcv{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+:root{--bg1:#93c5fd;--bg2:#1e3a8a;--accent:#f59e0b;--accent-d:#b45309}
+.side{display:flex;justify-content:space-between;width:100%;font-weight:900;font-size:16px;background:rgba(255,255,255,.18);border-radius:14px;padding:6px 12px}
+.side.turn{background:#fff;color:#1e3a8a}
+svg.bd{width:100%;max-width:440px;aspect-ratio:1;background:#fde68a;border-radius:22px;box-shadow:0 8px 0 rgba(0,0,0,.25);touch-action:manipulation}
+svg.bd line{stroke:#92400e;stroke-width:3;stroke-linecap:round}
+.pc{transition:cx .25s,cy .25s,fill .3s}
+.tg{fill:#22c55e;opacity:.55}
+</style></head><body>
+<div class="app">
+  <div class="top"><div class="title">🔴 Cờ Gánh</div><div class="pills"><span class="pill" id="mv">Nước 0</span></div><button class="icon-btn" id="mute"></button></div>
+  <div class="stage">
+    <div class="side" id="sAI"><span>🤖 Máy (quân xanh)</span><span id="cAI">8 quân</span></div>
+    <svg class="bd" id="bd" viewBox="-42 -42 484 484"></svg>
+    <div class="side turn" id="sP"><span>🙂 Bạn (quân đỏ)</span><span id="cP">8 quân</span></div>
+    <div class="hint" id="msg">Chạm quân đỏ của bạn, rồi chạm chấm xanh để đi.</div>
+  </div>
+</div>
+<script>const K = (() => {
+  const $ = (s) => document.querySelector(s);
+  let ac = null, muted = false;
+  try { muted = localStorage.getItem('lc-mute') === '1'; } catch (e) {}
+  function tone(f, d = 0.12, type = 'sine', v = 0.14, when = 0) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.03);
+    } catch (e) {}
+  }
+  const SFX = {
+    tap: () => tone(700, 0.05, 'triangle', 0.07),
+    ok: () => { tone(660, 0.1, 'triangle'); tone(990, 0.16, 'triangle', 0.14, 0.08); },
+    bad: () => { tone(220, 0.18, 'square', 0.06); tone(160, 0.22, 'square', 0.06, 0.1); },
+    win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.14, i * 0.11)),
+    pop: () => tone(880 + Math.random() * 300, 0.07, 'sine', 0.12),
+    lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, 'triangle', 0.12, i * 0.14)),
+  };
+  const sound = (k) => { if (!muted && SFX[k]) SFX[k](); };
+  const vibrate = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  function best(key, v, low) {
+    let b = null;
+    try { const s = localStorage.getItem('lc-' + key); b = s == null ? null : +s; } catch (e) {}
+    if (v != null && (b == null || (low ? v < b : v > b))) { b = v; try { localStorage.setItem('lc-' + key, v); } catch (e) {} }
+    return b == null ? 0 : b;
+  }
+  let voices = [];
+  const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };
+  try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+  const canSay = () => 'speechSynthesis' in window;
+  function say(text, lang = 'en-US') {
+    if (muted || !canSay()) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = 0.85;
+      const v = voices.find((x) => x.lang === lang) || voices.find((x) => x.lang && x.lang.slice(0, 2) === lang.slice(0, 2));
+      if (v) u.voice = v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  const sample = (a, n) => shuffle(a.slice()).slice(0, n);
+  function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  const shake = (el) => restart(el, 'shake');
+  const bounce = (el) => restart(el, 'bounce');
+  function floatText(text, x, y, color) {
+    const d = document.createElement('div'); d.className = 'fx'; d.textContent = text;
+    d.style.left = x - 20 + 'px'; d.style.top = y - 20 + 'px'; d.style.color = color || '#fff';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 850);
+  }
+  function confetti(n = 120) {
+    const cv = document.createElement('canvas'); cv.className = 'fxcv'; document.body.appendChild(cv);
+    const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const x = cv.getContext('2d'), cols = ['#f43f5e', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#fb923c'];
+    const ps = Array.from({ length: n }, () => ({ x: cv.width / 2 + (Math.random() - 0.5) * cv.width * 0.3, y: cv.height * 0.35, vx: (Math.random() - 0.5) * 18 * dpr, vy: (-Math.random() * 16 - 6) * dpr, r: Math.random() * 6, c: pick(cols), s: (4 + Math.random() * 5) * dpr }));
+    let f = 0;
+    (function step() {
+      x.clearRect(0, 0, cv.width, cv.height);
+      for (const p of ps) { p.vy += 0.6 * dpr; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.r += 0.2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+      if (++f < 110) requestAnimationFrame(step); else cv.remove();
+    })();
+  }
+  let ov = null;
+  function overlay(o) {
+    if (!ov) { ov = document.createElement('div'); ov.className = 'ov'; document.body.appendChild(ov); }
+    if (!o) { ov.hidden = true; return; }
+    ov.innerHTML = `<div class="ovc">${o.tag ? `<span class="tag">${o.tag}</span>` : ''}<div class="big">${o.emoji || '🎮'}</div><h1>${o.title || ''}</h1>${o.score != null ? `<div class="score">${o.score}</div><div class="sub">${o.scoreLabel || ''}</div>` : ''}${o.text ? `<p>${o.text}</p>` : ''}${o.extra ? `<div class="extra">${o.extra}</div>` : ''}<div class="row"><button class="btn" id="ov-go">${o.button || 'Chơi ngay'}</button>${o.alt ? `<button class="btn alt" id="ov-alt">${o.alt}</button>` : ''}</div></div>`;
+    ov.hidden = false;
+    $('#ov-go').onclick = () => { sound('tap'); ov.hidden = true; o.onGo && o.onGo(); };
+    if (o.alt) $('#ov-alt').onclick = () => { sound('tap'); ov.hidden = true; o.onAlt && o.onAlt(); };
+    if (o.onReady) o.onReady(ov);
+  }
+  function muteButton(el) {
+    if (!el) return;
+    const paint = () => { el.textContent = muted ? '🔇' : '🔊'; };
+    paint();
+    el.onclick = () => { muted = !muted; try { localStorage.setItem('lc-mute', muted ? '1' : '0'); } catch (e) {} paint(); if (!muted) sound('tap'); };
+  }
+  document.addEventListener('DOMContentLoaded', () => muteButton($('#mute')));
+  return { $, sound, vibrate, best, say, canSay, shuffle, rand, pick, sample, shake, bounce, floatText, confetti, overlay, tone, isMuted: () => muted };
+})();
+</script>
+<script>
+(() => {
+  const $ = K.$, bd = $('#bd'), S = 100, MAXM = 150;
+  const ok = (r, c) => r >= 0 && r < 5 && c >= 0 && c < 5;
+  const diag = (r, c) => (r + c) % 2 === 0;
+  function dirs(r, c) { const d = [[0, 1], [1, 0], [0, -1], [-1, 0]]; if (diag(r, c)) d.push([1, 1], [1, -1], [-1, 1], [-1, -1]); return d; }
+  function nbrs(r, c) { return dirs(r, c).map(([a, b]) => [r + a, c + b]).filter(([x, y]) => ok(x, y)); }
+  let g, turn, sel, busy, moves, over;
+  function init() {
+    g = Array.from({ length: 5 }, () => Array(5).fill(0));
+    for (let c = 0; c < 5; c++) { g[0][c] = 2; g[4][c] = 1; }
+    g[1][0] = g[1][4] = g[2][4] = 2; g[3][0] = g[3][4] = g[2][0] = 1;
+  }
+  const count = (b, p) => b.flat().filter((x) => x === p).length;
+  function legal(b, p) { const out = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) if (b[r][c] === p) for (const [x, y] of nbrs(r, c)) if (!b[x][y]) out.push([r, c, x, y]); return out; }
+  // đi một nước: gánh rồi vây (chẹt)
+  function apply(b0, [r, c, x, y]) {
+    const b = b0.map((row) => row.slice()), p = b[r][c], o = 3 - p; b[r][c] = 0; b[x][y] = p; let conv = [];
+    const axes = [[0, 1], [1, 0]]; if (diag(x, y)) axes.push([1, 1], [1, -1]);
+    for (const [a, d] of axes) { const r1 = x + a, c1 = y + d, r2 = x - a, c2 = y - d; if (ok(r1, c1) && ok(r2, c2) && b[r1][c1] === o && b[r2][c2] === o) { b[r1][c1] = b[r2][c2] = p; conv.push([r1, c1], [r2, c2]); } }
+    const seen = new Set();
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+      if (b[i][j] !== o || seen.has(i * 5 + j)) continue;
+      const grp = [], st = [[i, j]]; let free = false; seen.add(i * 5 + j);
+      while (st.length) { const [u, v] = st.pop(); grp.push([u, v]); for (const [s, t] of nbrs(u, v)) { if (!b[s][t]) free = true; else if (b[s][t] === o && !seen.has(s * 5 + t)) { seen.add(s * 5 + t); st.push([s, t]); } } }
+      if (!free) { grp.forEach(([u, v]) => b[u][v] = p); conv = conv.concat(grp); }
+    }
+    return { b, conv };
+  }
+  function score(b) { return count(b, 2) - count(b, 1); }
+  function ai() {
+    let best = -1e9, pick = null;
+    for (const m of legal(g, 2)) {
+      const r = apply(g, m); let worst = 1e9;
+      const reps = legal(r.b, 1);
+      if (!reps.length || !count(r.b, 1)) worst = 100;
+      for (const m2 of reps) { const r2 = apply(r.b, m2); let mx = -1e9; const rr = legal(r2.b, 2); if (!rr.length) mx = -100; for (const m3 of rr) mx = Math.max(mx, score(apply(r2.b, m3).b)); worst = Math.min(worst, mx); }
+      const sc = worst + Math.random() * 0.5;
+      if (sc > best) { best = sc; pick = m; }
+    }
+    return pick;
+  }
+  function draw(flash = []) {
+    let h = '';
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) for (const [x, y] of nbrs(r, c)) if (x * 5 + y > r * 5 + c) h += `<line x1="${c * S}" y1="${r * S}" x2="${y * S}" y2="${x * S}"/>`;
+    const tg = sel ? legal(g, 1).filter((m) => m[0] === sel[0] && m[1] === sel[1]) : [];
+    tg.forEach(([, , x, y]) => h += `<circle class="tg" cx="${y * S}" cy="${x * S}" r="20" data-t="${x},${y}"/>`);
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+      const p = g[r][c]; if (!p) continue;
+      const fl = flash.some(([a, b]) => a === r && b === c), isSel = sel && sel[0] === r && sel[1] === c;
+      h += `<circle class="pc" data-p="${r},${c}" cx="${c * S}" cy="${r * S}" r="${isSel ? 33 : 29}" fill="${p === 1 ? '#dc2626' : '#2563eb'}" stroke="${fl ? '#facc15' : isSel ? '#fff' : 'rgba(0,0,0,.35)'}" stroke-width="${fl || isSel ? 7 : 3}"/>`;
+    }
+    bd.innerHTML = h;
+    $('#cP').textContent = count(g, 1) + ' quân'; $('#cAI').textContent = count(g, 2) + ' quân';
+    $('#mv').textContent = 'Nước ' + moves; $('#sP').classList.toggle('turn', turn === 1); $('#sAI').classList.toggle('turn', turn === 2);
+  }
+  bd.addEventListener('click', (e) => {
+    if (turn !== 1 || busy || over) return;
+    const t = e.target.closest('[data-t]'), p = e.target.closest('[data-p]');
+    if (t && sel) { const [x, y] = t.dataset.t.split(',').map(Number); do1([sel[0], sel[1], x, y]); return; }
+    if (p) { const [r, c] = p.dataset.p.split(',').map(Number); if (g[r][c] === 1) { sel = sel && sel[0] === r && sel[1] === c ? null : [r, c]; K.sound('tap'); draw(); } }
+  });
+  function do1(m) {
+    sel = null; const who = g[m[0]][m[1]], r = apply(g, m); g = r.b; moves++;
+    draw(r.conv); K.sound(r.conv.length ? 'ok' : 'pop');
+    if (r.conv.length) { $('#msg').textContent = `${who === 1 ? 'Bạn' : 'Máy'} ăn được ${r.conv.length} quân!`; if (who === 1) K.floatText(bd, `+${r.conv.length} quân`); }
+    else $('#msg').textContent = who === 1 ? 'Máy đang nghĩ…' : 'Đến lượt bạn.';
+    turn = 3 - who;
+    if (!count(g, turn) || !legal(g, turn).length) return end(turn === 1 ? 'lose' : 'win');
+    if (moves >= MAXM) return end(count(g, 1) > count(g, 2) ? 'win' : count(g, 1) < count(g, 2) ? 'lose' : 'tie', true);
+    if (turn === 2) { busy = true; draw(r.conv); setTimeout(() => { busy = false; do1(ai()); }, 650); }
+  }
+  function end(res, long) {
+    over = true; draw(); K.best('co-ganh-win', res === 'win' ? 1 : 0);
+    if (res === 'win') { K.sound('win'); K.confetti(); } else K.sound(res === 'tie' ? 'ok' : 'lose');
+    K.overlay({ emoji: res === 'win' ? '🏆' : res === 'tie' ? '🤝' : '🤖', title: res === 'win' ? 'Bạn thắng rồi!' : res === 'tie' ? 'Hoà nhau!' : 'Máy thắng ván này', score: `${count(g, 1)} : ${count(g, 2)}`, scoreLabel: 'quân đỏ : quân xanh', text: long ? `Đã đi ${MAXM} nước, bên nhiều quân hơn thắng.` : 'Mẹo: đứng vào giữa hai quân đối thủ để gánh, và đừng để quân mình bị dồn vào góc.', button: 'Chơi ván mới', onGo: start });
+  }
+  function start() { init(); turn = 1; sel = null; busy = false; moves = 0; over = false; $('#msg').textContent = 'Chạm quân đỏ của bạn, rồi chạm chấm xanh để đi.'; draw(); }
+  K.overlay({ tag: 'Góc Game Dân Gian · Làm Chơi', emoji: '🔴', title: 'Cờ Gánh', text: 'Mỗi bên 8 quân, mỗi lượt đi một bước theo đường kẻ. Đi vào giữa hai quân địch nằm thẳng hàng thì "gánh" cả hai thành quân mình. Quân địch bị vây kín không còn đường đi cũng thành quân mình. Ăn hết quân đối thủ là thắng.', onGo: start });
+})();
+</script>
+</body></html>

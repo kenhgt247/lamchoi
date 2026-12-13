@@ -13,6 +13,7 @@ import { RESERVED } from './lib/auth.js';
 import { scanFiles, scanText } from './lib/scan.js';
 import { TET_GAMES } from './data/seed-tet.js';
 import { HOC_GAMES } from './data/seed-hoc.js';
+import { VIET_GAMES } from './data/seed-viet.js';
 import { CATEGORIES, LICENSES, AI_TOOLS } from './data/sample.js';
 
 const DAILY_LIMIT = 10;
@@ -528,8 +529,8 @@ export async function handleApi(request, env, user, path, ctx) {
     return json({ ok: true });
   }
   // Đăng các gói game làm sẵn (public/seed/<gói>/<slug>.html + <slug>.webp) dưới tài khoản quản trị viên đang đăng nhập
-  const seedPacks = { 'seed-tet': ['tet', TET_GAMES], 'seed-hoc': ['hoc', HOC_GAMES] };
-  m = path.match(/^\/api\/admin\/(seed-tet|seed-hoc)$/);
+  const seedPacks = { 'seed-tet': ['tet', TET_GAMES], 'seed-hoc': ['hoc', HOC_GAMES], 'seed-viet': ['viet', VIET_GAMES] };
+  m = path.match(/^\/api\/admin\/(seed-tet|seed-hoc|seed-viet)$/);
   if (m) {
     if (!user?.isAdmin) return fail('forbidden', 403);
     const [dir, games] = seedPacks[m[1]];
