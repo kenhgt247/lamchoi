@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0ea5e9"><title>Bé Ghép Vần</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;color:#fff;background:radial-gradient(130% 100% at 15% 0%,var(--bg1),var(--bg2) 70%);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(10px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.top{width:100%;max-width:600px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:40px}
+.title{font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.pills{display:flex;gap:6px;flex-shrink:0}
+.pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);padding:5px 11px;border-radius:999px;font-weight:800;font-size:15px;white-space:nowrap;min-width:44px;text-align:center}
+.icon-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;width:36px;height:36px;font-size:17px;padding:0;flex-shrink:0}
+.stage{flex:1;width:100%;max-width:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:0;position:relative}
+.panel{background:rgba(255,255,255,.96);color:#232543;border-radius:24px;box-shadow:0 12px 34px rgba(0,0,0,.22);padding:18px;width:100%}
+.btn{font-weight:900;border:0;border-radius:16px;padding:14px 30px;font-size:20px;background:var(--accent);color:var(--ink,#fff);box-shadow:0 5px 0 var(--accent-d,rgba(0,0,0,.28));transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--accent-d,rgba(0,0,0,.28))}
+.btn.alt{background:#eef0fb;color:#3b3f6b;box-shadow:0 5px 0 #cfd3ea}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.choice{font-weight:800;font-size:clamp(18px,5.2vw,26px);background:#fff;color:#232543;border:0;border-radius:18px;padding:16px 8px;min-height:64px;box-shadow:0 5px 0 rgba(20,20,60,.18);transition:transform .08s,background .15s}
+.choice:active{transform:translateY(3px)}
+.choice.ok{background:#22c55e;color:#fff;box-shadow:0 5px 0 #15803d}
+.choice.bad{background:#ef4444;color:#fff;box-shadow:0 5px 0 #b91c1c}
+.choice:disabled{cursor:default}
+.bar{height:12px;width:100%;background:rgba(255,255,255,.22);border-radius:99px;overflow:hidden;flex-shrink:0}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#fde047,#facc15);border-radius:99px;transition:width .25s linear}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,10,40,.5);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:50}
+.ov[hidden]{display:none}
+.ovc{background:#fff;color:#232543;border-radius:28px;padding:26px 22px 22px;max-width:390px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:pop .4s cubic-bezier(.2,1.5,.4,1);max-height:100%;overflow:auto}
+.ovc .big{font-size:68px;line-height:1.1;filter:drop-shadow(0 6px 8px rgba(0,0,0,.15))}
+.ovc h1{margin:8px 0 6px;font-size:27px;line-height:1.2;color:var(--head,#232543)}
+.ovc p{margin:0 0 14px;line-height:1.55;color:#555a7e;font-size:16px}
+.ovc .score{font-size:52px;font-weight:900;color:var(--accent);line-height:1.1}
+.ovc .sub{font-size:14px;color:#7a7fa3;margin-bottom:16px}
+.ovc .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ovc .extra{margin:0 0 14px}
+.tag{display:inline-block;background:#eef0fb;color:#4b4f80;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:4px}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes bounce{40%{transform:scale(1.12)}}
+@keyframes floatup{to{transform:translateY(-60px);opacity:0}}
+.shake{animation:shake .4s}
+.bounce{animation:bounce .35s}
+.fx{position:fixed;pointer-events:none;font-weight:900;font-size:26px;z-index:40;animation:floatup .8s ease-out forwards;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.hint{font-size:14px;opacity:.85;text-align:center}
+.fxcv{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+:root{--bg1:#7dd3fc;--bg2:#0c4a6e;--accent:#f97316;--accent-d:#c2410c}
+.pic{font-size:clamp(84px,26vw,130px);line-height:1;filter:drop-shadow(0 8px 6px rgba(0,0,0,.25))}
+.eq{display:flex;align-items:center;gap:8px;font-weight:900;font-size:clamp(26px,8vw,40px)}
+.slot{min-width:72px;height:68px;border-radius:18px;background:rgba(255,255,255,.2);border:3px dashed rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;padding:0 10px;transition:background .2s}
+.slot.f{background:#fff;color:#0c4a6e;border-style:solid;border-color:#fff}
+.slot.w{background:#22c55e;color:#fff;border-color:#22c55e;min-width:100px}
+.rowlbl{font-size:13px;font-weight:800;opacity:.85;margin-bottom:-8px;letter-spacing:.5px}
+.tiles{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.tile{font-weight:900;font-size:clamp(24px,7vw,32px);min-width:78px;height:62px;border:0;border-radius:16px;background:#fff;color:#0c4a6e;box-shadow:0 5px 0 rgba(0,0,0,.2);padding:0 14px}
+.tile.v{background:#fef3c7;color:#92400e}
+.tile.on{background:var(--accent);color:#fff;box-shadow:0 5px 0 var(--accent-d)}
+.tile:active{transform:translateY(3px)}
+.say{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px}
+</style></head><body>
+<div class="app">
+  <div class="top"><div class="title">🔤 Bé Ghép Vần</div><div class="pills"><span class="pill">⭐ <b id="sc">0</b></span><span class="pill" id="qn">1/10</span></div><button class="icon-btn" id="mute"></button></div>
+  <div class="bar"><i id="prog" style="width:0"></i></div>
+  <div class="stage">
+    <div class="pic" id="pic">🐟</div>
+    <div class="eq"><div class="slot" id="s1"></div>+<div class="slot" id="s2"></div>=<div class="slot" id="s3">?</div></div>
+    <div class="rowlbl">ÂM ĐẦU</div><div class="tiles" id="t1"></div>
+    <div class="rowlbl">VẦN</div><div class="tiles" id="t2"></div>
+    <button class="say" id="say" hidden>🔊 Nghe đọc</button>
+  </div>
+</div>
+<script>const K = (() => {
+  const $ = (s) => document.querySelector(s);
+  let ac = null, muted = false;
+  try { muted = localStorage.getItem('lc-mute') === '1'; } catch (e) {}
+  function tone(f, d = 0.12, type = 'sine', v = 0.14, when = 0) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.03);
+    } catch (e) {}
+  }
+  const SFX = {
+    tap: () => tone(700, 0.05, 'triangle', 0.07),
+    ok: () => { tone(660, 0.1, 'triangle'); tone(990, 0.16, 'triangle', 0.14, 0.08); },
+    bad: () => { tone(220, 0.18, 'square', 0.06); tone(160, 0.22, 'square', 0.06, 0.1); },
+    win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.14, i * 0.11)),
+    pop: () => tone(880 + Math.random() * 300, 0.07, 'sine', 0.12),
+    lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, 'triangle', 0.12, i * 0.14)),
+  };
+  const sound = (k) => { if (!muted && SFX[k]) SFX[k](); };
+  const vibrate = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  function best(key, v, low) {
+    let b = null;
+    try { const s = localStorage.getItem('lc-' + key); b = s == null ? null : +s; } catch (e) {}
+    if (v != null && (b == null || (low ? v < b : v > b))) { b = v; try { localStorage.setItem('lc-' + key, v); } catch (e) {} }
+    return b == null ? 0 : b;
+  }
+  let voices = [];
+  const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };
+  try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+  const canSay = () => 'speechSynthesis' in window;
+  function say(text, lang = 'en-US') {
+    if (muted || !canSay()) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = 0.85;
+      const v = voices.find((x) => x.lang === lang) || voices.find((x) => x.lang && x.lang.slice(0, 2) === lang.slice(0, 2));
+      if (v) u.voice = v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  const sample = (a, n) => shuffle(a.slice()).slice(0, n);
+  function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  const shake = (el) => restart(el, 'shake');
+  const bounce = (el) => restart(el, 'bounce');
+  function floatText(text, x, y, color) {
+    const d = document.createElement('div'); d.className = 'fx'; d.textContent = text;
+    d.style.left = x - 20 + 'px'; d.style.top = y - 20 + 'px'; d.style.color = color || '#fff';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 850);
+  }
+  function confetti(n = 120) {
+    const cv = document.createElement('canvas'); cv.className = 'fxcv'; document.body.appendChild(cv);
+    const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const x = cv.getContext('2d'), cols = ['#f43f5e', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#fb923c'];
+    const ps = Array.from({ length: n }, () => ({ x: cv.width / 2 + (Math.random() - 0.5) * cv.width * 0.3, y: cv.height * 0.35, vx: (Math.random() - 0.5) * 18 * dpr, vy: (-Math.random() * 16 - 6) * dpr, r: Math.random() * 6, c: pick(cols), s: (4 + Math.random() * 5) * dpr }));
+    let f = 0;
+    (function step() {
+      x.clearRect(0, 0, cv.width, cv.height);
+      for (const p of ps) { p.vy += 0.6 * dpr; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.r += 0.2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+      if (++f < 110) requestAnimationFrame(step); else cv.remove();
+    })();
+  }
+  let ov = null;
+  function overlay(o) {
+    if (!ov) { ov = document.createElement('div'); ov.className = 'ov'; document.body.appendChild(ov); }
+    if (!o) { ov.hidden = true; return; }
+    ov.innerHTML = `<div class="ovc">${o.tag ? `<span class="tag">${o.tag}</span>` : ''}<div class="big">${o.emoji || '🎮'}</div><h1>${o.title || ''}</h1>${o.score != null ? `<div class="score">${o.score}</div><div class="sub">${o.scoreLabel || ''}</div>` : ''}${o.text ? `<p>${o.text}</p>` : ''}${o.extra ? `<div class="extra">${o.extra}</div>` : ''}<div class="row"><button class="btn" id="ov-go">${o.button || 'Chơi ngay'}</button>${o.alt ? `<button class="btn alt" id="ov-alt">${o.alt}</button>` : ''}</div></div>`;
+    ov.hidden = false;
+    $('#ov-go').onclick = () => { sound('tap'); ov.hidden = true; o.onGo && o.onGo(); };
+    if (o.alt) $('#ov-alt').onclick = () => { sound('tap'); ov.hidden = true; o.onAlt && o.onAlt(); };
+    if (o.onReady) o.onReady(ov);
+  }
+  function muteButton(el) {
+    if (!el) return;
+    const paint = () => { el.textContent = muted ? '🔇' : '🔊'; };
+    paint();
+    el.onclick = () => { muted = !muted; try { localStorage.setItem('lc-mute', muted ? '1' : '0'); } catch (e) {} paint(); if (!muted) sound('tap'); };
+  }
+  document.addEventListener('DOMContentLoaded', () => muteButton($('#mute')));
+  return { $, sound, vibrate, best, say, canSay, shuffle, rand, pick, sample, shake, bounce, floatText, confetti, overlay, tone, isMuted: () => muted };
+})();
+</script>
+<script>
+(() => {
+  const $ = K.$, N = 10;
+  // [hình, âm đầu, vần (có dấu thanh)]
+  const W = [
+    ['🐟', 'c', 'á'], ['🐔', 'g', 'à'], ['🐄', 'b', 'ò'], ['🐱', 'm', 'èo'], ['🐶', 'ch', 'ó'], ['🌸', 'h', 'oa'], ['🍃', 'l', 'á'],
+    ['🌳', 'c', 'ây'], ['🏠', 'nh', 'à'], ['🚗', 'x', 'e'], ['🌧️', 'm', 'ưa'], ['⭐', 's', 'ao'], ['🌙', 'tr', 'ăng'], ['🦐', 't', 'ôm'],
+    ['🦀', 'c', 'ua'], ['📕', 's', 'ách'], ['🪑', 'gh', 'ế'], ['🍎', 't', 'áo'], ['🍇', 'nh', 'o'], ['🍌', 'ch', 'uối'], ['🦋', 'b', 'ướm'],
+    ['🐻', 'g', 'ấu'], ['🐯', 'h', 'ổ'], ['🐘', 'v', 'oi'], ['🐴', 'ng', 'ựa'], ['🐐', 'd', 'ê'], ['🐰', 'th', 'ỏ'], ['🦆', 'v', 'ịt'],
+    ['🐢', 'r', 'ùa'], ['🐦', 'ch', 'im'], ['🍄', 'n', 'ấm'], ['🍦', 'k', 'em'], ['🧢', 'm', 'ũ'], ['🚢', 't', 'àu'], ['💡', 'đ', 'èn'],
+    ['🥁', 'tr', 'ống'], ['🪁', 'd', 'iều'], ['🔥', 'l', 'ửa'], ['💧', 'n', 'ước'], ['✋', 't', 'ay'], ['🥛', 's', 'ữa'], ['🥚', 'tr', 'ứng'],
+    ['✂️', 'k', 'éo'], ['🕯️', 'n', 'ến'], ['🎁', 'qu', 'à'], ['👟', 'gi', 'ày'], ['🌽', 'ng', 'ô'], ['🐒', 'kh', 'ỉ'], ['🦊', 'c', 'áo'],
+    ['🐿️', 's', 'óc'], ['🍜', 'ph', 'ở'], ['👂', 't', 'ai'],
+  ];
+  // Các âm đầu dễ nhầm với nhau
+  const NEAR = [['c', 'k', 'qu'], ['g', 'gh'], ['ng', 'ngh'], ['ch', 'tr'], ['s', 'x'], ['d', 'gi', 'r'], ['l', 'n'], ['b', 'v'], ['t', 'th'], ['h', 'kh'], ['m', 'n'], ['ph', 'b'], ['nh', 'ng'], ['đ', 'd']];
+  const ALL = [...new Set(W.map((w) => w[1]))];
+  const TONES = ['̀', '́', '̃', '̉', '̣'];
+  function toneSwap(v) {
+    const d = v.normalize('NFD'); const t = TONES.find((m) => d.includes(m));
+    if (!t) return null;
+    const o = K.pick(TONES.filter((m) => m !== t));
+    return d.replace(t, o).normalize('NFC');
+  }
+  let list, i, score, cur, pickA, pickV, lock;
+  function start() { list = K.sample(W, N); i = 0; score = 0; $('#sc').textContent = 0; next(); }
+  function tile(txt, cls, fn) { const b = document.createElement('button'); b.className = 'tile ' + cls; b.textContent = txt; b.onclick = () => fn(b, txt); return b; }
+  function next() {
+    if (i >= N) return end();
+    cur = list[i]; pickA = pickV = null; lock = false;
+    $('#qn').textContent = `${i + 1}/${N}`; $('#prog').style.width = (i / N) * 100 + '%';
+    $('#pic').textContent = cur[0]; K.bounce($('#pic'));
+    ['#s1', '#s2'].forEach((s) => { $(s).textContent = ''; $(s).className = 'slot'; });
+    $('#s3').textContent = '?'; $('#s3').className = 'slot'; $('#say').hidden = true;
+    const near = (NEAR.find((g) => g.includes(cur[1])) || []).filter((x) => x !== cur[1]);
+    const da = [...new Set([...K.shuffle(near), ...K.shuffle(ALL.filter((x) => x !== cur[1]))])].slice(0, 2);
+    const sw = toneSwap(cur[2]);
+    const others = K.shuffle([...new Set(W.map((w) => w[2]))].filter((v) => v !== cur[2] && v !== sw));
+    const dv = (sw ? [sw, others[0]] : others.slice(0, 2));
+    $('#t1').replaceChildren(...K.shuffle([cur[1], ...da]).map((t) => tile(t, '', choose(1))));
+    $('#t2').replaceChildren(...K.shuffle([cur[2], ...dv]).map((t) => tile(t, 'v', choose(2))));
+  }
+  const choose = (row) => (b, t) => {
+    if (lock) return; K.sound('tap');
+    [...$(row === 1 ? '#t1' : '#t2').children].forEach((x) => x.classList.toggle('on', x === b));
+    if (row === 1) pickA = t; else pickV = t;
+    const s = $(row === 1 ? '#s1' : '#s2'); s.textContent = t; s.className = 'slot f';
+    if (pickA && pickV) check();
+  };
+  function check() {
+    lock = true;
+    const word = (pickA + pickV).normalize('NFC'), ok = pickA === cur[1] && pickV === cur[2], right = (cur[1] + cur[2]).normalize('NFC');
+    if (ok) {
+      score++; $('#sc').textContent = score; K.sound('ok'); $('#s3').textContent = right; $('#s3').className = 'slot w'; K.bounce($('#s3'));
+      K.say(right, 'vi-VN'); $('#say').hidden = !K.canSay();
+      setTimeout(() => { i++; next(); }, 1300);
+    } else {
+      K.sound('bad'); K.vibrate(80); K.shake($('.eq'));
+      $('#s3').textContent = word; setTimeout(() => {
+        $('#s1').textContent = cur[1]; $('#s2').textContent = cur[2]; $('#s3').textContent = right; $('#s3').className = 'slot w';
+        [...document.querySelectorAll('.tile')].forEach((x) => x.classList.toggle('on', x.textContent === cur[1] || x.textContent === cur[2]));
+        K.say(right, 'vi-VN'); $('#say').hidden = !K.canSay();
+        setTimeout(() => { i++; next(); }, 1700);
+      }, 700);
+    }
+  }
+  $('#say').onclick = () => K.say((cur[1] + cur[2]).normalize('NFC'), 'vi-VN');
+  function end() {
+    $('#prog').style.width = '100%'; const best = K.best('ghep-van', score);
+    if (score >= 7) { K.sound('win'); K.confetti(); }
+    K.overlay({ emoji: score >= 9 ? '🏆' : score >= 7 ? '🌟' : '📖', title: score >= 9 ? 'Bé ghép vần giỏi quá!' : score >= 7 ? 'Giỏi lắm!' : 'Cùng luyện thêm nhé!', score: `${score}/10`, scoreLabel: `từ ghép đúng · kỷ lục ${best}/10`, text: 'Nhớ nhé: k đi với e, ê, i; gh đi với e, ê, i.', button: 'Chơi lại', onGo: start });
+  }
+  K.overlay({ tag: 'Góc Tiếng Việt · Làm Chơi', emoji: '🔤', title: 'Bé Ghép Vần', text: 'Nhìn hình, chọn một âm đầu và một vần để ghép thành tiếng đúng. Ví dụ: c + á = cá. Hợp cho bé mầm non và lớp 1.', onGo: start });
+})();
+</script>
+</body></html>

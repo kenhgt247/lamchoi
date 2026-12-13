@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#92400e"><title>Ô Ăn Quan</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;color:#fff;background:radial-gradient(130% 100% at 15% 0%,var(--bg1),var(--bg2) 70%);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(10px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.top{width:100%;max-width:600px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:40px}
+.title{font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.pills{display:flex;gap:6px;flex-shrink:0}
+.pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);padding:5px 11px;border-radius:999px;font-weight:800;font-size:15px;white-space:nowrap;min-width:44px;text-align:center}
+.icon-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;width:36px;height:36px;font-size:17px;padding:0;flex-shrink:0}
+.stage{flex:1;width:100%;max-width:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:0;position:relative}
+.panel{background:rgba(255,255,255,.96);color:#232543;border-radius:24px;box-shadow:0 12px 34px rgba(0,0,0,.22);padding:18px;width:100%}
+.btn{font-weight:900;border:0;border-radius:16px;padding:14px 30px;font-size:20px;background:var(--accent);color:var(--ink,#fff);box-shadow:0 5px 0 var(--accent-d,rgba(0,0,0,.28));transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--accent-d,rgba(0,0,0,.28))}
+.btn.alt{background:#eef0fb;color:#3b3f6b;box-shadow:0 5px 0 #cfd3ea}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.choice{font-weight:800;font-size:clamp(18px,5.2vw,26px);background:#fff;color:#232543;border:0;border-radius:18px;padding:16px 8px;min-height:64px;box-shadow:0 5px 0 rgba(20,20,60,.18);transition:transform .08s,background .15s}
+.choice:active{transform:translateY(3px)}
+.choice.ok{background:#22c55e;color:#fff;box-shadow:0 5px 0 #15803d}
+.choice.bad{background:#ef4444;color:#fff;box-shadow:0 5px 0 #b91c1c}
+.choice:disabled{cursor:default}
+.bar{height:12px;width:100%;background:rgba(255,255,255,.22);border-radius:99px;overflow:hidden;flex-shrink:0}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#fde047,#facc15);border-radius:99px;transition:width .25s linear}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,10,40,.5);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:50}
+.ov[hidden]{display:none}
+.ovc{background:#fff;color:#232543;border-radius:28px;padding:26px 22px 22px;max-width:390px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:pop .4s cubic-bezier(.2,1.5,.4,1);max-height:100%;overflow:auto}
+.ovc .big{font-size:68px;line-height:1.1;filter:drop-shadow(0 6px 8px rgba(0,0,0,.15))}
+.ovc h1{margin:8px 0 6px;font-size:27px;line-height:1.2;color:var(--head,#232543)}
+.ovc p{margin:0 0 14px;line-height:1.55;color:#555a7e;font-size:16px}
+.ovc .score{font-size:52px;font-weight:900;color:var(--accent);line-height:1.1}
+.ovc .sub{font-size:14px;color:#7a7fa3;margin-bottom:16px}
+.ovc .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ovc .extra{margin:0 0 14px}
+.tag{display:inline-block;background:#eef0fb;color:#4b4f80;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:4px}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes bounce{40%{transform:scale(1.12)}}
+@keyframes floatup{to{transform:translateY(-60px);opacity:0}}
+.shake{animation:shake .4s}
+.bounce{animation:bounce .35s}
+.fx{position:fixed;pointer-events:none;font-weight:900;font-size:26px;z-index:40;animation:floatup .8s ease-out forwards;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.hint{font-size:14px;opacity:.85;text-align:center}
+.fxcv{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+:root{--bg1:#fcd34d;--bg2:#78350f;--accent:#16a34a;--accent-d:#166534}
+.side{display:flex;justify-content:space-between;align-items:center;width:100%;font-weight:900;font-size:16px;background:rgba(255,255,255,.18);border-radius:14px;padding:6px 12px}
+.side.turn{background:#fff;color:#78350f}
+.board{display:grid;grid-template-columns:1.25fr repeat(5,1fr) 1.25fr;grid-template-rows:1fr 1fr;gap:5px;width:100%;max-width:560px;aspect-ratio:7.6/3.2;background:#a16207;padding:7px;border-radius:20px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.c{position:relative;background:#fde68a;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;align-content:center;gap:2px;padding:4px;border:0;font:inherit;color:#78350f;min-width:0}
+.c.q{grid-row:1/3;border-radius:999px 12px 12px 999px}
+.c.q.r{border-radius:12px 999px 999px 12px}
+.c.mine{cursor:pointer;background:#fef3c7}
+.c.mine.can{box-shadow:inset 0 0 0 3px #16a34a}
+.c.hand{box-shadow:inset 0 0 0 4px #ef4444!important}
+.c.cap{animation:cp .5s}
+@keyframes cp{50%{background:#86efac}}
+.c i{width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#94a3b8,#334155);display:block}
+.c b.qn{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fca5a5,#7f1d1d);display:block}
+.c .n{position:absolute;right:4px;bottom:2px;font-size:12px;font-weight:900}
+.arr{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 2px;z-index:2}
+.arr button{border:0;border-radius:8px;background:#16a34a;color:#fff;font-weight:900;font-size:16px;width:46%;height:70%}
+.legend{font-size:13px;opacity:.9;text-align:center}
+</style></head><body>
+<div class="app">
+  <div class="top"><div class="title">🪨 Ô Ăn Quan</div><div class="pills"><span class="pill" id="who">Lượt bạn</span></div><button class="icon-btn" id="mute"></button></div>
+  <div class="stage">
+    <div class="side" id="sAI"><span>🤖 Máy</span><span id="pAI">0 điểm</span></div>
+    <div class="board" id="bd"></div>
+    <div class="side turn" id="sP"><span>🙂 Bạn (hàng dưới)</span><span id="pP">0 điểm</span></div>
+    <div class="hint" id="msg">Chạm một ô ở hàng dưới có sỏi, rồi chọn rải sang trái hay phải.</div>
+    <div class="legend">Sỏi nhỏ 1 điểm · Quan (viên đỏ to) 10 điểm</div>
+  </div>
+</div>
+<script>const K = (() => {
+  const $ = (s) => document.querySelector(s);
+  let ac = null, muted = false;
+  try { muted = localStorage.getItem('lc-mute') === '1'; } catch (e) {}
+  function tone(f, d = 0.12, type = 'sine', v = 0.14, when = 0) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.03);
+    } catch (e) {}
+  }
+  const SFX = {
+    tap: () => tone(700, 0.05, 'triangle', 0.07),
+    ok: () => { tone(660, 0.1, 'triangle'); tone(990, 0.16, 'triangle', 0.14, 0.08); },
+    bad: () => { tone(220, 0.18, 'square', 0.06); tone(160, 0.22, 'square', 0.06, 0.1); },
+    win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.14, i * 0.11)),
+    pop: () => tone(880 + Math.random() * 300, 0.07, 'sine', 0.12),
+    lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, 'triangle', 0.12, i * 0.14)),
+  };
+  const sound = (k) => { if (!muted && SFX[k]) SFX[k](); };
+  const vibrate = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  function best(key, v, low) {
+    let b = null;
+    try { const s = localStorage.getItem('lc-' + key); b = s == null ? null : +s; } catch (e) {}
+    if (v != null && (b == null || (low ? v < b : v > b))) { b = v; try { localStorage.setItem('lc-' + key, v); } catch (e) {} }
+    return b == null ? 0 : b;
+  }
+  let voices = [];
+  const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };
+  try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+  const canSay = () => 'speechSynthesis' in window;
+  function say(text, lang = 'en-US') {
+    if (muted || !canSay()) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = 0.85;
+      const v = voices.find((x) => x.lang === lang) || voices.find((x) => x.lang && x.lang.slice(0, 2) === lang.slice(0, 2));
+      if (v) u.voice = v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  const sample = (a, n) => shuffle(a.slice()).slice(0, n);
+  function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  const shake = (el) => restart(el, 'shake');
+  const bounce = (el) => restart(el, 'bounce');
+  function floatText(text, x, y, color) {
+    const d = document.createElement('div'); d.className = 'fx'; d.textContent = text;
+    d.style.left = x - 20 + 'px'; d.style.top = y - 20 + 'px'; d.style.color = color || '#fff';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 850);
+  }
+  function confetti(n = 120) {
+    const cv = document.createElement('canvas'); cv.className = 'fxcv'; document.body.appendChild(cv);
+    const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const x = cv.getContext('2d'), cols = ['#f43f5e', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#fb923c'];
+    const ps = Array.from({ length: n }, () => ({ x: cv.width / 2 + (Math.random() - 0.5) * cv.width * 0.3, y: cv.height * 0.35, vx: (Math.random() - 0.5) * 18 * dpr, vy: (-Math.random() * 16 - 6) * dpr, r: Math.random() * 6, c: pick(cols), s: (4 + Math.random() * 5) * dpr }));
+    let f = 0;
+    (function step() {
+      x.clearRect(0, 0, cv.width, cv.height);
+      for (const p of ps) { p.vy += 0.6 * dpr; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.r += 0.2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+      if (++f < 110) requestAnimationFrame(step); else cv.remove();
+    })();
+  }
+  let ov = null;
+  function overlay(o) {
+    if (!ov) { ov = document.createElement('div'); ov.className = 'ov'; document.body.appendChild(ov); }
+    if (!o) { ov.hidden = true; return; }
+    ov.innerHTML = `<div class="ovc">${o.tag ? `<span class="tag">${o.tag}</span>` : ''}<div class="big">${o.emoji || '🎮'}</div><h1>${o.title || ''}</h1>${o.score != null ? `<div class="score">${o.score}</div><div class="sub">${o.scoreLabel || ''}</div>` : ''}${o.text ? `<p>${o.text}</p>` : ''}${o.extra ? `<div class="extra">${o.extra}</div>` : ''}<div class="row"><button class="btn" id="ov-go">${o.button || 'Chơi ngay'}</button>${o.alt ? `<button class="btn alt" id="ov-alt">${o.alt}</button>` : ''}</div></div>`;
+    ov.hidden = false;
+    $('#ov-go').onclick = () => { sound('tap'); ov.hidden = true; o.onGo && o.onGo(); };
+    if (o.alt) $('#ov-alt').onclick = () => { sound('tap'); ov.hidden = true; o.onAlt && o.onAlt(); };
+    if (o.onReady) o.onReady(ov);
+  }
+  function muteButton(el) {
+    if (!el) return;
+    const paint = () => { el.textContent = muted ? '🔇' : '🔊'; };
+    paint();
+    el.onclick = () => { muted = !muted; try { localStorage.setItem('lc-mute', muted ? '1' : '0'); } catch (e) {} paint(); if (!muted) sound('tap'); };
+  }
+  document.addEventListener('DOMContentLoaded', () => muteButton($('#mute')));
+  return { $, sound, vibrate, best, say, canSay, shuffle, rand, pick, sample, shake, bounce, floatText, confetti, overlay, tone, isMuted: () => muted };
+})();
+</script>
+<script>
+(() => {
+  const $ = K.$, bd = $('#bd');
+  const PL = [7, 8, 9, 10, 11], AI = [1, 2, 3, 4, 5];
+  const nx = (i, d) => (i + d + 12) % 12;
+  const isQ = (i) => i === 0 || i === 6;
+  let st, pts, turn, busy, sel, over;
+  const val = (s, i) => s[i].s + (s[i].q ? 10 : 0);
+  // mô phỏng một nước đi, trả về điểm ăn được và các bước để vẽ lại
+  function play(s0, cell, d) {
+    const s = s0.map((c) => ({ ...c })), ev = []; let got = 0, pos = cell;
+    let hand = s[pos].s; s[pos].s = 0; ev.push(['pick', pos]);
+    for (let guard = 0; guard < 300; guard++) {
+      while (hand > 0) { pos = nx(pos, d); s[pos].s++; hand--; ev.push(['drop', pos]); }
+      const n1 = nx(pos, d);
+      if (isQ(n1) && val(s, n1) > 0) break;
+      if (s[n1].s > 0 && !isQ(n1)) { hand = s[n1].s; s[n1].s = 0; pos = n1; ev.push(['pick', n1]); continue; }
+      let p = pos;
+      for (;;) {
+        const a = nx(p, d), b = nx(a, d);
+        if (val(s, a) === 0 && val(s, b) > 0) { got += val(s, b); s[b].s = 0; s[b].q = false; ev.push(['cap', b]); p = b; }
+        else break;
+      }
+      break;
+    }
+    return { s, got, ev };
+  }
+  const moves = (s, side) => (side ? AI : PL).filter((i) => s[i].s > 0).flatMap((i) => [[i, 1], [i, -1]]);
+  function aiMove() {
+    let best = -1e9, pick = [];
+    for (const [c, d] of moves(st, 1)) {
+      const r = play(st, c, d); let reply = 0;
+      if (!(val(r.s, 0) === 0 && val(r.s, 6) === 0)) for (const [c2, d2] of moves(r.s, 0)) reply = Math.max(reply, play(r.s, c2, d2).got);
+      const sc = r.got - reply * 0.8 + Math.random() * 0.3;
+      if (sc > best) { best = sc; pick = [c, d]; }
+    }
+    return pick;
+  }
+  function draw(hand) {
+    const order = [0, 1, 2, 3, 4, 5, 6, 11, 10, 9, 8, 7];
+    bd.innerHTML = '';
+    order.forEach((i) => {
+      const c = st[i], el = document.createElement('div');
+      el.className = 'c' + (isQ(i) ? ' q' + (i === 6 ? ' r' : '') : '') + (PL.includes(i) ? ' mine' : '') + (i === hand ? ' hand' : '');
+      if (isQ(i)) { el.style.gridColumn = i === 0 ? '1' : '7'; el.style.gridRow = '1/3'; }
+      else if (AI.includes(i)) { el.style.gridRow = '1'; el.style.gridColumn = String(i + 1); }
+      else { el.style.gridRow = '2'; el.style.gridColumn = String(13 - i); }
+      if (PL.includes(i) && turn === 0 && !busy && !over && c.s > 0) el.classList.add('can');
+      let h = c.q ? '<b class="qn"></b>' : '';
+      for (let k = 0; k < Math.min(c.s, isQ(i) ? 14 : 10); k++) h += '<i></i>';
+      h += `<span class="n">${val(st, i) ? val(st, i) : ''}</span>`;
+      el.innerHTML = h; el.dataset.i = i;
+      if (sel === i && !busy) {
+        const a = document.createElement('div'); a.className = 'arr';
+        a.innerHTML = '<button data-d="1">◀</button><button data-d="-1">▶</button>';
+        a.onclick = (e) => { const d = +e.target.dataset.d; if (!d) return; e.stopPropagation(); sel = null; go(i, d); };
+        el.appendChild(a);
+      }
+      el.onclick = () => { if (turn || busy || over || !PL.includes(i) || !c.s) return; sel = sel === i ? null : i; K.sound('tap'); draw(); };
+      bd.appendChild(el);
+    });
+    $('#pP').textContent = pts[0] + ' điểm'; $('#pAI').textContent = pts[1] + ' điểm';
+    $('#sP').classList.toggle('turn', turn === 0); $('#sAI').classList.toggle('turn', turn === 1);
+    $('#who').textContent = over ? 'Hết ván' : turn ? 'Máy đang đi' : 'Lượt bạn';
+  }
+  // ô hàng dưới: ◀ đi ngược chiều kim đồng hồ (sang trái), ▶ đi xuôi (sang phải)
+  function go(cell, d) {
+    busy = true; const who = turn, r = play(st, cell, d); let k = 0;
+    const tick = () => {
+      if (k >= r.ev.length) { pts[who] += r.got; st = r.s; busy = false; after(who, r.got); return; }
+      const [t, i] = r.ev[k++];
+      if (t === 'pick') { st[i].s = 0; K.sound('tap'); }
+      if (t === 'drop') { st[i].s++; K.sound('pop'); }
+      if (t === 'cap') { pts[who] += 0; st[i] = { ...st[i], s: 0, q: false }; K.sound('ok'); }
+      draw(i);
+      if (t === 'cap') { const el = bd.querySelector(`[data-i="${i}"]`); el && el.classList.add('cap'); }
+      setTimeout(tick, t === 'cap' ? 520 : 200);
+    };
+    tick();
+  }
+  function after(who, got) {
+    $('#msg').textContent = got ? `${who ? 'Máy' : 'Bạn'} ăn được ${got} điểm!` : `${who ? 'Máy' : 'Bạn'} không ăn được ô nào.`;
+    if (got && !who) K.floatText(bd, `+${got}`);
+    if (val(st, 0) === 0 && val(st, 6) === 0) return end('Hai ô quan đã hết, hết ván.');
+    turn = 1 - who; const mine = turn ? AI : PL;
+    if (mine.every((i) => st[i].s === 0)) {
+      if (pts[turn] < 5) return end(`${turn ? 'Máy' : 'Bạn'} hết sỏi để rải, hết ván.`);
+      pts[turn] -= 5; mine.forEach((i) => st[i].s = 1);
+      $('#msg').textContent += ` ${turn ? 'Máy' : 'Bạn'} hết sỏi ở hàng mình nên lấy 5 điểm ra rải lại mỗi ô 1 viên.`;
+    }
+    draw();
+    if (turn) setTimeout(() => { const [c, d] = aiMove(); go(c, d); }, 700);
+  }
+  function end(why) {
+    over = true; PL.forEach((i) => { pts[0] += st[i].s; st[i].s = 0; }); AI.forEach((i) => { pts[1] += st[i].s; st[i].s = 0; }); draw();
+    const win = pts[0] > pts[1], tie = pts[0] === pts[1]; K.best('o-an-quan', pts[0]);
+    if (win) { K.sound('win'); K.confetti(); } else K.sound(tie ? 'ok' : 'lose');
+    K.overlay({ emoji: win ? '🏆' : tie ? '🤝' : '🪨', title: win ? 'Bạn thắng rồi!' : tie ? 'Hoà nhau!' : 'Máy thắng ván này', score: `${pts[0]} : ${pts[1]}`, scoreLabel: 'điểm của bạn : điểm của máy', text: why + ' Sỏi còn lại ở hàng nào thì thuộc về người bên đó.', button: 'Chơi ván mới', onGo: start });
+  }
+  function start() {
+    st = Array.from({ length: 12 }, (_, i) => isQ(i) ? { s: 0, q: true } : { s: 5, q: false });
+    pts = [0, 0]; turn = 0; busy = false; sel = null; over = false;
+    $('#msg').textContent = 'Chạm một ô ở hàng dưới có sỏi, rồi chọn rải sang trái hay phải.'; draw();
+  }
+  K.overlay({ tag: 'Góc Game Dân Gian · Làm Chơi', emoji: '🪨', title: 'Ô Ăn Quan', text: 'Bạn giữ 5 ô hàng dưới. Bốc hết sỏi một ô, rải lần lượt mỗi ô một viên. Hết sỏi mà ô kế tiếp còn sỏi thì bốc rải tiếp; ô kế tiếp trống và ô sau đó có sỏi thì được ăn ô đó. Gặp ô quan hoặc hai ô trống liền là mất lượt. Hết hai ô quan thì tính điểm.', onGo: start });
+})();
+</script>
+</body></html>

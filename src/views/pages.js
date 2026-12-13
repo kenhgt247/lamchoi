@@ -476,7 +476,7 @@ function metricsPanel(ctx, m) {
 // Ngày theo giờ Việt Nam dạng YYYY-MM-DD cho ô chọn ngày
 const vnDate = (ms) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 
-export function admin(ctx, { viewer = {}, staff = [], owners = [], log = [], adsCfg = null, metrics = null, reports, projects, stats, review, challenges = [], seedLeft = 0, seedNoCover = 0, hocLeft = 0, forum = { reports: [], posts: [] }, forumEmpty = false }) {
+export function admin(ctx, { viewer = {}, staff = [], owners = [], log = [], adsCfg = null, metrics = null, reports, projects, stats, review, challenges = [], seedLeft = 0, seedNoCover = 0, hocLeft = 0, vietLeft = 0, forum = { reports: [], posts: [] }, forumEmpty = false }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const pct = Math.min(100, Math.round((stats.storageMB / 10240) * 1000) / 10);
@@ -505,6 +505,7 @@ export function admin(ctx, { viewer = {}, staff = [], owners = [], log = [], ads
     : seedNoCover ? `<div class="panel seed-panel"><h2>🖼️ ${t('admin.seedCoverTitle')}</h2><p class="muted">${t('admin.seedCoverText', { n: seedNoCover })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-tet">${t('admin.seedCoverButton')}</button></div>` : ''}
 
   ${isAdmin && hocLeft ? `<div class="panel seed-panel"><h2>📚 ${t('admin.seedHocTitle')}</h2><p class="muted">${t('admin.seedHocText', { n: hocLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-hoc">${t('admin.seedHocButton')}</button></div>` : ''}
+  ${isAdmin && vietLeft ? `<div class="panel seed-panel"><h2>🇻🇳 ${t('admin.seedVietTitle')}</h2><p class="muted">${t('admin.seedVietText', { n: vietLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-viet">${t('admin.seedVietButton')}</button></div>` : ''}
 
   <div class="panel">
     <h2>⏳ ${t('admin.review')} <small class="muted">${review.length}</small></h2>

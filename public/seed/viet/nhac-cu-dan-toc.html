@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#7c2d12"><title>Nhạc Cụ Dân Tộc</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;color:#fff;background:radial-gradient(130% 100% at 15% 0%,var(--bg1),var(--bg2) 70%);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(10px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.top{width:100%;max-width:600px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:40px}
+.title{font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.pills{display:flex;gap:6px;flex-shrink:0}
+.pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);padding:5px 11px;border-radius:999px;font-weight:800;font-size:15px;white-space:nowrap;min-width:44px;text-align:center}
+.icon-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;width:36px;height:36px;font-size:17px;padding:0;flex-shrink:0}
+.stage{flex:1;width:100%;max-width:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:0;position:relative}
+.panel{background:rgba(255,255,255,.96);color:#232543;border-radius:24px;box-shadow:0 12px 34px rgba(0,0,0,.22);padding:18px;width:100%}
+.btn{font-weight:900;border:0;border-radius:16px;padding:14px 30px;font-size:20px;background:var(--accent);color:var(--ink,#fff);box-shadow:0 5px 0 var(--accent-d,rgba(0,0,0,.28));transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--accent-d,rgba(0,0,0,.28))}
+.btn.alt{background:#eef0fb;color:#3b3f6b;box-shadow:0 5px 0 #cfd3ea}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.choice{font-weight:800;font-size:clamp(18px,5.2vw,26px);background:#fff;color:#232543;border:0;border-radius:18px;padding:16px 8px;min-height:64px;box-shadow:0 5px 0 rgba(20,20,60,.18);transition:transform .08s,background .15s}
+.choice:active{transform:translateY(3px)}
+.choice.ok{background:#22c55e;color:#fff;box-shadow:0 5px 0 #15803d}
+.choice.bad{background:#ef4444;color:#fff;box-shadow:0 5px 0 #b91c1c}
+.choice:disabled{cursor:default}
+.bar{height:12px;width:100%;background:rgba(255,255,255,.22);border-radius:99px;overflow:hidden;flex-shrink:0}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#fde047,#facc15);border-radius:99px;transition:width .25s linear}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,10,40,.5);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:50}
+.ov[hidden]{display:none}
+.ovc{background:#fff;color:#232543;border-radius:28px;padding:26px 22px 22px;max-width:390px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:pop .4s cubic-bezier(.2,1.5,.4,1);max-height:100%;overflow:auto}
+.ovc .big{font-size:68px;line-height:1.1;filter:drop-shadow(0 6px 8px rgba(0,0,0,.15))}
+.ovc h1{margin:8px 0 6px;font-size:27px;line-height:1.2;color:var(--head,#232543)}
+.ovc p{margin:0 0 14px;line-height:1.55;color:#555a7e;font-size:16px}
+.ovc .score{font-size:52px;font-weight:900;color:var(--accent);line-height:1.1}
+.ovc .sub{font-size:14px;color:#7a7fa3;margin-bottom:16px}
+.ovc .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ovc .extra{margin:0 0 14px}
+.tag{display:inline-block;background:#eef0fb;color:#4b4f80;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:4px}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes bounce{40%{transform:scale(1.12)}}
+@keyframes floatup{to{transform:translateY(-60px);opacity:0}}
+.shake{animation:shake .4s}
+.bounce{animation:bounce .35s}
+.fx{position:fixed;pointer-events:none;font-weight:900;font-size:26px;z-index:40;animation:floatup .8s ease-out forwards;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.hint{font-size:14px;opacity:.85;text-align:center}
+.fxcv{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+:root{--bg1:#fb923c;--bg2:#431407;--accent:#0d9488;--accent-d:#115e59}
+.qcard{background:#fffbeb;color:#431407;border-radius:24px;padding:14px;box-shadow:0 8px 0 rgba(0,0,0,.22);width:100%;text-align:center}
+.qcard svg{width:min(58vw,230px);height:auto;display:block;margin:0 auto}
+.qcard .t{font-weight:800;font-size:clamp(18px,5vw,22px);line-height:1.35;margin-top:4px}
+.listen{border:0;background:#0d9488;color:#fff;border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px;margin-top:8px;box-shadow:0 3px 0 #115e59}
+.choice{font-size:clamp(17px,4.8vw,21px);min-height:58px}
+.choices.pics .choice{padding:6px;min-height:0;background:#fffbeb}
+.choices.pics .choice svg{width:100%;height:auto;max-height:24vh;display:block}
+.choices.pics .choice.ok{background:#bbf7d0}.choices.pics .choice.bad{background:#fecaca}
+.why{background:rgba(255,255,255,.16);border-radius:16px;padding:10px 14px;font-weight:600;line-height:1.45;width:100%;text-align:center}
+.why[hidden]{display:none}
+</style></head><body>
+<div class="app">
+  <div class="top"><div class="title">🪕 Nhạc Cụ Dân Tộc</div><div class="pills"><span class="pill">✅ <b id="sc">0</b></span><span class="pill" id="qn">1/10</span></div><button class="icon-btn" id="mute"></button></div>
+  <div class="bar"><i id="prog" style="width:0"></i></div>
+  <div class="stage">
+    <div class="qcard" id="qc"></div>
+    <div class="choices" id="ch"></div>
+    <div class="why" id="why" hidden></div>
+  </div>
+</div>
+<script>const K = (() => {
+  const $ = (s) => document.querySelector(s);
+  let ac = null, muted = false;
+  try { muted = localStorage.getItem('lc-mute') === '1'; } catch (e) {}
+  function tone(f, d = 0.12, type = 'sine', v = 0.14, when = 0) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.03);
+    } catch (e) {}
+  }
+  const SFX = {
+    tap: () => tone(700, 0.05, 'triangle', 0.07),
+    ok: () => { tone(660, 0.1, 'triangle'); tone(990, 0.16, 'triangle', 0.14, 0.08); },
+    bad: () => { tone(220, 0.18, 'square', 0.06); tone(160, 0.22, 'square', 0.06, 0.1); },
+    win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.14, i * 0.11)),
+    pop: () => tone(880 + Math.random() * 300, 0.07, 'sine', 0.12),
+    lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, 'triangle', 0.12, i * 0.14)),
+  };
+  const sound = (k) => { if (!muted && SFX[k]) SFX[k](); };
+  const vibrate = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  function best(key, v, low) {
+    let b = null;
+    try { const s = localStorage.getItem('lc-' + key); b = s == null ? null : +s; } catch (e) {}
+    if (v != null && (b == null || (low ? v < b : v > b))) { b = v; try { localStorage.setItem('lc-' + key, v); } catch (e) {} }
+    return b == null ? 0 : b;
+  }
+  let voices = [];
+  const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };
+  try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+  const canSay = () => 'speechSynthesis' in window;
+  function say(text, lang = 'en-US') {
+    if (muted || !canSay()) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = 0.85;
+      const v = voices.find((x) => x.lang === lang) || voices.find((x) => x.lang && x.lang.slice(0, 2) === lang.slice(0, 2));
+      if (v) u.voice = v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  const sample = (a, n) => shuffle(a.slice()).slice(0, n);
+  function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  const shake = (el) => restart(el, 'shake');
+  const bounce = (el) => restart(el, 'bounce');
+  function floatText(text, x, y, color) {
+    const d = document.createElement('div'); d.className = 'fx'; d.textContent = text;
+    d.style.left = x - 20 + 'px'; d.style.top = y - 20 + 'px'; d.style.color = color || '#fff';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 850);
+  }
+  function confetti(n = 120) {
+    const cv = document.createElement('canvas'); cv.className = 'fxcv'; document.body.appendChild(cv);
+    const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const x = cv.getContext('2d'), cols = ['#f43f5e', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#fb923c'];
+    const ps = Array.from({ length: n }, () => ({ x: cv.width / 2 + (Math.random() - 0.5) * cv.width * 0.3, y: cv.height * 0.35, vx: (Math.random() - 0.5) * 18 * dpr, vy: (-Math.random() * 16 - 6) * dpr, r: Math.random() * 6, c: pick(cols), s: (4 + Math.random() * 5) * dpr }));
+    let f = 0;
+    (function step() {
+      x.clearRect(0, 0, cv.width, cv.height);
+      for (const p of ps) { p.vy += 0.6 * dpr; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.r += 0.2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+      if (++f < 110) requestAnimationFrame(step); else cv.remove();
+    })();
+  }
+  let ov = null;
+  function overlay(o) {
+    if (!ov) { ov = document.createElement('div'); ov.className = 'ov'; document.body.appendChild(ov); }
+    if (!o) { ov.hidden = true; return; }
+    ov.innerHTML = `<div class="ovc">${o.tag ? `<span class="tag">${o.tag}</span>` : ''}<div class="big">${o.emoji || '🎮'}</div><h1>${o.title || ''}</h1>${o.score != null ? `<div class="score">${o.score}</div><div class="sub">${o.scoreLabel || ''}</div>` : ''}${o.text ? `<p>${o.text}</p>` : ''}${o.extra ? `<div class="extra">${o.extra}</div>` : ''}<div class="row"><button class="btn" id="ov-go">${o.button || 'Chơi ngay'}</button>${o.alt ? `<button class="btn alt" id="ov-alt">${o.alt}</button>` : ''}</div></div>`;
+    ov.hidden = false;
+    $('#ov-go').onclick = () => { sound('tap'); ov.hidden = true; o.onGo && o.onGo(); };
+    if (o.alt) $('#ov-alt').onclick = () => { sound('tap'); ov.hidden = true; o.onAlt && o.onAlt(); };
+    if (o.onReady) o.onReady(ov);
+  }
+  function muteButton(el) {
+    if (!el) return;
+    const paint = () => { el.textContent = muted ? '🔇' : '🔊'; };
+    paint();
+    el.onclick = () => { muted = !muted; try { localStorage.setItem('lc-mute', muted ? '1' : '0'); } catch (e) {} paint(); if (!muted) sound('tap'); };
+  }
+  document.addEventListener('DOMContentLoaded', () => muteButton($('#mute')));
+  return { $, sound, vibrate, best, say, canSay, shuffle, rand, pick, sample, shake, bounce, floatText, confetti, overlay, tone, isMuted: () => muted };
+})();
+</script>
+<script>
+(() => {
+  const $ = K.$, N = 10;
+  const W = '#92400e', D = '#5b2a0b', S = '#d6d3d1';
+  const svg = (inner) => `<svg viewBox="0 0 220 160" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+  // [tên, hình vẽ, gợi ý mô tả, kiểu âm thanh mô phỏng]
+  const I = [
+    ['Đàn bầu', svg(`<rect x="20" y="92" width="180" height="26" rx="8" fill="${W}"/><rect x="20" y="92" width="180" height="8" rx="4" fill="#b45309"/><path d="M42 92 Q36 50 52 18" stroke="${D}" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="44" cy="66" rx="14" ry="16" fill="#f59e0b" stroke="${D}" stroke-width="3"/><line x1="44" y1="66" x2="190" y2="96" stroke="${S}" stroke-width="2"/><circle cx="190" cy="98" r="4" fill="${D}"/>`), 'Chỉ có MỘT dây. Người chơi gảy dây và uốn cái cần (vòi) để đổi cao độ, nghe ngân nga như tiếng hát.', 'bau'],
+    ['Đàn tranh', svg(`<path d="M12 112 L200 70 L208 92 L20 134 Z" fill="${W}" stroke="${D}" stroke-width="3"/>${Array.from({ length: 9 }, (_, k) => `<line x1="${22}" y1="${118 + k * 1.6}" x2="${202}" y2="${76 + k * 1.6}" stroke="${S}" stroke-width="1.2"/>`).join('')}${Array.from({ length: 9 }, (_, k) => `<path d="M${70 + k * 13} ${104 - k * 2.9 + (k % 3) * 4} l5 -9 l5 9 z" fill="#fde68a" stroke="${D}" stroke-width="1"/>`).join('')}`), 'Hộp đàn dài, có nhiều dây (truyền thống là 16 dây) gác trên những con nhạn nhỏ. Người chơi đeo móng để gảy.', 'tranh'],
+    ['Đàn nguyệt', svg(`<rect x="104" y="6" width="12" height="92" rx="4" fill="${W}"/>${[22, 34, 46, 58, 70].map((y) => `<rect x="102" y="${y}" width="16" height="3" fill="#fde68a"/>`).join('')}<circle cx="110" cy="112" r="40" fill="#b45309" stroke="${D}" stroke-width="4"/><circle cx="110" cy="112" r="8" fill="${D}"/><line x1="107" y1="10" x2="107" y2="140" stroke="${S}" stroke-width="1.5"/><line x1="113" y1="10" x2="113" y2="140" stroke="${S}" stroke-width="1.5"/><rect x="96" y="10" width="8" height="4" fill="${D}"/><rect x="116" y="10" width="8" height="4" fill="${D}"/>`), 'Hộp đàn tròn như mặt trăng rằm, cần đàn dài, có hai dây.', 'nguyet'],
+    ['Đàn nhị', svg(`<rect x="104" y="8" width="6" height="128" fill="${D}"/><rect x="90" y="18" width="34" height="5" rx="2" fill="${W}"/><rect x="90" y="34" width="34" height="5" rx="2" fill="${W}"/><rect x="92" y="120" width="30" height="26" rx="4" fill="#b45309" stroke="${D}" stroke-width="3"/><line x1="109" y1="20" x2="109" y2="122" stroke="${S}" stroke-width="1.3"/><line x1="112" y1="36" x2="112" y2="122" stroke="${S}" stroke-width="1.3"/><path d="M30 104 Q110 88 196 98" stroke="${D}" stroke-width="3" fill="none"/><line x1="30" y1="108" x2="196" y2="102" stroke="#e7e5e4" stroke-width="2"/>`), 'Có hai dây, hộp đàn nhỏ hình ống, kéo bằng cây vĩ (cung) luồn giữa hai dây.', 'nhi'],
+    ['Sáo trúc', svg(`<rect x="10" y="68" width="200" height="22" rx="11" fill="#facc15" stroke="#a16207" stroke-width="3"/>${[60, 130].map((x) => `<rect x="${x}" y="66" width="5" height="26" fill="#a16207"/>`).join('')}<circle cx="36" cy="79" r="5" fill="#713f12"/>${[96, 112, 128, 150, 166, 182].map((x) => `<circle cx="${x}" cy="79" r="4" fill="#713f12"/>`).join('')}`), 'Làm từ một ống trúc, có lỗ thổi và các lỗ bấm. Người chơi cầm ngang để thổi.', 'sao'],
+    ['Cồng chiêng', svg(`<path d="M80 10 L110 34 L140 10" stroke="${D}" stroke-width="3" fill="none"/><circle cx="110" cy="88" r="56" fill="#ca8a04" stroke="#713f12" stroke-width="5"/><circle cx="110" cy="88" r="40" fill="none" stroke="#fde047" stroke-width="2" opacity=".6"/><circle cx="110" cy="88" r="16" fill="#eab308" stroke="#713f12" stroke-width="3"/><line x1="174" y1="150" x2="196" y2="100" stroke="${D}" stroke-width="6" stroke-linecap="round"/><ellipse cx="174" cy="150" rx="10" ry="8" fill="#78350f"/>`), 'Nhạc cụ bằng đồng của đồng bào Tây Nguyên. "Không gian văn hóa Cồng chiêng Tây Nguyên" là di sản thế giới.', 'chieng'],
+    ['Đàn t\'rưng', svg(`<line x1="28" y1="14" x2="28" y2="150" stroke="${D}" stroke-width="4"/><line x1="192" y1="14" x2="192" y2="150" stroke="${D}" stroke-width="4"/>${Array.from({ length: 8 }, (_, k) => `<rect x="${36 + k * 7}" y="${20 + k * 16}" width="${150 - k * 15}" height="12" rx="6" fill="#a3e635" stroke="#3f6212" stroke-width="2"/>`).join('')}`), 'Gồm nhiều ống tre, nứa dài ngắn khác nhau xếp thành hàng, gõ bằng dùi. Tiếng nghe như suối chảy của núi rừng Tây Nguyên.', 'trung'],
+    ['Trống cơm', svg(`<path d="M30 52 Q110 30 190 52 L190 112 Q110 134 30 112 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="4"/><ellipse cx="30" cy="82" rx="12" ry="30" fill="#fef3c7" stroke="#7f1d1d" stroke-width="4"/><ellipse cx="190" cy="82" rx="12" ry="30" fill="#fef3c7" stroke="#7f1d1d" stroke-width="4"/>${Array.from({ length: 7 }, (_, k) => `<line x1="${40 + k * 22}" y1="${50 - Math.sin((k / 6) * Math.PI) * 9}" x2="${51 + k * 22}" y2="${114 + Math.sin((k / 6) * Math.PI) * 9}" stroke="#fde68a" stroke-width="2"/>`).join('')}<circle cx="190" cy="82" r="6" fill="#e7e5e4"/>`), 'Trống hai mặt, thân dài. Khi chơi người ta dán một nắm cơm nhỏ lên mặt trống để chỉnh tiếng, nên mới có tên như vậy.', 'trong'],
+    ['Đàn tỳ bà', svg(`<path d="M110 150 C60 150 58 92 88 72 L102 30 L118 30 L132 72 C162 92 160 150 110 150 Z" fill="#b45309" stroke="${D}" stroke-width="4"/><path d="M102 30 Q108 6 124 8" stroke="${D}" stroke-width="8" fill="none" stroke-linecap="round"/>${[42, 52, 62, 76, 90].map((y) => `<rect x="${98 - (y - 40) * 0.18}" y="${y}" width="${24 + (y - 40) * 0.36}" height="3" fill="#fde68a"/>`).join('')}${[104, 108, 112, 116].map((x) => `<line x1="${x}" y1="20" x2="${x}" y2="134" stroke="${S}" stroke-width="1.2"/>`).join('')}<rect x="96" y="132" width="28" height="6" fill="${D}"/>`), 'Hộp đàn hình giống quả lê bổ đôi, có bốn dây, đầu đàn cong về phía sau.', 'tyba'],
+  ];
+  let ctx = null;
+  function au() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; } catch (e) { return null; } }
+  function osc(c, type, f, t, d, v, bend, vib) {
+    const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+    if (bend) o.frequency.linearRampToValueAtTime(f * bend, t + d * 0.7);
+    if (vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 5.5; lg.gain.value = f * vib; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + d); }
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.05);
+  }
+  function noise(c, t, d, v, f) {
+    const b = c.createBuffer(1, c.sampleRate * d, c.sampleRate), a = b.getChannelData(0); for (let k = 0; k < a.length; k++) a[k] = Math.random() * 2 - 1;
+    const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; fl.type = 'lowpass'; fl.frequency.value = f;
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(fl); fl.connect(g); g.connect(c.destination); s.start(t);
+  }
+  // Âm thanh mô phỏng đơn giản bằng trình duyệt, không phải tiếng đàn thật
+  function play(kind) {
+    if (K.isMuted()) return; const c = au(); if (!c) return; const t = c.currentTime + 0.02;
+    const notes = [392, 440, 523, 587, 659];
+    if (kind === 'bau') { osc(c, 'sine', 392, t, 1.6, 0.2, 1.12, 0.01); osc(c, 'sine', 523, t + 1.1, 1.6, 0.18, 0.94, 0.012); }
+    if (kind === 'tranh' || kind === 'tyba' || kind === 'nguyet') { const base = kind === 'tranh' ? 1 : kind === 'nguyet' ? 0.75 : 0.85; [0, 1, 2, 4, 3, 2].forEach((n, k) => { osc(c, 'triangle', notes[n] * base * 2, t + k * 0.18, 0.7, 0.16); osc(c, 'sine', notes[n] * base * 4, t + k * 0.18, 0.3, 0.05); }); }
+    if (kind === 'nhi') { [0, 1, 2, 1].forEach((n, k) => osc(c, 'sawtooth', notes[n] * 1.5, t + k * 0.45, 0.5, 0.05, 1.01, 0.008)); }
+    if (kind === 'sao') { [2, 3, 4, 3, 2].forEach((n, k) => { osc(c, 'sine', notes[n] * 2, t + k * 0.32, 0.4, 0.16, 0, 0.01); noise(c, t + k * 0.32, 0.12, 0.03, 3000); }); }
+    if (kind === 'chieng') { [0, 0.9].forEach((dt, k) => [1, 2.4, 3.9, 5.2].forEach((m, j) => osc(c, 'sine', (k ? 196 : 147) * m, t + dt, 2 - j * 0.3, 0.12 / (j + 1)))); }
+    if (kind === 'trung') { [4, 3, 2, 4, 1, 0].forEach((n, k) => { osc(c, 'sine', notes[n] * 2, t + k * 0.15, 0.22, 0.2); osc(c, 'square', notes[n] * 2, t + k * 0.15, 0.04, 0.03); }); }
+    if (kind === 'trong') { [0, 0.3, 0.45, 0.9].forEach((dt) => { osc(c, 'sine', 110, t + dt, 0.35, 0.35, 0.6); noise(c, t + dt, 0.08, 0.1, 800); }); }
+  }
+  let list, i, score, cur, lock;
+  function start() {
+    list = []; const pool = K.shuffle(I.slice());
+    for (let k = 0; k < N; k++) list.push({ it: pool[k % pool.length], mode: k % 2 ? 'pic' : 'name' });
+    K.shuffle(list); i = 0; score = 0; $('#sc').textContent = 0; next();
+  }
+  function next() {
+    if (i >= N) return end();
+    cur = list[i]; lock = false; const it = cur.it;
+    $('#qn').textContent = `${i + 1}/${N}`; $('#prog').style.width = (i / N) * 100 + '%'; $('#why').hidden = true;
+    const wrong = K.sample(I.filter((x) => x !== it), 3), opts = K.shuffle([it, ...wrong]);
+    if (cur.mode === 'name') {
+      $('#qc').innerHTML = `${it[1]}<div class="t">Đây là nhạc cụ gì?</div><button class="listen" id="ls">🔊 Nghe thử (âm mô phỏng)</button>`;
+      $('#ch').className = 'choices';
+      $('#ch').replaceChildren(...opts.map((x) => { const b = document.createElement('button'); b.className = 'choice'; b.textContent = x[0]; b.dataset.n = x[0]; b.onclick = () => answer(b, x); return b; }));
+    } else {
+      $('#qc').innerHTML = `<div class="t">${it[2]}</div><div class="t" style="color:#0d9488;margin-top:6px">Chọn hình đúng</div>`;
+      $('#ch').className = 'choices pics';
+      $('#ch').replaceChildren(...opts.map((x) => { const b = document.createElement('button'); b.className = 'choice'; b.innerHTML = x[1]; b.dataset.n = x[0]; b.onclick = () => answer(b, x); return b; }));
+    }
+    const ls = $('#ls'); if (ls) ls.onclick = () => play(it[3]);
+    K.bounce($('#qc'));
+  }
+  function answer(b, x) {
+    if (lock) return; lock = true;
+    const ok = x === cur.it;
+    [...$('#ch').children].forEach((y) => { y.disabled = true; if (y.dataset.n === cur.it[0]) y.classList.add('ok'); });
+    if (ok) { score++; K.sound('ok'); } else { b.classList.add('bad'); K.sound('bad'); K.vibrate(80); }
+    $('#sc').textContent = score;
+    $('#why').innerHTML = `${ok ? '✅' : '💡'} <b>${cur.it[0]}:</b> ${cur.mode === 'name' ? cur.it[2] : 'hình đúng được tô xanh. Nghe thử tiếng mô phỏng nhé.'}`; $('#why').hidden = false;
+    setTimeout(() => play(cur.it[3]), 350);
+    const nb = document.createElement('button'); nb.className = 'btn'; nb.textContent = i + 1 < N ? 'Câu tiếp ➜' : 'Xem kết quả'; nb.style.gridColumn = '1/-1';
+    nb.onclick = () => { K.sound('tap'); i++; next(); }; $('#ch').appendChild(nb);
+  }
+  function end() {
+    $('#prog').style.width = '100%'; const best = K.best('nhac-cu', score);
+    if (score >= 7) { K.sound('win'); K.confetti(); }
+    K.overlay({ emoji: score >= 9 ? '🎼' : score >= 7 ? '🪕' : '🎵', title: score >= 9 ? 'Nghệ nhân nhí!' : score >= 7 ? 'Giỏi quá!' : 'Cùng tìm hiểu thêm nhé!', score: `${score}/10`, scoreLabel: `câu đúng · kỷ lục ${best}/10`, text: 'Âm thanh trong game do trình duyệt mô phỏng, chỉ gợi tả tiếng nhạc cụ. Hãy nghe tiếng đàn thật để cảm nhận hay hơn!', button: 'Chơi lại', onGo: start });
+  }
+  K.overlay({ tag: 'Góc Việt Nam · Làm Chơi', emoji: '🪕', title: 'Nhạc Cụ Dân Tộc', text: 'Nhận biết 9 nhạc cụ dân tộc Việt Nam: đàn bầu, đàn tranh, đàn nguyệt, đàn nhị, sáo trúc, cồng chiêng, đàn t\'rưng, trống cơm, đàn tỳ bà. Nhìn hình đoán tên, đọc gợi ý chọn hình.', onGo: start });
+})();
+</script>
+</body></html>

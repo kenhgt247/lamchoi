@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1d4ed8"><title>Biển Báo Giao Thông</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;color:#fff;background:radial-gradient(130% 100% at 15% 0%,var(--bg1),var(--bg2) 70%);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(10px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.top{width:100%;max-width:600px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:40px}
+.title{font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.pills{display:flex;gap:6px;flex-shrink:0}
+.pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);padding:5px 11px;border-radius:999px;font-weight:800;font-size:15px;white-space:nowrap;min-width:44px;text-align:center}
+.icon-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;width:36px;height:36px;font-size:17px;padding:0;flex-shrink:0}
+.stage{flex:1;width:100%;max-width:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:0;position:relative}
+.panel{background:rgba(255,255,255,.96);color:#232543;border-radius:24px;box-shadow:0 12px 34px rgba(0,0,0,.22);padding:18px;width:100%}
+.btn{font-weight:900;border:0;border-radius:16px;padding:14px 30px;font-size:20px;background:var(--accent);color:var(--ink,#fff);box-shadow:0 5px 0 var(--accent-d,rgba(0,0,0,.28));transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--accent-d,rgba(0,0,0,.28))}
+.btn.alt{background:#eef0fb;color:#3b3f6b;box-shadow:0 5px 0 #cfd3ea}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.choice{font-weight:800;font-size:clamp(18px,5.2vw,26px);background:#fff;color:#232543;border:0;border-radius:18px;padding:16px 8px;min-height:64px;box-shadow:0 5px 0 rgba(20,20,60,.18);transition:transform .08s,background .15s}
+.choice:active{transform:translateY(3px)}
+.choice.ok{background:#22c55e;color:#fff;box-shadow:0 5px 0 #15803d}
+.choice.bad{background:#ef4444;color:#fff;box-shadow:0 5px 0 #b91c1c}
+.choice:disabled{cursor:default}
+.bar{height:12px;width:100%;background:rgba(255,255,255,.22);border-radius:99px;overflow:hidden;flex-shrink:0}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#fde047,#facc15);border-radius:99px;transition:width .25s linear}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,10,40,.5);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:50}
+.ov[hidden]{display:none}
+.ovc{background:#fff;color:#232543;border-radius:28px;padding:26px 22px 22px;max-width:390px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:pop .4s cubic-bezier(.2,1.5,.4,1);max-height:100%;overflow:auto}
+.ovc .big{font-size:68px;line-height:1.1;filter:drop-shadow(0 6px 8px rgba(0,0,0,.15))}
+.ovc h1{margin:8px 0 6px;font-size:27px;line-height:1.2;color:var(--head,#232543)}
+.ovc p{margin:0 0 14px;line-height:1.55;color:#555a7e;font-size:16px}
+.ovc .score{font-size:52px;font-weight:900;color:var(--accent);line-height:1.1}
+.ovc .sub{font-size:14px;color:#7a7fa3;margin-bottom:16px}
+.ovc .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ovc .extra{margin:0 0 14px}
+.tag{display:inline-block;background:#eef0fb;color:#4b4f80;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:4px}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes bounce{40%{transform:scale(1.12)}}
+@keyframes floatup{to{transform:translateY(-60px);opacity:0}}
+.shake{animation:shake .4s}
+.bounce{animation:bounce .35s}
+.fx{position:fixed;pointer-events:none;font-weight:900;font-size:26px;z-index:40;animation:floatup .8s ease-out forwards;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.hint{font-size:14px;opacity:.85;text-align:center}
+.fxcv{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+:root{--bg1:#93c5fd;--bg2:#1e3a8a;--accent:#16a34a;--accent-d:#166534}
+.post{display:flex;flex-direction:column;align-items:center}
+.post svg{width:min(46vw,30vh,200px);height:auto;filter:drop-shadow(0 8px 8px rgba(0,0,0,.3))}
+.post .pole{width:12px;height:26px;background:linear-gradient(90deg,#9ca3af,#e5e7eb,#9ca3af)}
+.choices{grid-template-columns:1fr}
+@media (min-width:520px){.choices{grid-template-columns:1fr 1fr}}
+.choice{font-size:clamp(16px,4.6vw,20px);padding:12px;min-height:54px}
+.why{background:rgba(255,255,255,.16);border-radius:16px;padding:10px 14px;font-weight:600;line-height:1.45;width:100%;text-align:center}
+.why[hidden]{display:none}
+.lives{letter-spacing:2px}
+</style></head><body>
+<div class="app">
+  <div class="top"><div class="title">🚦 Biển Báo Giao Thông</div><div class="pills"><span class="pill">✅ <b id="sc">0</b></span><span class="pill" id="qn">1/12</span></div><button class="icon-btn" id="mute"></button></div>
+  <div class="bar"><i id="prog" style="width:0"></i></div>
+  <div class="stage">
+    <div class="post"><div id="sg"></div><div class="pole"></div></div>
+    <div class="choices" id="ch"></div>
+    <div class="why" id="why" hidden></div>
+  </div>
+</div>
+<script>const K = (() => {
+  const $ = (s) => document.querySelector(s);
+  let ac = null, muted = false;
+  try { muted = localStorage.getItem('lc-mute') === '1'; } catch (e) {}
+  function tone(f, d = 0.12, type = 'sine', v = 0.14, when = 0) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.03);
+    } catch (e) {}
+  }
+  const SFX = {
+    tap: () => tone(700, 0.05, 'triangle', 0.07),
+    ok: () => { tone(660, 0.1, 'triangle'); tone(990, 0.16, 'triangle', 0.14, 0.08); },
+    bad: () => { tone(220, 0.18, 'square', 0.06); tone(160, 0.22, 'square', 0.06, 0.1); },
+    win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.14, i * 0.11)),
+    pop: () => tone(880 + Math.random() * 300, 0.07, 'sine', 0.12),
+    lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, 'triangle', 0.12, i * 0.14)),
+  };
+  const sound = (k) => { if (!muted && SFX[k]) SFX[k](); };
+  const vibrate = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  function best(key, v, low) {
+    let b = null;
+    try { const s = localStorage.getItem('lc-' + key); b = s == null ? null : +s; } catch (e) {}
+    if (v != null && (b == null || (low ? v < b : v > b))) { b = v; try { localStorage.setItem('lc-' + key, v); } catch (e) {} }
+    return b == null ? 0 : b;
+  }
+  let voices = [];
+  const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };
+  try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+  const canSay = () => 'speechSynthesis' in window;
+  function say(text, lang = 'en-US') {
+    if (muted || !canSay()) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = 0.85;
+      const v = voices.find((x) => x.lang === lang) || voices.find((x) => x.lang && x.lang.slice(0, 2) === lang.slice(0, 2));
+      if (v) u.voice = v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  const sample = (a, n) => shuffle(a.slice()).slice(0, n);
+  function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  const shake = (el) => restart(el, 'shake');
+  const bounce = (el) => restart(el, 'bounce');
+  function floatText(text, x, y, color) {
+    const d = document.createElement('div'); d.className = 'fx'; d.textContent = text;
+    d.style.left = x - 20 + 'px'; d.style.top = y - 20 + 'px'; d.style.color = color || '#fff';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 850);
+  }
+  function confetti(n = 120) {
+    const cv = document.createElement('canvas'); cv.className = 'fxcv'; document.body.appendChild(cv);
+    const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const x = cv.getContext('2d'), cols = ['#f43f5e', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#fb923c'];
+    const ps = Array.from({ length: n }, () => ({ x: cv.width / 2 + (Math.random() - 0.5) * cv.width * 0.3, y: cv.height * 0.35, vx: (Math.random() - 0.5) * 18 * dpr, vy: (-Math.random() * 16 - 6) * dpr, r: Math.random() * 6, c: pick(cols), s: (4 + Math.random() * 5) * dpr }));
+    let f = 0;
+    (function step() {
+      x.clearRect(0, 0, cv.width, cv.height);
+      for (const p of ps) { p.vy += 0.6 * dpr; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.r += 0.2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+      if (++f < 110) requestAnimationFrame(step); else cv.remove();
+    })();
+  }
+  let ov = null;
+  function overlay(o) {
+    if (!ov) { ov = document.createElement('div'); ov.className = 'ov'; document.body.appendChild(ov); }
+    if (!o) { ov.hidden = true; return; }
+    ov.innerHTML = `<div class="ovc">${o.tag ? `<span class="tag">${o.tag}</span>` : ''}<div class="big">${o.emoji || '🎮'}</div><h1>${o.title || ''}</h1>${o.score != null ? `<div class="score">${o.score}</div><div class="sub">${o.scoreLabel || ''}</div>` : ''}${o.text ? `<p>${o.text}</p>` : ''}${o.extra ? `<div class="extra">${o.extra}</div>` : ''}<div class="row"><button class="btn" id="ov-go">${o.button || 'Chơi ngay'}</button>${o.alt ? `<button class="btn alt" id="ov-alt">${o.alt}</button>` : ''}</div></div>`;
+    ov.hidden = false;
+    $('#ov-go').onclick = () => { sound('tap'); ov.hidden = true; o.onGo && o.onGo(); };
+    if (o.alt) $('#ov-alt').onclick = () => { sound('tap'); ov.hidden = true; o.onAlt && o.onAlt(); };
+    if (o.onReady) o.onReady(ov);
+  }
+  function muteButton(el) {
+    if (!el) return;
+    const paint = () => { el.textContent = muted ? '🔇' : '🔊'; };
+    paint();
+    el.onclick = () => { muted = !muted; try { localStorage.setItem('lc-mute', muted ? '1' : '0'); } catch (e) {} paint(); if (!muted) sound('tap'); };
+  }
+  document.addEventListener('DOMContentLoaded', () => muteButton($('#mute')));
+  return { $, sound, vibrate, best, say, canSay, shuffle, rand, pick, sample, shake, bounce, floatText, confetti, overlay, tone, isMuted: () => muted };
+})();
+</script>
+<script>
+(() => {
+  const $ = K.$, N = 12;
+  const V = (s) => `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">${s}</svg>`;
+  // Khung biển: cấm (tròn viền đỏ), nguy hiểm (tam giác vàng viền đỏ), hiệu lệnh (tròn xanh), chỉ dẫn (vuông xanh)
+  const ban = (inner, bg = '#fff') => V(`<circle cx="60" cy="60" r="56" fill="#dc2626"/><circle cx="60" cy="60" r="44" fill="${bg}"/>${inner}`);
+  const slash = '<line x1="29" y1="29" x2="91" y2="91" stroke="#dc2626" stroke-width="9"/>';
+  const warn = (inner) => V(`<path d="M60 6 L116 108 H4 Z" fill="#dc2626" stroke="#dc2626" stroke-width="4" stroke-linejoin="round"/><path d="M60 24 L101 99 H19 Z" fill="#facc15"/>${inner}`);
+  const cmd = (inner) => V(`<circle cx="60" cy="60" r="56" fill="#1d4ed8" stroke="#fff" stroke-width="3"/>${inner}`);
+  const info = (inner) => V(`<rect x="6" y="6" width="108" height="108" rx="10" fill="#1d4ed8" stroke="#fff" stroke-width="4"/>${inner}`);
+  const man = (x, y, s = 1, c = '#111') => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}" stroke="${c}" stroke-linecap="round"><circle cx="0" cy="-26" r="6" stroke="none"/><line x1="0" y1="-18" x2="-2" y2="4" stroke-width="7"/><line x1="-2" y1="4" x2="-12" y2="24" stroke-width="6"/><line x1="-2" y1="4" x2="8" y2="24" stroke-width="6"/><line x1="0" y1="-14" x2="-12" y2="-2" stroke-width="5"/><line x1="0" y1="-14" x2="12" y2="-4" stroke-width="5"/></g>`;
+  const bike = `<g fill="none" stroke="#111" stroke-width="5"><circle cx="40" cy="72" r="13"/><circle cx="80" cy="72" r="13"/><path d="M40 72 L54 50 L72 50 L80 72 M54 50 L62 72 L72 50 M50 42 H60 M70 46 L74 40 H82"/></g>`;
+  const arrowUp = '<path d="M60 22 L84 52 H68 V98 H52 V52 H36 Z" fill="#fff"/>';
+  // [biển, đáp án đúng, [đáp án sai], giải thích]
+  const Q = [
+    [ban('', '#fff'), 'Đường cấm', ['Đường một chiều', 'Hết đoạn đường cấm', 'Cấm đi ngược chiều'], 'Biển tròn nền trắng, viền đỏ, không có hình gì: cấm mọi loại xe đi vào (trừ xe ưu tiên).'],
+    [V('<circle cx="60" cy="60" r="56" fill="#dc2626"/><rect x="20" y="51" width="80" height="18" fill="#fff"/>'), 'Cấm đi ngược chiều', ['Đường cấm', 'Dừng lại', 'Cấm vượt'], 'Biển tròn đỏ có vạch trắng nằm ngang: cấm các loại xe đi vào theo chiều đặt biển.'],
+    [ban('<path d="M70 96 V58 Q70 44 56 44 H44" fill="none" stroke="#111" stroke-width="9"/><path d="M30 44 L46 30 V58 Z" fill="#111"/>' + slash), 'Cấm rẽ trái', ['Cấm rẽ phải', 'Cấm quay đầu xe', 'Được rẽ trái'], 'Mũi tên rẽ trái bị gạch chéo đỏ.'],
+    [ban('<path d="M50 96 V58 Q50 44 64 44 H76" fill="none" stroke="#111" stroke-width="9"/><path d="M90 44 L74 30 V58 Z" fill="#111"/>' + slash), 'Cấm rẽ phải', ['Cấm rẽ trái', 'Cấm đi thẳng', 'Hướng đi phải theo'], 'Mũi tên rẽ phải bị gạch chéo đỏ.'],
+    [ban('<path d="M72 96 V52 Q72 34 56 34 Q40 34 40 52 V70" fill="none" stroke="#111" stroke-width="9"/><path d="M28 64 H52 L40 84 Z" fill="#111"/>' + slash), 'Cấm quay đầu xe', ['Cấm rẽ trái', 'Đường cụt', 'Vòng xuyến'], 'Mũi tên hình chữ U bị gạch chéo: không được quay đầu xe.'],
+    [V('<circle cx="60" cy="60" r="56" fill="#dc2626"/><circle cx="60" cy="60" r="44" fill="#1d4ed8"/><line x1="29" y1="29" x2="91" y2="91" stroke="#dc2626" stroke-width="9"/><line x1="91" y1="29" x2="29" y2="91" stroke="#dc2626" stroke-width="9"/>'), 'Cấm dừng xe và đỗ xe', ['Cấm đỗ xe', 'Đường cấm', 'Nơi đỗ xe'], 'Nền xanh, viền đỏ, hai vạch chéo hình chữ X: không được dừng và cũng không được đỗ xe.'],
+    [V('<circle cx="60" cy="60" r="56" fill="#dc2626"/><circle cx="60" cy="60" r="44" fill="#1d4ed8"/><line x1="29" y1="29" x2="91" y2="91" stroke="#dc2626" stroke-width="9"/>'), 'Cấm đỗ xe', ['Cấm dừng xe và đỗ xe', 'Nơi đỗ xe', 'Cấm đi ngược chiều'], 'Nền xanh, viền đỏ, một vạch chéo: được dừng xe chốc lát nhưng không được đỗ.'],
+    [ban('<text x="60" y="76" text-anchor="middle" font-size="46" font-weight="900" font-family="Arial,sans-serif" fill="#111">50</text>'), 'Tốc độ tối đa 50 km/h', ['Tốc độ tối thiểu 50 km/h', 'Đường dài 50 m', 'Cấm xe nặng 50 tấn'], 'Biển tròn viền đỏ có số: không được chạy nhanh hơn tốc độ ghi trên biển.'],
+    [ban(man(60, 66, 1.15) + slash), 'Cấm người đi bộ', ['Đường người đi bộ sang ngang', 'Chú ý trẻ em', 'Phố đi bộ'], 'Hình người đi bộ bị gạch chéo: người đi bộ không được đi vào.'],
+    [ban(bike + slash), 'Cấm xe đạp', ['Đường dành cho xe đạp', 'Cấm xe máy', 'Nơi gửi xe đạp'], 'Hình xe đạp bị gạch chéo: xe đạp không được đi vào.'],
+    [V('<polygon points="36,6 84,6 114,36 114,84 84,114 36,114 6,84 6,36" fill="#dc2626" stroke="#fff" stroke-width="4"/><text x="60" y="72" text-anchor="middle" font-size="32" font-weight="900" font-family="Arial,sans-serif" fill="#fff">STOP</text>'), 'Dừng lại', ['Đường cấm', 'Cấm đi ngược chiều', 'Hết đường'], 'Biển hình bát giác màu đỏ chữ STOP: mọi xe phải dừng lại rồi mới được đi tiếp.'],
+    [warn(man(52, 80, 0.85) + '<path d="M38 92 H82" stroke="#111" stroke-width="3" stroke-dasharray="6 4"/>'), 'Chú ý người đi bộ cắt ngang', ['Cấm người đi bộ', 'Phố đi bộ', 'Đường dành cho người đi bộ'], 'Biển tam giác là biển báo nguy hiểm: phía trước có người đi bộ qua đường, hãy đi chậm lại.'],
+    [warn(man(48, 80, 0.75) + man(70, 84, 0.6)), 'Chú ý trẻ em', ['Cấm người đi bộ', 'Trường học tan giờ', 'Khu vui chơi'], 'Biển tam giác có hình hai em nhỏ: gần trường học, khu vui chơi, phải đi chậm và chú ý.'],
+    [warn('<path d="M60 92 V60 Q60 46 74 46 H80" fill="none" stroke="#111" stroke-width="7"/><path d="M90 46 L78 36 V56 Z" fill="#111"/>'), 'Chỗ ngoặt nguy hiểm vòng bên phải', ['Cấm rẽ phải', 'Hướng đi phải theo', 'Đường một chiều'], 'Biển tam giác vàng báo trước khúc cua nguy hiểm, không phải biển cấm.'],
+    [cmd(arrowUp), 'Hướng đi thẳng phải theo', ['Đường một chiều', 'Đường cấm', 'Cấm đi thẳng'], 'Biển tròn nền xanh là biển hiệu lệnh: các xe chỉ được đi thẳng.'],
+    [cmd('<g fill="none" stroke="#fff" stroke-width="8"><path d="M60 26 A34 34 0 0 1 92 64"/><path d="M86 82 A34 34 0 0 1 32 82"/><path d="M28 64 A34 34 0 0 1 48 28"/></g><g fill="#fff"><path d="M98 58 L92 76 L82 60 Z"/><path d="M38 72 L28 88 L46 90 Z"/><path d="M54 18 L60 34 L42 32 Z"/></g>'), 'Nơi giao nhau chạy theo vòng xuyến', ['Cấm quay đầu xe', 'Đường vòng', 'Hết đường'], 'Ba mũi tên chạy vòng tròn: các xe phải đi vòng theo hướng mũi tên.'],
+    [info('<path d="M60 22 L86 54 H70 V100 H50 V54 H34 Z" fill="#fff"/>'), 'Đường một chiều', ['Hướng đi thẳng phải theo', 'Đường cấm', 'Hết đường một chiều'], 'Biển vuông nền xanh là biển chỉ dẫn: đường chỉ cho xe đi theo một chiều.'],
+    [info('<text x="60" y="88" text-anchor="middle" font-size="76" font-weight="900" font-family="Arial,sans-serif" fill="#fff">P</text>'), 'Nơi đỗ xe', ['Cấm đỗ xe', 'Trạm xăng', 'Bưu điện'], 'Biển vuông xanh chữ P: chỗ được phép đỗ xe.'],
+    [info('<path d="M18 104 L60 20 L102 104 Z" fill="#fff"/>' + man(60, 80, 0.9) + '<path d="M36 104 H84" stroke="#111" stroke-width="4" stroke-dasharray="7 5"/>'), 'Đường người đi bộ sang ngang', ['Cấm người đi bộ', 'Chú ý trẻ em', 'Khu dân cư'], 'Biển chỉ dẫn vị trí vạch dành cho người đi bộ qua đường.'],
+  ];
+  let list, i, score, cur, lock;
+  function start() { list = K.sample(Q, N); i = 0; score = 0; $('#sc').textContent = 0; next(); }
+  function next() {
+    if (i >= N) return end();
+    cur = list[i]; lock = false;
+    $('#qn').textContent = `${i + 1}/${N}`; $('#prog').style.width = (i / N) * 100 + '%';
+    $('#sg').innerHTML = cur[0]; $('#why').hidden = true; K.bounce($('.post'));
+    $('#ch').replaceChildren(...K.shuffle([cur[1], ...cur[2]]).map((v) => { const b = document.createElement('button'); b.className = 'choice'; b.textContent = v; b.onclick = () => answer(b, v); return b; }));
+  }
+  function answer(b, v) {
+    if (lock) return; lock = true;
+    const ok = v === cur[1];
+    [...$('#ch').children].forEach((x) => { x.disabled = true; if (x.textContent === cur[1]) x.classList.add('ok'); });
+    if (ok) { score++; K.sound('ok'); } else { b.classList.add('bad'); K.sound('bad'); K.vibrate(80); }
+    $('#sc').textContent = score; $('#why').textContent = (ok ? '✅ ' : '💡 ') + cur[3]; $('#why').hidden = false;
+    const nb = document.createElement('button'); nb.className = 'btn'; nb.textContent = i + 1 < N ? 'Biển tiếp ➜' : 'Xem kết quả'; nb.style.gridColumn = '1/-1';
+    nb.onclick = () => { K.sound('tap'); i++; next(); }; $('#ch').appendChild(nb);
+  }
+  function end() {
+    $('#prog').style.width = '100%'; const best = K.best('bien-bao', score);
+    if (score >= 9) { K.sound('win'); K.confetti(); }
+    K.overlay({ emoji: score >= 11 ? '👮' : score >= 9 ? '🚦' : '🚸', title: score >= 11 ? 'Chiến sĩ giao thông nhí!' : score >= 9 ? 'Giỏi quá!' : 'Học thêm để đi đường an toàn nhé!', score: `${score}/${N}`, scoreLabel: `biển đúng · kỷ lục ${best}/${N}`, text: 'Mẹo nhớ: tròn viền đỏ là biển cấm, tam giác vàng là biển nguy hiểm, tròn xanh là biển hiệu lệnh, vuông xanh là biển chỉ dẫn.', button: 'Chơi lại', onGo: start });
+  }
+  K.overlay({ tag: 'Góc Kỹ Năng · Làm Chơi', emoji: '🚦', title: 'Biển Báo Giao Thông', text: 'Nhìn biển, chọn đúng ý nghĩa. Học các biển hay gặp trên đường để đi lại an toàn. Hình biển được vẽ đơn giản để dễ nhận biết.', onGo: start });
+})();
+</script>
+</body></html>
