@@ -50,11 +50,10 @@ async function page(request, env, url, user) {
   const render = (o, status = 200) => html(layout({ lang, t, path, user, notifs, showSampleBanner: sampleBanner, origin: url.origin, beacon: env.CF_BEACON_TOKEN || '', ...o }), status);
 
   if (path === '/') {
-    const [trending, newest, stats, topWeek, active, forumLatest, hot] = await Promise.all([
-      R.listProjects(env, { sort: 'trending', limit: 4 }),
-      R.listProjects(env, { sort: 'new', limit: 4 }),
+    const [newestAll, stats, topWeek, active, forumLatest, hot] = await Promise.all([
+      R.listProjects(env, { sort: 'new', limit: 16 }),
       R.siteStats(env),
-      R.topWeek(env, 4),
+      R.topWeek(env, 12),
       R.activeChallenges(env, lang),
       F.listPosts(env, { sort: 'active', limit: 5 }),
       R.listProjects(env, { sort: 'trending', limit: 18 }),
@@ -62,7 +61,15 @@ async function page(request, env, url, user) {
     // "Chơi ngay": dự án Tuyển chọn đứng đầu (có nhãn ⭐), sau đó là dự án đang hot chạy ngay trên Làm Chơi
     const picks = await R.featuredNow(env, 4).catch(() => []);
     const playNow = picks.concat(hot.filter((p) => p.hosted && !picks.some((x) => x.id === p.id))).slice(0, 6);
-    return render({ active: 'home', canonical: url.origin + L('/'), jsonld: siteJsonLd(url.origin), body: P.home(ctx, { trending, newest, stats, topWeek, challenge: active[0] || null, playNow }) + FV.forumHomeSection(ctx, forumLatest.posts) });
+    // Mỗi dự án chỉ hiện 1 lần trên trang chủ: đã có ở "Chơi ngay" thì không lặp ở "Top tuần", đã có ở 2 mục trên thì không lặp ở "Mới lên sóng"
+    const shown = new Set(playNow.length >= 3 ? playNow.map((p) => p.slug) : []);
+    const top = topWeek.map((p, i) => ({ p, rank: i + 1 })).filter(({ p }) => !shown.has(p.slug)).slice(0, 4);
+    const topIsWeek = topWeek.length > 0;
+    // Chưa có ai lên top tuần → mục này thành "Đang hot"; có rồi thì chỉ hiện dự án thật sự có hạng (chỗ trống nhường cho "Mới lên sóng")
+    if (!topIsWeek) for (const p of hot) { if (top.length >= 4) break; if (!shown.has(p.slug)) top.push({ p, rank: 0 }); }
+    top.forEach(({ p }) => shown.add(p.slug));
+    const newest = newestAll.filter((p) => !shown.has(p.slug)).slice(0, 4);
+    return render({ active: 'home', canonical: url.origin + L('/'), jsonld: siteJsonLd(url.origin), body: P.home(ctx, { top, topIsWeek, newest, stats, challenge: active[0] || null, playNow }) + FV.forumHomeSection(ctx, forumLatest.posts) });
   }
   if (path === '/forum') {
     const cat = F.FORUM_CATS.includes(url.searchParams.get('cat')) ? url.searchParams.get('cat') : null;

@@ -1,5 +1,6 @@
 import { esc, fmt, ago, cover, avatar, icons, timeAgo } from './util.js';
 import { href } from '../i18n/index.js';
+import { renderMarkdown } from '../lib/markdown.js';
 import { AI_TOOLS, CATEGORIES, LICENSES } from '../data/sample.js';
 
 /* ---------- Thẻ dự án dùng chung ---------- */
@@ -39,7 +40,7 @@ export function card(p, { lang, t }, rank = 0) {
 }
 
 /* ---------- Trang chủ ---------- */
-export function home(ctx, { trending, newest, stats: s, topWeek = [], challenge = null, playNow = [] }) {
+export function home(ctx, { top = [], topIsWeek = false, newest, stats: s, challenge = null, playNow = [] }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const prompts = t('home.prompts');
@@ -96,15 +97,15 @@ ${challenge ? `<section class="wrap section">${challengeBanner(ctx, challenge)}<
   </div>
 </section>
 
-<section class="wrap section">
-  <div class="section-head"><h2>${topWeek.length ? '🔥 ' + t('top.weekTitle') : t('home.trending')}</h2><a href="${L(topWeek.length ? '/top' : '/explore')}" class="see-all">${t('home.seeAll')} →</a></div>
-  <div class="grid">${topWeek.slice(0, 4).map((p, i) => card(p, ctx, i + 1)).join('')}${trending.filter((x) => !topWeek.some((y) => y.slug === x.slug)).slice(0, Math.max(0, 4 - topWeek.length)).map((p) => card(p, ctx)).join('')}</div>
-</section>
+${top.length ? `<section class="wrap section">
+  <div class="section-head"><h2>${topIsWeek ? '🔥 ' + t('top.weekTitle') : t('home.trending')}</h2><a href="${L(topIsWeek ? '/top' : '/explore')}" class="see-all">${t('home.seeAll')} →</a></div>
+  <div class="grid">${top.map(({ p, rank }) => card(p, ctx, rank)).join('')}</div>
+</section>` : ''}
 
-<section class="wrap section">
+${newest.length ? `<section class="wrap section">
   <div class="section-head"><h2>${t('home.newest')}</h2><a href="${L('/explore')}?sort=new" class="see-all">${t('home.seeAll')} →</a></div>
   <div class="grid">${newest.map((p) => card(p, ctx)).join('')}</div>
-</section>
+</section>` : ''}
 
 <section class="wrap section" id="how">
   <div class="section-head center"><h2>${t('home.howTitle')}</h2></div>
@@ -181,7 +182,9 @@ export function project(ctx, { p, comments, liked, user, more, following, remix 
         ${
           canEmbed
             ? `<div class="stage-frame" id="stage">
-                 <div class="stage-poster" id="poster">${cover(p, 'cover-xl')}<button class="btn btn-primary btn-lg run-btn" data-run="${esc(p.url)}" data-sandbox="${esc(p.sandbox)}">${icons.play}<span>${t('project.run')}</span></button></div>
+                 <div class="stage-poster" id="poster">${cover(p, 'cover-xl')}<button class="btn btn-primary btn-lg run-btn" data-run="${esc(p.url)}" data-sandbox="${esc(p.sandbox)}">${icons.play}<span>${t('project.run')}</span></button>
+                   <div class="stage-loading" role="status" aria-live="polite" hidden><span class="spinner spinner-lg"></span><b>${t('project.loading')}</b><small data-slow="${esc(t('project.loadingSlow'))}">${t('project.loadingHint')}</small></div></div>
+                 <button type="button" class="stage-fs" data-fullscreen hidden>${icons.expand}<span>${t('project.fullscreen')}</span></button>
                </div>`
             : `<div class="stage-frame"><div class="stage-poster">${cover(p, 'cover-xl')}
                  <div class="poster-note"><p>${t('project.noPreview')}</p>
@@ -235,7 +238,7 @@ export function project(ctx, { p, comments, liked, user, more, following, remix 
 
       <div class="panel">
         <h3>${t('project.about')}</h3>
-        <p class="pre">${esc(p.description || p.tagline)}</p>
+        <div class="md md-desc">${renderMarkdown(p.description || p.tagline)}</div>
         ${p.tools.length ? `<h3>${t('project.builtWith')}</h3><div class="tools">${p.tools.map((x) => `<span class="tool">${esc(x)}</span>`).join('')}</div>` : ''}
       </div>
 
@@ -870,7 +873,7 @@ function projectFields(t, v = {}, challenges = []) {
     </div>
     ${v.askSlug ? slugField(t) : ''}
     <div class="field"><label for="tagline">${t('submit.tagline')}</label><input id="tagline" name="tagline" maxlength="120" value="${esc(v.tagline || '')}" placeholder="${esc(t('submit.taglinePlaceholder'))}"></div>
-    <div class="field"><label for="desc">${t('submit.description')}</label><textarea id="desc" name="description" rows="5" maxlength="3000" placeholder="${esc(t('submit.descriptionPlaceholder'))}">${esc(v.description || '')}</textarea></div>
+    <div class="field"><label for="desc">${t('submit.description')}</label><textarea id="desc" name="description" rows="5" maxlength="3000" placeholder="${esc(t('submit.descriptionPlaceholder'))}">${esc(v.description || '')}</textarea><p class="hint">${t('submit.descriptionHint')}</p></div>
     ${chOpts.length ? `<div class="field challenge-field"><label for="challenge">🏆 ${t('challenge.join')}</label>
       <select id="challenge" name="challenge"><option value="">${t('challenge.none')}</option>${chOpts.map((c) => `<option value="${c.id}" ${c.id === v.challengeId ? 'selected' : ''}>${esc(c.emoji)} ${esc(c.title)}</option>`).join('')}</select></div>` : ''}
     <div class="field">
