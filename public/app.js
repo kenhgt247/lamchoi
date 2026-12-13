@@ -858,7 +858,15 @@
   $$('[data-admin]').forEach((b) =>
     b.addEventListener('click', async () => {
       b.disabled = true;
-      try { await post(b.dataset.admin); location.reload(); } catch (e) { b.disabled = false; }
+      try {
+        // Nút đăng gói game: mỗi lần máy chủ chỉ đăng vài game, nên gọi lại đến khi đăng hết
+        let data = await post(b.dataset.admin);
+        for (let i = 0; i < 30 && data.left > 0; i++) {
+          b.textContent = '⏳ ' + data.left;
+          data = await post(b.dataset.admin);
+        }
+        location.reload();
+      } catch (e) { b.disabled = false; }
     })
   );
 

@@ -504,9 +504,9 @@ export function admin(ctx, { viewer = {}, staff = [], owners = [], log = [], ads
   ${!isAdmin ? '' : seedLeft ? `<div class="panel seed-panel"><h2>🧧 ${t('admin.seedTitle')}</h2><p class="muted">${t('admin.seedText', { n: seedLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-tet">${t('admin.seedButton')}</button></div>`
     : seedNoCover ? `<div class="panel seed-panel"><h2>🖼️ ${t('admin.seedCoverTitle')}</h2><p class="muted">${t('admin.seedCoverText', { n: seedNoCover })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-tet">${t('admin.seedCoverButton')}</button></div>` : ''}
 
-  ${isAdmin && hocLeft ? `<div class="panel seed-panel"><h2>📚 ${t('admin.seedHocTitle')}</h2><p class="muted">${t('admin.seedHocText', { n: hocLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-hoc">${t('admin.seedHocButton')}</button></div>` : ''}
-  ${isAdmin && vietLeft ? `<div class="panel seed-panel"><h2>🇻🇳 ${t('admin.seedVietTitle')}</h2><p class="muted">${t('admin.seedVietText', { n: vietLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-viet">${t('admin.seedVietButton')}</button></div>` : ''}
-  ${isAdmin && thethaoLeft ? `<div class="panel seed-panel"><h2>⚽ ${t('admin.seedThethaoTitle')}</h2><p class="muted">${t('admin.seedThethaoText', { n: thethaoLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-thethao">${t('admin.seedThethaoButton')}</button></div>` : ''}
+  ${isAdmin && hocLeft ? `<div class="panel seed-panel"><h2>📚 ${t('admin.seedHocTitle')}</h2><p class="muted">${t('admin.seedHocText', { n: hocLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-hoc">${t('admin.seedHocButton', { n: hocLeft })}</button></div>` : ''}
+  ${isAdmin && vietLeft ? `<div class="panel seed-panel"><h2>🇻🇳 ${t('admin.seedVietTitle')}</h2><p class="muted">${t('admin.seedVietText', { n: vietLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-viet">${t('admin.seedVietButton', { n: vietLeft })}</button></div>` : ''}
+  ${isAdmin && thethaoLeft ? `<div class="panel seed-panel"><h2>⚽ ${t('admin.seedThethaoTitle')}</h2><p class="muted">${t('admin.seedThethaoText', { n: thethaoLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-thethao">${t('admin.seedThethaoButton', { n: thethaoLeft })}</button></div>` : ''}
 
   <div class="panel">
     <h2>⏳ ${t('admin.review')} <small class="muted">${review.length}</small></h2>

@@ -536,6 +536,10 @@ export async function handleApi(request, env, user, path, ctx) {
     if (!user?.isAdmin) return fail('forbidden', 403);
     const [dir, games] = seedPacks[m[1]];
     let added = 0, covered = 0, skipped = 0;
+    // Gói miễn phí của Cloudflare chỉ cho mỗi lần gọi khoảng 50 lượt đọc ghi (D1, R2, file tĩnh).
+    // Mỗi game mới tốn khoảng 5 lượt, nên mỗi lần chỉ đăng tối đa 4 game; nút ở /admin tự gọi lại đến khi hết.
+    const BUDGET = 4;
+    let work = 0;
     // Ảnh chụp thật của game → lưu thành ảnh bìa
     const putCover = async (g, id) => {
       const r = await env.ASSETS.fetch(new Request(new URL(`/seed/${dir}/${g.slug}.webp`, request.url)));
@@ -545,16 +549,24 @@ export async function handleApi(request, env, user, path, ctx) {
       await env.SITES.put(`c/${id}`, buf, { httpMetadata: { contentType: 'image/webp' } });
       return `c/${id}`;
     };
+    // Một câu hỏi cho cả gói thay vì một câu cho từng game
+    const rows = (await env.DB.prepare(`SELECT id, slug, user_id, cover_key FROM projects WHERE slug IN (${games.map(() => '?').join(',')})`)
+      .bind(...games.map((g) => g.slug)).all()).results || [];
+    const have = new Map(rows.map((r) => [r.slug, r]));
+    let left = 0;
     for (const g of games) {
-      const old = await env.DB.prepare('SELECT id, user_id, cover_key FROM projects WHERE slug = ?').bind(g.slug).first();
+      const old = have.get(g.slug);
+      // Tên này đã thuộc về người khác → bỏ qua, không đụng vào dự án của họ
+      if (old && old.user_id !== user.id) { skipped++; continue; }
+      // Đã đăng và đã có ảnh → xong
+      if (old && old.cover_key) continue;
+      // Hết lượt cho lần gọi này → để lần gọi sau làm tiếp
+      if (work >= BUDGET) { left++; continue; }
+      work++;
       if (old) {
-        // Tên này đã thuộc về người khác → bỏ qua, không đụng vào dự án của họ
-        if (old.user_id !== user.id) { skipped++; continue; }
         // Game đã đăng từ trước mà chưa có ảnh → gắn ảnh, đánh dấu để vẽ lại ảnh chia sẻ
-        if (!old.cover_key) {
-          const key = await putCover(g, old.id);
-          if (key) { await env.DB.prepare('UPDATE projects SET cover_key = ?, updated_at = ? WHERE id = ?').bind(key, now(), old.id).run(); covered++; }
-        }
+        const key = await putCover(g, old.id);
+        if (key) { await env.DB.prepare('UPDATE projects SET cover_key = ?, updated_at = ? WHERE id = ?').bind(key, now(), old.id).run(); covered++; }
         continue;
       }
       const res = await env.ASSETS.fetch(new Request(new URL(`/seed/${dir}/${g.slug}.html`, request.url)));
@@ -562,7 +574,8 @@ export async function handleApi(request, env, user, path, ctx) {
       const data = new Uint8Array(await res.arrayBuffer());
       const ver = nextVersion(0);
       await storeFiles(env.SITES, g.slug, [{ path: 'index.html', data }], ver);
-      const t = now() - (games.length - added) * 60000;
+      // Giữ thứ tự trong gói: game đứng trước có giờ đăng sớm hơn, kể cả khi đăng qua nhiều lần gọi
+      const t = now() - (games.length - games.indexOf(g)) * 60000;
       const id = newId();
       const coverKey = await putCover(g, id);
       await env.DB.prepare(
@@ -574,7 +587,7 @@ export async function handleApi(request, env, user, path, ctx) {
       added++;
     }
     if (added) await logAction(env, user, 'seed_pack', `${dir}: ${added}`);
-    return json({ ok: true, added, covered, skipped });
+    return json({ ok: true, added, covered, skipped, left });
   }
 
   if (path === '/api/admin/challenges') {
