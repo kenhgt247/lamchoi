@@ -1,0 +1,36 @@
+# Chụp ảnh giao diện để duyệt (chỉ chạy trên nhánh chup-anh-*, không triển khai gì lên Cloudflare)
+name: Chup anh giao dien
+on:
+  push:
+    branches: ['chup-anh-*']
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Chay thu trang tren may
+        run: |
+          nohup node scripts/dev.mjs > dev.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:8787/ && break; sleep 1; done
+          curl -s -c cj -b cj -L -o /dev/null "http://localhost:8787/auth/dev?name=admin"
+          curl -s -b cj -X POST -H "Origin: http://localhost:8787" http://localhost:8787/api/admin/seed-tet
+          python3 .github/screenshots/seed.py .dev/db.sqlite
+      - name: Chup anh
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright-core@1.49.1 >/dev/null
+          cp $GITHUB_WORKSPACE/.github/screenshots/shoot.mjs /tmp/pw/shoot.mjs
+          node /tmp/pw/shoot.mjs $GITHUB_WORKSPACE/shots
+      - if: always()
+        run: cat dev.log | tail -50
+      - name: Luu anh vao nhanh tam
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add shots
+          git commit -m "Ảnh chụp giao diện [skip ci]" && git push
