@@ -1031,3 +1031,11 @@ html.play-full-on .install-bar { display: none !important; }
 /* Mô tả dự án có định dạng (đậm, nghiêng, gạch đầu dòng) */
 .md-desc { font-size: 15px; line-height: 1.65; color: var(--text); }
 .md-desc > :last-child { margin-bottom: 0; }
+.stage-poster.is-loading .run-btn { display: none; }
+.play-full .play-full-bar { position: relative; z-index: 5; }
+/* Bìa tự tạo: tên dự án chỉ hiện ở bìa lớn (thẻ nhỏ đã có tên ngay bên dưới) */
+.cover-auto:not(.cover-xl) .cover-name { display: none; }
+/* Khung chơi thử có bìa tự tạo: biểu tượng + tên ở nửa trên, nút Chạy thử ở nửa dưới (không đè lên nhau) */
+.stage-poster .cover-xl.cover-auto { justify-content: flex-start; padding-top: 9%; }
+.stage-poster .cover-xl .cover-tile { max-height: 38%; }
+.stage-poster:has(.cover-auto) { align-items: end; padding-bottom: 12%; }
