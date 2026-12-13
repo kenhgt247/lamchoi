@@ -1,0 +1,21 @@
+Ảnh: 
+desktop-1-trang-chu
+desktop-2-trang-du-an
+desktop-3-mo-ta-co-dinh-dang
+desktop-4-dang-tai
+desktop-5-dang-choi
+desktop-6-toan-man-hinh
+desktop fullscreen element: stage-frame
+desktop-8-bia-tu-tao
+mobile-1-trang-chu
+mobile-2-trang-du-an
+mobile-3-mo-ta-co-dinh-dang
+mobile-4-dang-tai
+mobile-5-dang-choi
+mobile-6-thoat-toan-man-hinh-con-nut
+mobile-7-bam-lai-toan-man-hinh
+mobile-8-bia-tu-tao
+desktop-9-goi-y-dinh-dang
+
+Lỗi trên trang (1):
+submit: Failed to read the 'serviceWorker' property from 'Navigator': Service worker is disabled because the context is sandboxed and lacks the 'allow-same-origin' flag.
