@@ -52,7 +52,7 @@ canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:1
 canvas{background:#bae6fd}
 </style></head><body>
 <div class="app">
-  <div class="top"><div class="title">🦯 Đi Cà Kheo</div><div class="pills"><span class="pill">📏 <b id="sc">0 m</b></span><span class="pill">⭐ <b id="pt">0</b></span></div><button class="icon-btn" id="mute"></button></div>
+  <div class="top"><div class="title">🚶 Đi Cà Kheo</div><div class="pills"><span class="pill">📏 <b id="sc">0 m</b></span><span class="pill">⭐ <b id="pt">0</b></span></div><button class="icon-btn" id="mute"></button></div>
   <div class="stage">
     <div class="cv"><canvas id="cv"></canvas></div>
     <div class="hint" id="msg">Người nghiêng về đâu thì giữ phía ngược lại để đỡ. Nghiêng tới để đi nhanh, ngả về sau để đi chậm.</div>
@@ -461,14 +461,14 @@ const G = (W, H, sel = '#cv') => {
     const best = K.best('di-ca-kheo', total);
     if (won) K.sound('win');
     K.overlay({
-      emoji: won ? '🏆' : m >= 100 ? '🦯' : '🤕', title: won ? 'Đi cà kheo về tới đình!' : m >= 100 ? 'Đi xa lắm rồi!' : m >= 40 ? 'Cũng vững chân đấy!' : 'Ngã sớm quá!',
+      emoji: won ? '🏆' : m >= 100 ? '🚶' : '🤕', title: won ? 'Đi cà kheo về tới đình!' : m >= 100 ? 'Đi xa lắm rồi!' : m >= 40 ? 'Cũng vững chân đấy!' : 'Ngã sớm quá!',
       score: total, scoreLabel: `điểm · đi được ${m} m / 200 m · kỷ lục ${best}`,
       text: won ? 'Cả làng reo hò, bọn trẻ chạy theo xem bạn đi cà kheo vào sân đình!' : 'Mẹo: đừng giữ một bên quá lâu, chỉnh từng chút một. Ngả về sau để đi chậm qua vũng nước và hòn đá, canh gà chạy qua rồi hãy bước.',
       button: 'Đi lại', onGo: start,
     });
   }
   x = 0; th = 0.04; om = 0; phase = 'walk'; pts = 0; dust = []; coins = []; stepPh = 0; wind = null; cheer = 0; bonusT = 0; mkWorld(); g.render();
-  K.overlay({ tag: 'Góc Hội Làng · Làm Chơi', emoji: '🦯', title: 'Đi Cà Kheo', text: 'Giữ nửa trái màn hình để ngả người về sau, nửa phải để nghiêng tới. Nghiêng tới thì đi nhanh, ngả sau thì đi chậm. Đi chậm qua vũng nước, hòn đá, canh gà chạy qua và đỡ gió. Về tới đình (200 m) là thắng! Máy tính: ← →.', onGo: start });
+  K.overlay({ tag: 'Góc Hội Làng · Làm Chơi', emoji: '🚶', title: 'Đi Cà Kheo', text: 'Giữ nửa trái màn hình để ngả người về sau, nửa phải để nghiêng tới. Nghiêng tới thì đi nhanh, ngả sau thì đi chậm. Đi chậm qua vũng nước, hòn đá, canh gà chạy qua và đỡ gió. Về tới đình (200 m) là thắng! Máy tính: ← →.', onGo: start });
 })();
 </script>
 </body></html>
