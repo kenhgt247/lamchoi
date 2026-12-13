@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#15803d"><title>Sút Penalty</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;color:#fff;background:radial-gradient(130% 100% at 15% 0%,var(--bg1),var(--bg2) 70%);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(10px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.top{width:100%;max-width:600px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:40px}
+.title{font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.pills{display:flex;gap:6px;flex-shrink:0}
+.pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);padding:5px 11px;border-radius:999px;font-weight:800;font-size:15px;white-space:nowrap;min-width:44px;text-align:center}
+.icon-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;width:36px;height:36px;font-size:17px;padding:0;flex-shrink:0}
+.stage{flex:1;width:100%;max-width:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:0;position:relative}
+.panel{background:rgba(255,255,255,.96);color:#232543;border-radius:24px;box-shadow:0 12px 34px rgba(0,0,0,.22);padding:18px;width:100%}
+.btn{font-weight:900;border:0;border-radius:16px;padding:14px 30px;font-size:20px;background:var(--accent);color:var(--ink,#fff);box-shadow:0 5px 0 var(--accent-d,rgba(0,0,0,.28));transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--accent-d,rgba(0,0,0,.28))}
+.btn.alt{background:#eef0fb;color:#3b3f6b;box-shadow:0 5px 0 #cfd3ea}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.choice{font-weight:800;font-size:clamp(18px,5.2vw,26px);background:#fff;color:#232543;border:0;border-radius:18px;padding:16px 8px;min-height:64px;box-shadow:0 5px 0 rgba(20,20,60,.18);transition:transform .08s,background .15s}
+.choice:active{transform:translateY(3px)}
+.choice.ok{background:#22c55e;color:#fff;box-shadow:0 5px 0 #15803d}
+.choice.bad{background:#ef4444;color:#fff;box-shadow:0 5px 0 #b91c1c}
+.choice:disabled{cursor:default}
+.bar{height:12px;width:100%;background:rgba(255,255,255,.22);border-radius:99px;overflow:hidden;flex-shrink:0}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#fde047,#facc15);border-radius:99px;transition:width .25s linear}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,10,40,.5);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:50}
+.ov[hidden]{display:none}
+.ovc{background:#fff;color:#232543;border-radius:28px;padding:26px 22px 22px;max-width:390px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:pop .4s cubic-bezier(.2,1.5,.4,1);max-height:100%;overflow:auto}
+.ovc .big{font-size:68px;line-height:1.1;filter:drop-shadow(0 6px 8px rgba(0,0,0,.15))}
+.ovc h1{margin:8px 0 6px;font-size:27px;line-height:1.2;color:var(--head,#232543)}
+.ovc p{margin:0 0 14px;line-height:1.55;color:#555a7e;font-size:16px}
+.ovc .score{font-size:52px;font-weight:900;color:var(--accent);line-height:1.1}
+.ovc .sub{font-size:14px;color:#7a7fa3;margin-bottom:16px}
+.ovc .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ovc .extra{margin:0 0 14px}
+.tag{display:inline-block;background:#eef0fb;color:#4b4f80;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:4px}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes bounce{40%{transform:scale(1.12)}}
+@keyframes floatup{to{transform:translateY(-60px);opacity:0}}
+.shake{animation:shake .4s}
+.bounce{animation:bounce .35s}
+.fx{position:fixed;pointer-events:none;font-weight:900;font-size:26px;z-index:40;animation:floatup .8s ease-out forwards;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.hint{font-size:14px;opacity:.85;text-align:center}
+.fxcv{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+.cv{position:relative;width:100%;max-width:460px;flex:1 1 0;min-height:300px}
+canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:100%;border-radius:22px;box-shadow:0 8px 0 rgba(0,0,0,.25);touch-action:none}
+:root{--bg1:#4ade80;--bg2:#14532d;--accent:#f97316;--accent-d:#c2410c}
+canvas{background:#15803d}
+</style></head><body>
+<div class="app">
+  <div class="top"><div class="title">⚽ Sút Penalty</div><div class="pills"><span class="pill">🥅 <b id="sc">0</b></span><span class="pill">⚽ <b id="lt">10</b></span></div><button class="icon-btn" id="mute"></button></div>
+  <div class="stage">
+    <div class="cv"><canvas id="cv"></canvas></div>
+    <div class="hint" id="msg">Vuốt từ quả bóng về phía khung thành. Vuốt cong để bóng xoáy, vuốt mạnh để sút cao.</div>
+  </div>
+</div>
+<script>const K = (() => {
+  const $ = (s) => document.querySelector(s);
+  let ac = null, muted = false;
+  try { muted = localStorage.getItem('lc-mute') === '1'; } catch (e) {}
+  function tone(f, d = 0.12, type = 'sine', v = 0.14, when = 0) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.03);
+    } catch (e) {}
+  }
+  const SFX = {
+    tap: () => tone(700, 0.05, 'triangle', 0.07),
+    ok: () => { tone(660, 0.1, 'triangle'); tone(990, 0.16, 'triangle', 0.14, 0.08); },
+    bad: () => { tone(220, 0.18, 'square', 0.06); tone(160, 0.22, 'square', 0.06, 0.1); },
+    win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.14, i * 0.11)),
+    pop: () => tone(880 + Math.random() * 300, 0.07, 'sine', 0.12),
+    lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, 'triangle', 0.12, i * 0.14)),
+  };
+  const sound = (k) => { if (!muted && SFX[k]) SFX[k](); };
+  const vibrate = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  function best(key, v, low) {
+    let b = null;
+    try { const s = localStorage.getItem('lc-' + key); b = s == null ? null : +s; } catch (e) {}
+    if (v != null && (b == null || (low ? v < b : v > b))) { b = v; try { localStorage.setItem('lc-' + key, v); } catch (e) {} }
+    return b == null ? 0 : b;
+  }
+  let voices = [];
+  const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };
+  try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+  const canSay = () => 'speechSynthesis' in window;
+  function say(text, lang = 'en-US') {
+    if (muted || !canSay()) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = 0.85;
+      const v = voices.find((x) => x.lang === lang) || voices.find((x) => x.lang && x.lang.slice(0, 2) === lang.slice(0, 2));
+      if (v) u.voice = v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  const sample = (a, n) => shuffle(a.slice()).slice(0, n);
+  function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  const shake = (el) => restart(el, 'shake');
+  const bounce = (el) => restart(el, 'bounce');
+  function floatText(text, x, y, color) {
+    const d = document.createElement('div'); d.className = 'fx'; d.textContent = text;
+    d.style.left = x - 20 + 'px'; d.style.top = y - 20 + 'px'; d.style.color = color || '#fff';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 850);
+  }
+  function confetti(n = 120) {
+    const cv = document.createElement('canvas'); cv.className = 'fxcv'; document.body.appendChild(cv);
+    const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const x = cv.getContext('2d'), cols = ['#f43f5e', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#fb923c'];
+    const ps = Array.from({ length: n }, () => ({ x: cv.width / 2 + (Math.random() - 0.5) * cv.width * 0.3, y: cv.height * 0.35, vx: (Math.random() - 0.5) * 18 * dpr, vy: (-Math.random() * 16 - 6) * dpr, r: Math.random() * 6, c: pick(cols), s: (4 + Math.random() * 5) * dpr }));
+    let f = 0;
+    (function step() {
+      x.clearRect(0, 0, cv.width, cv.height);
+      for (const p of ps) { p.vy += 0.6 * dpr; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.r += 0.2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+      if (++f < 110) requestAnimationFrame(step); else cv.remove();
+    })();
+  }
+  let ov = null;
+  function overlay(o) {
+    if (!ov) { ov = document.createElement('div'); ov.className = 'ov'; document.body.appendChild(ov); }
+    if (!o) { ov.hidden = true; return; }
+    ov.innerHTML = `<div class="ovc">${o.tag ? `<span class="tag">${o.tag}</span>` : ''}<div class="big">${o.emoji || '🎮'}</div><h1>${o.title || ''}</h1>${o.score != null ? `<div class="score">${o.score}</div><div class="sub">${o.scoreLabel || ''}</div>` : ''}${o.text ? `<p>${o.text}</p>` : ''}${o.extra ? `<div class="extra">${o.extra}</div>` : ''}<div class="row"><button class="btn" id="ov-go">${o.button || 'Chơi ngay'}</button>${o.alt ? `<button class="btn alt" id="ov-alt">${o.alt}</button>` : ''}</div></div>`;
+    ov.hidden = false;
+    $('#ov-go').onclick = () => { sound('tap'); ov.hidden = true; o.onGo && o.onGo(); };
+    if (o.alt) $('#ov-alt').onclick = () => { sound('tap'); ov.hidden = true; o.onAlt && o.onAlt(); };
+    if (o.onReady) o.onReady(ov);
+  }
+  function muteButton(el) {
+    if (!el) return;
+    const paint = () => { el.textContent = muted ? '🔇' : '🔊'; };
+    paint();
+    el.onclick = () => { muted = !muted; try { localStorage.setItem('lc-mute', muted ? '1' : '0'); } catch (e) {} paint(); if (!muted) sound('tap'); };
+  }
+  document.addEventListener('DOMContentLoaded', () => muteButton($('#mute')));
+  return { $, sound, vibrate, best, say, canSay, shuffle, rand, pick, sample, shake, bounce, floatText, confetti, overlay, tone, isMuted: () => muted };
+})();
+</script>
+<script>// G: khung game canvas dùng chung cho gói này (vẽ sắc nét, tự co theo màn hình, cảm ứng + chuột + phím, vòng lặp tự dừng khi ẩn tab)
+const G = (W, H, sel = '#cv') => {
+  const cv = document.querySelector(sel), ctx = cv.getContext('2d');
+  const g = { cv, ctx, W, H, keys: {}, down: false, px: 0, py: 0, run: false, t: 0, on: {} };
+  function size() { const b = cv.parentElement.getBoundingClientRect(); if (!b.width || !b.height) return; const s = Math.min(b.width / W, b.height / H); cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px'; }
+  function fit() { const d = Math.min(window.devicePixelRatio || 1, 2); cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); size(); }
+  window.addEventListener('resize', size); setTimeout(size, 50); fit();
+  g.pt = (e) => { const r = cv.getBoundingClientRect(), s = Math.min(r.width / W, r.height / H) || 1; return [(e.clientX - r.left - (r.width - W * s) / 2) / s, (e.clientY - r.top - (r.height - H * s) / 2) / s]; };
+  cv.addEventListener('pointerdown', (e) => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} g.down = true; [g.px, g.py] = g.pt(e); g.on.down && g.on.down(g.px, g.py, e); });
+  cv.addEventListener('pointermove', (e) => { [g.px, g.py] = g.pt(e); g.on.move && g.on.move(g.px, g.py, e); });
+  const up = (e) => { if (!g.down) return; g.down = false; [g.px, g.py] = g.pt(e); g.on.up && g.on.up(g.px, g.py, e); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  window.addEventListener('keydown', (e) => { if (/^(Arrow|Space$)/.test(e.code) || e.key === ' ') e.preventDefault(); if (!g.keys[e.code]) g.on.key && g.on.key(e.code, e); g.keys[e.code] = true; });
+  window.addEventListener('keyup', (e) => { g.keys[e.code] = false; });
+  let raf = 0, last = 0;
+  function frame(ts) {
+    if (!g.run) return;
+    const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016; last = ts; g.t += dt;
+    g.update && g.update(dt); g.render && g.render(dt);
+    raf = requestAnimationFrame(frame);
+  }
+  g.start = () => { g.run = true; last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); };
+  g.stop = () => { g.run = false; cancelAnimationFrame(raf); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) last = 0; });
+  // Tiện ích vẽ
+  g.rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  g.circle = (x, y, r, fill) => { ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, 6.2832); if (fill) { ctx.fillStyle = fill; ctx.fill(); } };
+  g.text = (s, x, y, size = 20, color = '#fff', align = 'center', stroke = 'rgba(0,0,0,.35)') => {
+    ctx.font = `900 ${size}px "Segoe UI",system-ui,sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+    if (stroke) { ctx.lineWidth = size / 5; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
+    ctx.fillStyle = color; ctx.fillText(s, x, y);
+  };
+  // Chữ bay lên ngay trên canvas (toạ độ của game)
+  g.pops = [];
+  g.pop = (s, x, y, color = '#fde047', size = 26) => g.pops.push({ s, x, y, color, size, t: 0 });
+  g.drawPops = (dt) => { for (const p of g.pops) { p.t += dt; ctx.globalAlpha = Math.max(0, 1 - p.t / 0.9); g.text(p.s, p.x, p.y - p.t * 60, p.size, p.color); } ctx.globalAlpha = 1; g.pops = g.pops.filter((p) => p.t < 0.9); };
+  g.clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  g.lerp = (a, b, t) => a + (b - a) * t;
+  return g;
+};
+</script>
+<script>
+(() => {
+  const $ = K.$, g = G(400, 600), ctx = g.ctx, W = 400, H = 600;
+  // Khung thành: cột trái/phải, xà ngang, vạch vôi
+  const GL = 72, GR = 328, GT = 150, GB = 282, BX = 200, BY = 520;
+  let shots, goals, pts, ball, keeper, phase, trail, star, net, flash, streak, swipe;
+  function reset() { ball = { x: BX, y: BY, s: 1, z: 0 }; trail = []; phase = 'aim'; swipe = null;
+    keeper = { x: 200, tx: 200, dive: 0, dir: 0, y: GB, t: 0 };
+    star = { x: Math.random() < 0.5 ? GL + 26 : GR - 26, y: Math.random() < 0.5 ? GT + 24 : GB - 26 }; }
+  function start() { shots = 10; goals = 0; pts = 0; streak = 0; net = 0; flash = 0; $('#sc').textContent = 0; $('#lt').textContent = 10; reset(); g.start(); }
+  g.on.down = (x, y) => { if (phase !== 'aim') return; swipe = { pts: [[x, y]], t: g.t }; };
+  g.on.move = (x, y) => { if (swipe) swipe.pts.push([x, y]); };
+  g.on.up = (x, y) => {
+    if (!swipe || phase !== 'aim') return; const p = swipe.pts; p.push([x, y]); swipe = null;
+    const [x0, y0] = p[0], dx = x - x0, dy = y - y0, len = Math.hypot(dx, dy);
+    if (dy > -40 || len < 50) { $('#msg').textContent = 'Vuốt lên trên về phía khung thành nhé!'; return; }
+    // Độ xoáy: điểm giữa đường vuốt lệch bao nhiêu so với đường thẳng
+    const m = p[Math.floor(p.length / 2)], cross = ((m[0] - x0) * dy - (m[1] - y0) * dx) / len;
+    shoot(dx / -dy, len, g.clamp(-cross * 1.4, -70, 70));
+  };
+  g.on.key = (k) => { if (phase !== 'aim') return; const aims = { ArrowLeft: [-0.55, 230], ArrowRight: [0.55, 230], ArrowUp: [0, 260], Space: [(Math.random() - 0.5) * 0.9, 240] }; if (aims[k]) shoot(aims[k][0], aims[k][1], 0); };
+  function shoot(slope, len, curve) {
+    const tx = BX + slope * 250 + curve * 0.6, ty = GB - g.clamp((len - 70) / 240, 0, 1.15) * 150;
+    ball.f = { x0: BX, y0: BY, tx, ty, curve, t: 0, dur: 0.62 };
+    phase = 'fly'; K.sound('tap'); K.vibrate(20);
+    // Thủ môn đoán hướng: càng về sau càng đoán trúng
+    const smart = 0.25 + (10 - shots) * 0.055;
+    const guess = Math.random() < smart ? g.clamp(tx, GL + 20, GR - 20) : K.pick([GL + 40, 200, GR - 40]);
+    keeper.tx = guess; keeper.dir = Math.sign(guess - 200); keeper.t = 0; keeper.jump = ty < GB - 70 ? 1 : 0.45;
+  }
+  function result(kind, msg) {
+    phase = 'done'; shots--; $('#lt').textContent = shots; $('#msg').textContent = msg;
+    if (kind === 'goal') {
+      goals++; streak++; let add = 1; const onStar = Math.hypot(ball.x - star.x, ball.y - star.y) < 32;
+      if (onStar) add += 2; if (streak >= 3) add += 1; pts += add; net = 1; flash = 1;
+      K.sound('ok'); K.vibrate(40); g.pop(onStar ? 'VÀO! +' + add + ' ⭐' : 'VÀO! +' + add, 200, 110, '#fde047', 34);
+    } else { streak = 0; K.sound('bad'); K.vibrate(90); K.shake(g.cv); g.pop(kind === 'save' ? 'Bắt gọn!' : kind === 'post' ? 'Cột dọc!' : 'Ra ngoài!', 200, 110, '#fff', 30); }
+    $('#sc').textContent = pts;
+    setTimeout(() => { if (shots <= 0) end(); else reset(); }, 1200);
+  }
+  g.update = (dt) => {
+    net = Math.max(0, net - dt * 1.6); flash = Math.max(0, flash - dt * 2);
+    if (ball.f) {
+      const f = ball.f; f.t += dt / f.dur; const t = Math.min(1, f.t);
+      ball.x = g.lerp(f.x0, f.tx, t) + Math.sin(t * Math.PI) * f.curve * 0.9 * (1 - t * 0.4);
+      ball.y = g.lerp(f.y0, f.ty, t) - Math.sin(t * Math.PI) * 40; ball.s = g.lerp(1, 0.46, t);
+      trail.push([ball.x, ball.y, ball.s]); if (trail.length > 10) trail.shift();
+      // Thủ môn bay người
+      keeper.t = Math.min(1, keeper.t + dt / 0.5); keeper.x = g.lerp(200, keeper.tx, Math.min(1, keeper.t * 1.25));
+      keeper.dive = keeper.dir * Math.min(1, keeper.t * 1.4);
+      if (t >= 1) {
+        ball.f = null; const bx = ball.x, by = ball.y;
+        const reachX = Math.abs(keeper.dive) > 0.3 ? 62 : 36, kTop = GB - 70 - keeper.jump * 40 * Math.min(1, keeper.t * 2);
+        if (by < GT - 4 || bx < GL - 6 || bx > GR + 6) result('out', K.pick(['Bóng bay ra ngoài rồi.', 'Hụt khung thành, tiếc quá!']));
+        else if (Math.abs(bx - GL) < 7 || Math.abs(bx - GR) < 7 || Math.abs(by - GT) < 6) result('post', 'Bóng dội cột! Suýt chút nữa.');
+        else if (Math.abs(bx - keeper.x) < reachX && by > kTop) result('save', 'Thủ môn bay người cản phá!');
+        else result('goal', streak >= 2 ? 'Vào liên tiếp, thưởng thêm điểm!' : K.pick(['Vàooo! Bàn thắng đẹp!', 'Lưới rung rồi!', 'Sút quá chuẩn!']));
+      }
+    } else if (phase === 'aim') { keeper.x = 200 + Math.sin(g.t * 2.2) * 26; keeper.dive = 0; keeper.t = 0; keeper.jump = 0; }
+  };
+  function drawField() {
+    // Khán đài
+    const sky = ctx.createLinearGradient(0, 0, 0, 120); sky.addColorStop(0, '#1e3a8a'); sky.addColorStop(1, '#334155'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 120);
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 26; i++) { const c = ['#ef4444', '#facc15', '#f8fafc', '#38bdf8', '#fb923c'][(i * 7 + r * 3) % 5]; g.circle(8 + i * 15.4 + (r % 2) * 7, 18 + r * 20 + Math.sin(g.t * 6 + i + r) * (flash ? 4 : 1), 5.5, c); }
+    // Bảng quảng cáo
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 100, W, 26);
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#f97316' : '#2563eb'; ctx.fillRect(i * 100 + 4, 103, 92, 20); g.text(i % 2 ? 'LÀM CHƠI' : 'VIỆT NAM', i * 100 + 50, 113, 12, '#fff', 'center', null); }
+    // Cỏ sọc theo phối cảnh
+    for (let i = 0; i < 10; i++) { const y0 = 126 + i * i * 4.9, y1 = 126 + (i + 1) * (i + 1) * 4.9; ctx.fillStyle = i % 2 ? '#16a34a' : '#15803d'; ctx.fillRect(0, y0, W, y1 - y0 + 1); }
+    // Vạch vôi
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, GB + 2); ctx.lineTo(W, GB + 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(22, GB + 2); ctx.lineTo(-30, 470); ctx.moveTo(378, GB + 2); ctx.lineTo(430, 470); ctx.moveTo(-30, 470); ctx.lineTo(430, 470); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(110, GB + 2); ctx.lineTo(96, 330); ctx.lineTo(304, 330); ctx.lineTo(290, GB + 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(BX, BY + 16, 8, 3, 0, 0, 6.28); ctx.fillStyle = '#fff'; ctx.fill();
+  }
+  function drawGoal() {
+    // Lưới
+    ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(GL, GT, GR - GL, GB - GT);
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1;
+    const bulge = net * 10;
+    for (let x = GL; x <= GR; x += 16) { ctx.beginPath(); ctx.moveTo(x, GT); ctx.quadraticCurveTo(x + (x - 200) * 0.02, (GT + GB) / 2 - bulge, x, GB); ctx.stroke(); }
+    for (let y = GT; y <= GB; y += 14) { ctx.beginPath(); ctx.moveTo(GL, y); ctx.quadraticCurveTo(200, y - bulge, GR, y); ctx.stroke(); }
+    // Mục tiêu ngôi sao
+    if (phase !== 'done' || Math.hypot(ball.x - star.x, ball.y - star.y) < 32) { g.circle(star.x, star.y, 22 + Math.sin(g.t * 5) * 2, 'rgba(250,204,21,.35)'); ctx.font = '24px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⭐', star.x, star.y + 1); }
+    // Khung
+    ctx.fillStyle = '#fff'; ctx.fillRect(GL - 6, GT - 6, 6, GB - GT + 8); ctx.fillRect(GR, GT - 6, 6, GB - GT + 8); ctx.fillRect(GL - 6, GT - 6, GR - GL + 12, 6);
+    ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(GL - 1, GT, 2, GB - GT); ctx.fillRect(GR + 4, GT, 2, GB - GT);
+  }
+  function drawKeeper() {
+    const x = keeper.x, base = GB - 2, lean = keeper.dive * 1.15, lift = Math.abs(keeper.dive) * keeper.jump * 46;
+    ctx.save(); ctx.translate(x, base - lift); ctx.rotate(lean);
+    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(0, lift + 2, 26, 6, 0, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#111827'; ctx.fillRect(-13, -26, 10, 26); ctx.fillRect(3, -26, 10, 26); // chân
+    ctx.fillStyle = '#facc15'; g.rr(-17, -62, 34, 38, 8); ctx.fill(); // áo
+    ctx.fillStyle = '#111827'; g.text('1', 0, -44, 16, '#111827', 'center', null);
+    const arm = keeper.dive ? -1 : 0.2; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-15, -56); ctx.lineTo(-30, -56 + arm * 30); ctx.moveTo(15, -56); ctx.lineTo(30, -56 + arm * 30); ctx.stroke();
+    g.circle(-31, -56 + arm * 32, 7, '#22c55e'); g.circle(31, -56 + arm * 32, 7, '#22c55e');
+    g.circle(0, -74, 12, '#f5c49b'); ctx.fillStyle = '#3f2a1d'; ctx.beginPath(); ctx.arc(0, -77, 12, Math.PI, 0); ctx.fill();
+    ctx.restore();
+  }
+  function drawBall(x, y, s, a = 1) {
+    const r = 22 * s; ctx.globalAlpha = a;
+    g.circle(x, y, r, '#fff'); ctx.fillStyle = '#111827';
+    const rot = (ball.f ? ball.f.t * 9 : 0);
+    for (let i = 0; i < 5; i++) { const an = rot + i * 1.2566; g.circle(x + Math.cos(an) * r * 0.62, y + Math.sin(an) * r * 0.62, r * 0.24, '#111827'); }
+    g.circle(x, y, r * 0.28, '#111827'); ctx.lineWidth = 1.5; ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.28); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  g.render = (dt = 0.016) => {
+    drawField(); drawGoal();
+    const behind = ball.y < GB && phase !== 'aim';
+    if (behind) { drawBall(ball.x, ball.y, ball.s); drawKeeper(); } else drawKeeper();
+    trail.forEach(([x, y, s], i) => drawBall(x, y, s, (i / trail.length) * 0.25));
+    if (!behind) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(ball.x, BY + 20, 20 * ball.s, 6 * ball.s, 0, 0, 6.28); ctx.fill(); drawBall(ball.x, ball.y, ball.s); }
+    if (swipe && swipe.pts.length > 1) { ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); swipe.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); }
+    if (phase === 'aim' && !swipe) { const k = (g.t * 1.2) % 1; ctx.globalAlpha = 1 - k; g.text('👆', BX + 40, BY - k * 120, 30, '#fff', 'center', null); ctx.globalAlpha = 1; }
+    if (flash) { ctx.fillStyle = `rgba(253,224,71,${flash * 0.25})`; ctx.fillRect(0, 0, W, H); }
+    g.drawPops(dt);
+  };
+  function end() {
+    g.stop(); const best = K.best('sut-penalty', pts);
+    if (goals >= 7) { K.sound('win'); K.confetti(); } else K.sound('lose');
+    K.overlay({ emoji: goals >= 8 ? '🏆' : goals >= 5 ? '⚽' : '🧤', title: goals >= 8 ? 'Vua đá phạt đền!' : goals >= 5 ? 'Sút tốt lắm!' : 'Thủ môn hôm nay quá hay!', score: pts, scoreLabel: `điểm · ${goals}/10 quả vào · kỷ lục ${best}`, text: 'Mẹo: sút vào ⭐ ở góc khung thành được thêm 2 điểm, ghi bàn 3 quả liên tiếp được thưởng. Thủ môn đoán hướng giỏi dần, hãy vuốt cong để bóng xoáy.', button: 'Sút lại', onGo: start });
+  }
+  reset(); g.render();
+  K.overlay({ tag: 'Góc Bóng Đá · Làm Chơi', emoji: '⚽', title: 'Sút Penalty', text: 'Bạn có 10 quả phạt đền. Vuốt từ quả bóng lên phía khung thành: vuốt lệch trái phải để chọn góc, vuốt dài để sút cao, vuốt cong để bóng xoáy. Trên máy tính dùng phím ← ↑ →.', onGo: start });
+})();
+</script>
+</body></html>

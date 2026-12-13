@@ -194,7 +194,7 @@ canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:1
   }
   function settle() {
     moving = false; const out = balls.filter((b) => Math.hypot(b.x - CX, b.y - CY) > R);
-    if (out.length) { score += out.length; $('#sc').textContent = score; K.sound('ok'); K.floatText(cv, `+${out.length} bi`); balls = balls.filter((b) => !out.includes(b)); $('#msg').textContent = out.length > 1 ? `Tuyệt! Một phát ra ${out.length} viên.` : 'Trúng rồi, thêm một viên ra khỏi vòng!'; }
+    if (out.length) { score += out.length; $('#sc').textContent = score; K.sound('ok'); K.floatText(`+${out.length} bi`, innerWidth / 2, innerHeight * 0.3, "#fde047"); balls = balls.filter((b) => !out.includes(b)); $('#msg').textContent = out.length > 1 ? `Tuyệt! Một phát ra ${out.length} viên.` : 'Trúng rồi, thêm một viên ra khỏi vòng!'; }
     me.x = SX; me.y = SY; me.vx = me.vy = 0;
     if (!balls.length) { K.sound('win'); K.confetti(60); level++; score += shots; $('#sc').textContent = score; $('#msg').textContent = `Sạch vòng! Thưởng ${shots} điểm cho số bi còn dư. Sang màn ${level}.`; setup(); return; }
     if (shots <= 0) end();
