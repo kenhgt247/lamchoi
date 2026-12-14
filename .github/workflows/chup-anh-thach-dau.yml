@@ -1,0 +1,43 @@
+# Chụp ảnh tính năng thách đấu + bảng xếp hạng để duyệt (nhánh tạm, không triển khai gì lên Cloudflare)
+name: Chup anh thach dau
+on:
+  push:
+    branches: ['chup-anh-thach-dau']
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Chay thu trang tren may
+        run: |
+          nohup node scripts/dev.mjs > dev.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:8787/ && break; sleep 1; done
+          B=http://localhost:8787; H='content-type: application/json'
+          curl -s -c a.jar -o /dev/null "$B/auth/dev?name=admin"
+          for i in 1 2 3 4; do curl -s -b a.jar -X POST $B/api/admin/seed-tet; echo; done
+          curl -s -c lan.jar -o /dev/null "$B/auth/dev?name=Lan%20Anh"
+          curl -s -c minh.jar -o /dev/null "$B/auth/dev?name=Minh%20Tu%E1%BA%A5n"
+          LAN=$(curl -s -b lan.jar -H "$H" -X POST $B/api/projects/hung-li-xi/score -d '{"score":52,"unit":"points"}' | jq -r .id); echo "Lan: $LAN"
+          curl -s -c ha.jar -o /dev/null "$B/auth/dev?name=H%C3%A0"
+          curl -s -b ha.jar -H "$H" -X POST $B/api/projects/hung-li-xi/score -d "{\"score\":58,\"vs\":\"$LAN\"}"; echo
+          curl -s -b minh.jar -H "$H" -X POST $B/api/projects/hung-li-xi/score -d '{"score":45,"unit":"points"}'; echo
+          curl -s -H "$H" -X POST $B/api/projects/hung-li-xi/score -d '{"score":28,"unit":"points","pid":"khachbongbong12345","name":"Bé Bông"}'; echo
+      - name: Chup anh
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright-core@1.49.1 >/dev/null
+          cp $GITHUB_WORKSPACE/.github/screenshots/shoot-thach-dau.mjs /tmp/pw/shoot.mjs
+          node /tmp/pw/shoot.mjs $GITHUB_WORKSPACE/shots
+      - if: always()
+        run: cat dev.log | tail -50
+      - name: Luu anh vao nhanh tam
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add shots
+          git commit -m "Ảnh chụp thách đấu [skip ci]" && git push
