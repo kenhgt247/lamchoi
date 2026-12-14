@@ -50,6 +50,13 @@
   } catch (e) {}
 
   /* Hiện lỗi dễ hiểu; nếu là khóa bí mật thì chỉ rõ file nào */
+  // Quản trị viên tải game lớn hơn 20 MB: trình duyệt giải nén rồi gửi từng file (xem public/bigupload.js)
+  const isBig = (f) => !!(LC.admin && f && f.size > 20 * 1048576);
+  async function uploadBig(f, slug, onProgress) {
+    const { bigUpload } = await import('/bigupload.js?v=' + (LC.v || 1));
+    return bigUpload(f, { slug: slug || '', onProgress });
+  }
+
   function showError(el, r) {
     el.textContent = E(r.error);
     if (r.error === 'secret_found' && r.secrets && r.secrets.length) {
@@ -593,10 +600,22 @@
     catch (e) { rb.disabled = false; }
   });
   const updFile = $('#update-file');
-  if (updFile) updFile.addEventListener('change', () => {
-    if (!updFile.files[0]) return;
+  if (updFile) updFile.addEventListener('change', async () => {
+    const f = updFile.files[0];
+    if (!f) return;
     const fd = new FormData();
-    fd.append('file', updFile.files[0]);
+    if (isBig(f)) {
+      // Quản trị viên, game lớn: gửi từng file trước, rồi mới bấm cập nhật
+      const btn = updFile.parentElement;
+      updErr.textContent = '';
+      btn.classList.add('busy');
+      try {
+        fd.append('big', await uploadBig(f, slug, (p) => toast(LC.msg.uploading.replace('{p}', p))));
+      } catch (err) {
+        updErr.textContent = E('upload_' + (err.code || 'big_missing'));
+        return;
+      } finally { btn.classList.remove('busy'); updFile.value = ''; }
+    } else fd.append('file', f);
     sendUpdate(fd, updFile.parentElement);
   });
   const updGh = $('#update-github');
@@ -1347,7 +1366,8 @@
     const progText = $('#progress-text');
     const btn = $('#publish');
     const tpl = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
-    form.addEventListener('submit', (e) => {
+    let big = null; // game lớn đã gửi xong: đăng lỗi (ví dụ trùng địa chỉ) thì sửa rồi bấm lại, không phải gửi lại
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       // Khách chưa đăng nhập: code đã dán được giữ lại, đăng nhập xong quay về đây
       if (!LC.loggedIn) { location.href = LC.login; return; }
@@ -1364,6 +1384,25 @@
       if (fd.get('cover') && !fd.get('cover').size) fd.delete('cover');
       btn.disabled = true;
       prog.hidden = false;
+      const bf = fd.get('mode') === 'upload' ? fd.get('file') : null;
+      if (isBig(bf)) {
+        const same = big && big.name === bf.name && big.size === bf.size && big.lastModified === bf.lastModified;
+        if (!same) {
+          const showP = (p) => { prog.style.setProperty('--p', p + '%'); progText.textContent = tpl(LC.msg.uploading, { p }); };
+          showP(0);
+          try {
+            const id = await uploadBig(bf, '', showP);
+            big = { name: bf.name, size: bf.size, lastModified: bf.lastModified, id };
+          } catch (err) {
+            errEl.textContent = E('upload_' + (err.code || 'big_missing'));
+            btn.disabled = false;
+            prog.hidden = true;
+            return;
+          }
+        }
+        fd.delete('file');
+        fd.set('big', big.id);
+      }
       const xhr = new XMLHttpRequest();
       xhr.open('POST', '/api/projects?m=' + encodeURIComponent(fd.get('mode') || ''));
       xhr.upload.onprogress = (ev) => {
@@ -1383,6 +1422,7 @@
           location.href = (LC.lang === 'en' ? '/en' : '') + '/p/' + r.slug + (r.needsBuild ? '?build=1#auto' : '?new=1');
         } else {
           if (xhr.status === 401) { location.href = LC.login; return; }
+          if (r.error === 'upload_big_expired') big = null;
           showError(errEl, r);
           btn.disabled = false;
           prog.hidden = true;

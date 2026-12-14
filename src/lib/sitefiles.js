@@ -17,6 +17,8 @@ export const TYPES = {
   woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf',
   wasm: 'application/wasm', glb: 'model/gltf-binary', gltf: 'model/gltf+json', bin: 'application/octet-stream', obj: 'text/plain; charset=utf-8', mtl: 'text/plain; charset=utf-8',
   webmanifest: 'application/manifest+json', pdf: 'application/pdf',
+  // Game xuất từ Unity / Godot (file dữ liệu lớn)
+  data: 'application/octet-stream', unityweb: 'application/octet-stream', pck: 'application/octet-stream',
 };
 
 const JUNK = /(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db|desktop\.ini|\.git|node_modules)(\/|$)/i;
@@ -25,12 +27,17 @@ export class UploadError extends Error {
   constructor(code) { super(code); this.code = code; }
 }
 
-const ext = (p) => (p.match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
+export const ext = (p) => (p.match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
 
 function cleanPath(p) {
   const parts = p.split('/').filter((x) => x && x !== '.');
   if (parts.some((x) => x === '..')) return null;
   return parts.join('/');
+}
+
+/** Đường dẫn một file trong dự án có hợp lệ không (dùng khi trình duyệt gửi từng file lên) */
+export function validPath(p) {
+  return typeof p === 'string' && p.length > 0 && p.length <= 300 && !/[\\\0]/.test(p) && cleanPath(p) === p && !!TYPES[ext(p)] && !JUNK.test(p) && !VER_DIR.test(p);
 }
 
 /** Biến file tải lên (.html hoặc .zip) thành danh sách file sạch, có index.html ở gốc */

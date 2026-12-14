@@ -33,12 +33,14 @@ class Stmt {
 const DB = { prepare: (sql) => new Stmt(sql), batch: async (list) => Promise.all(list.map((s) => s.run())) };
 
 /* ---- R2 giả lập ---- */
+const MPU = new Map();
 const r2path = (k) => join(DEV, 'r2', encodeURIComponent(k));
 const SITES = {
   async put(key, data, opts = {}) {
     const buf = data instanceof ArrayBuffer ? Buffer.from(data) : Buffer.from(data.buffer ? data : await new Response(data).arrayBuffer());
     await writeFile(r2path(key), buf);
     await writeFile(r2path(key) + '.meta', JSON.stringify(opts.httpMetadata || {}));
+    return { key, size: buf.length };
   },
   async get(key) {
     try {
@@ -48,6 +50,7 @@ const SITES = {
         body,
         size: body.length,
         text: async () => body.toString('utf8'),
+        arrayBuffer: async () => body.buffer.slice(body.byteOffset, body.byteOffset + body.length),
         httpEtag: `"${body.length}"`,
         writeHttpMetadata: (h) => meta.contentType && h.set('content-type', meta.contentType),
       };
@@ -58,7 +61,33 @@ const SITES = {
   },
   async list({ prefix }) {
     const names = (await readdir(join(DEV, 'r2'))).filter((n) => !n.endsWith('.meta')).map(decodeURIComponent);
-    return { objects: names.filter((k) => k.startsWith(prefix)).map((key) => ({ key })), truncated: false };
+    const keys = names.filter((k) => k.startsWith(prefix || '')).sort();
+    const objects = [];
+    for (const key of keys) objects.push({ key, size: (await stat(r2path(key))).size });
+    return { objects, truncated: false };
+  },
+  // Gửi file lớn theo từng phần (R2 multipart)
+  async createMultipartUpload(key, opts = {}) {
+    const uploadId = Math.random().toString(36).slice(2);
+    MPU.set(uploadId, { key, opts, parts: new Map() });
+    return { key, uploadId };
+  },
+  resumeMultipartUpload(key, uploadId) {
+    const u = MPU.get(uploadId);
+    return {
+      async uploadPart(n, data) {
+        if (!u || u.key !== key) throw new Error('no upload');
+        u.parts.set(n, Buffer.from(await new Response(data).arrayBuffer()));
+        return { partNumber: n, etag: 'e' + n };
+      },
+      async complete(parts) {
+        if (!u || u.key !== key) throw new Error('no upload');
+        const buf = Buffer.concat(parts.map((p) => u.parts.get(p.partNumber)));
+        MPU.delete(uploadId);
+        return SITES.put(key, buf, u.opts);
+      },
+      async abort() { MPU.delete(uploadId); },
+    };
   },
 };
 

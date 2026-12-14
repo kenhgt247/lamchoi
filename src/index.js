@@ -14,6 +14,7 @@ import { currentUser, startGoogle, finishGoogle, logout, upsertUser, createSessi
 import { serveSite, readSiteFiles, edgeCached } from './lib/sitefiles.js';
 import { handleClientEvent, pruneEvents, eventStats } from './lib/events.js';
 import { createZip } from './lib/zip.js';
+import { pruneBig } from './lib/bigupload.js';
 import { TET_GAMES } from './data/seed-tet.js';
 import { HOC_GAMES } from './data/seed-hoc.js';
 import { VIET_GAMES } from './data/seed-viet.js';
@@ -262,6 +263,7 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(pruneEvents(env).catch(() => {}));
     ctx.waitUntil(R.prunePlaysSeen(env).catch(() => {}));
+    ctx.waitUntil(pruneBig(env).catch(() => {}));
   },
 
   async fetch(request, env, ctx) {
@@ -337,6 +339,8 @@ export default {
       const p = await env.DB.prepare("SELECT * FROM projects WHERE slug = ? AND mode = 'hosted'").bind(dl[1]).first();
       const allowed = p && (['personal', 'remix', 'commercial'].includes(p.license) || (user && user.id === p.user_id)) && (p.status === 'live' || (user && user.id === p.user_id));
       if (!allowed) return new Response('Not allowed', { status: 403 });
+      // Game rất lớn (quản trị viên tải lên) không đóng gói lại được trong một lần chạy Worker
+      if ((p.size_bytes || 0) > 60 * 1024 * 1024) return new Response('Dự án quá lớn để tải mã nguồn. / Project too large to download.', { status: 413, headers: { 'content-type': 'text/plain; charset=utf-8' } });
       const zip = createZip(await readSiteFiles(env.SITES, p.files_slug || p.slug, p.files_ver));
       return new Response(zip, {
         headers: { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="${p.slug}.zip"`, 'cache-control': 'no-store' },
