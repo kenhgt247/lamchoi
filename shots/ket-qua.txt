@@ -1,0 +1,28 @@
+ảnh: desktop-1-choi-xong
+ảnh: desktop-2-dat-ten
+ảnh: desktop-3-da-chep-link
+desktop nội dung chép để gửi bạn: "Mình được 37 điểm trong Hứng Lì Xì trên Làm Chơi. Bạn vượt được không? ⚔️\nhttp://localhost:8787/p/hung-li-xi?thach=89e21172bc90f2e2554eb3e5"
+ảnh: desktop-4-bang-xep-hang
+desktop tiêu đề khi gửi link: Bé Na thách bạn vượt 37 điểm! · Hứng Lì Xì · Làm Chơi
+desktop og:title: Bé Na thách bạn vượt 37 điểm! · Hứng Lì Xì · Làm Chơi
+ảnh: desktop-5-ban-mo-link
+ảnh: desktop-6-ban-vuot-diem
+desktop thanh kết quả của bạn: ✕ 🎯 Bạn được 61 điểm · Kỷ lục mới! · Hạng 1/6 🎉 Bạn đã vượt Bé Na (37 điểm)! ⚔️ Thách bạn bè 🏆 Bảng xếp hạng
+ảnh: mobile-1-choi-xong
+ảnh: mobile-2-dat-ten
+ảnh: mobile-3-da-chep-link
+mobile nội dung chép để gửi bạn: "Mình được 41 điểm trong Hứng Lì Xì trên Làm Chơi. Bạn vượt được không? ⚔️\nhttp://localhost:8787/p/hung-li-xi?thach=2b32fd4bf9747c75d94ca571"
+ảnh: mobile-4-bang-xep-hang
+mobile tiêu đề khi gửi link: Bé Su thách bạn vượt 41 điểm! · Hứng Lì Xì · Làm Chơi
+mobile og:title: Bé Su thách bạn vượt 41 điểm! · Hứng Lì Xì · Làm Chơi
+ảnh: mobile-5-ban-mo-link
+ảnh: mobile-6-ban-vuot-diem
+mobile thanh kết quả của bạn: ✕ 🎯 Bạn được 70 điểm · Kỷ lục mới! · Hạng 1/8 🎉 Bạn đã vượt Bé Su (41 điểm)! ⚔️ Thách bạn bè 🏆 Bảng xếp hạng
+ảnh: desktop-7-huong-dan
+ảnh: desktop-8-quan-tri-cap-nhat-game
+quản trị: 🏆 Gắn bảng xếp hạng cho game làm sẵn 10 game làm sẵn đang chạy bản cũ, chưa gửi điểm lên bảng xếp hạng. Bấm để cập nhật (giữ nguyên lượt chơi, lượt thích, góp ý). Cập nhật 10 game
+sau khi bấm, còn nút cập nhật: 0
+thông báo của Lan Anh: H⚔️ Hà vừa vượt điểm của bạn trong Hứng Lì Xì. Chơi lại để giành lại hạng nhé!Vừa xong
+
+Lỗi trang:
+(không có)
