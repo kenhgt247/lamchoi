@@ -1,4 +1,4 @@
-import { esc, fmt, ago, cover, avatar, icons, timeAgo } from './util.js';
+import { esc, fmt, ago, cover, avatar, icons, timeAgo, scoreText } from './util.js';
 import { href } from '../i18n/index.js';
 import { renderMarkdown } from '../lib/markdown.js';
 import { AI_TOOLS, CATEGORIES, LICENSES } from '../data/sample.js';
@@ -155,7 +155,42 @@ export function explore(ctx, { list, cat, sort }) {
 }
 
 /* ---------- Trang dự án ---------- */
-export function project(ctx, { p, comments, liked, user, more, following, remix = { source: null, count: 0 }, challenge = null, next = [] }) {
+/** Tên hiện trên bảng xếp hạng: tên tài khoản, tên khách tự đặt, hoặc "Khách #A1B" */
+const lbName = (t, r) => r.name || `${t('lb.guest')} #${r.tag}`;
+
+/** Dải "X thách bạn vượt N điểm" khi mở link thách đấu */
+function dareBanner(ctx, p, board, d) {
+  const { t, lang } = ctx;
+  const score = `<b>${esc(scoreText(t, lang, board.unit, d.value))}</b>`;
+  return `<div class="dare glass" id="dare">
+  <span class="dare-icon" aria-hidden="true">⚔️</span>
+  <div class="dare-text"><p>${t(board.low ? 'lb.dareLow' : 'lb.dareHigh', { name: `<b>${esc(lbName(t, d))}</b>`, score })}</p><small class="muted">${t('lb.dareHint')}</small></div>
+  <button class="btn btn-primary btn-sm" type="button" data-dare-play>${icons.play}<span>${t('lb.darePlay')}</span></button>
+</div>`;
+}
+
+/** Bảng xếp hạng: Tuần này / Mọi lúc, 10 người đứng đầu */
+function leaderboardPanel(ctx, board, user) {
+  const { t, lang } = ctx;
+  const L = (x) => href(lang, x);
+  const medal = (i) => (i < 3 ? ['🥇', '🥈', '🥉'][i] : `<small>#${i + 1}</small>`);
+  const row = (r, i) => {
+    const name = esc(lbName(t, r));
+    const who = r.handle ? `<a href="${L('/u/' + r.handle)}">${name}</a>` : name;
+    const mine = user && r.userId === user.id;
+    return `<li data-id="${esc(r.id)}"${mine ? ' class="me"' : ''}><span class="lb-rank">${medal(i)}</span>${avatar({ name: lbName(t, r), avatar: r.avatar, hue: r.hue }, 'xs')}<span class="lb-name">${who}</span><b class="lb-score">${esc(scoreText(t, lang, board.unit, r.value))}</b>${user?.isMod ? `<button class="lb-hide" type="button" data-lb-hide="${esc(r.id)}" title="${t('lb.hide')}">✕</button>` : ''}</li>`;
+  };
+  const list = (rows, kind, hidden) => `<ol class="lb-list" data-lb-list="${kind}"${hidden ? ' hidden' : ''}>${rows.length ? rows.map(row).join('') : `<li class="lb-empty muted">${t(kind === 'week' ? 'lb.emptyWeek' : 'lb.empty')}</li>`}</ol>`;
+  const onWeek = board.week.length > 0;
+  return `<div class="panel lb" id="leaderboard">
+  <div class="lb-head"><h3>🏆 ${t('lb.title')}</h3>
+    <div class="lb-tabs" role="tablist"><button type="button" role="tab" data-lb-tab="week" aria-selected="${onWeek}">${t('lb.week')}</button><button type="button" role="tab" data-lb-tab="all" aria-selected="${!onWeek}">${t('lb.all')}</button></div></div>
+  ${list(board.week, 'week', !onWeek)}${list(board.all, 'all', onWeek)}
+  <p class="lb-foot muted">${t('lb.foot', { n: fmt(board.total, lang) })}</p>
+</div>`;
+}
+
+export function project(ctx, { p, comments, liked, user, more, following, remix = { source: null, count: 0 }, challenge = null, next = [], board = null, dare = null }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const u = p.author;
@@ -165,11 +200,12 @@ export function project(ctx, { p, comments, liked, user, more, following, remix 
   const shownUrl = p.hosted && !p.sample ? p.url.replace(/^https?:\/\//, '').replace(/\/$/, '') : p.hosted ? `${p.slug}.lamchoi.app` : p.url;
 
   return `
-<section class="wrap project" data-slug="${esc(p.slug)}" data-sample="${p.sample ? 1 : 0}"${isOwner && p.ogStale ? ` data-og="1" data-og-name="${esc(p.name)}" data-og-tagline="${esc(p.tagline)}" data-og-author="${esc(u.name)}" data-og-host="${esc(shownUrl)}" data-og-glyph="${esc(p.cover.glyph)}" data-og-h1="${+p.cover.a}" data-og-h2="${+p.cover.b}" data-og-cover="${esc(p.coverUrl || '')}" data-og-runs="${p.hosted ? 1 : 0}"` : ''}>
+<section class="wrap project" data-slug="${esc(p.slug)}" data-sample="${p.sample ? 1 : 0}" data-name="${esc(p.name)}"${dare ? ` data-vs="${esc(dare.id)}"` : ''}${isOwner && p.ogStale ? ` data-og="1" data-og-name="${esc(p.name)}" data-og-tagline="${esc(p.tagline)}" data-og-author="${esc(u.name)}" data-og-host="${esc(shownUrl)}" data-og-glyph="${esc(p.cover.glyph)}" data-og-h1="${+p.cover.a}" data-og-h2="${+p.cover.b}" data-og-cover="${esc(p.coverUrl || '')}" data-og-runs="${p.hosted ? 1 : 0}"` : ''}>
   <a href="${L('/explore')}" class="back muted">← ${t('common.back')}</a>
   ${p.status === 'review' ? `<p class="warn review-note">⏳ ${t('project.reviewNote')}${p.flags.length && user?.isAdmin ? ` <code>${esc(p.flags.join(', '))}</code>` : ''}</p>` : p.status !== 'live' ? `<p class="warn">${t('project.hiddenNote')}</p>` : ''}
   <div class="project-grid">
     <div class="project-main">
+      ${dare ? dareBanner(ctx, p, board, dare) : ''}
       <div class="stage glass">
         <div class="stage-bar">
           <span class="dots"><i></i><i></i><i></i></span>
@@ -235,6 +271,8 @@ export function project(ctx, { p, comments, liked, user, more, following, remix 
         ${p.hosted && !p.sample ? `<div class="live-link"><span class="mono">${esc(shownUrl)}</span><button class="link-btn" data-copy="${esc(p.url)}">${t('project.copyLink')}</button></div>` : ''}
         ${!p.hosted && !p.sample && p.shortUrl ? `<div class="live-link"><span class="mono">🔗 ${esc(p.shortUrl.replace(/^https?:\/\//, ''))}</span><button class="link-btn" data-copy="${esc(p.shortUrl)}">${t('project.copyShort')}</button></div>` : ''}
       </div>
+
+      ${board ? leaderboardPanel(ctx, board, user) : ''}
 
       <div class="panel">
         <h3>${t('project.about')}</h3>
@@ -476,7 +514,7 @@ function metricsPanel(ctx, m) {
 // Ngày theo giờ Việt Nam dạng YYYY-MM-DD cho ô chọn ngày
 const vnDate = (ms) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 
-export function admin(ctx, { viewer = {}, staff = [], owners = [], log = [], adsCfg = null, metrics = null, reports, projects, stats, review, challenges = [], seedLeft = 0, seedNoCover = 0, hocLeft = 0, vietLeft = 0, thethaoLeft = 0, forum = { reports: [], posts: [] }, forumEmpty = false }) {
+export function admin(ctx, { viewer = {}, staff = [], owners = [], log = [], adsCfg = null, metrics = null, reports, projects, stats, review, challenges = [], seedLeft = 0, seedNoCover = 0, hocLeft = 0, vietLeft = 0, thethaoLeft = 0, refreshLeft = 0, forum = { reports: [], posts: [] }, forumEmpty = false }) {
   const { lang, t } = ctx;
   const L = (x) => href(lang, x);
   const pct = Math.min(100, Math.round((stats.storageMB / 10240) * 1000) / 10);
@@ -507,6 +545,7 @@ export function admin(ctx, { viewer = {}, staff = [], owners = [], log = [], ads
   ${isAdmin && hocLeft ? `<div class="panel seed-panel"><h2>📚 ${t('admin.seedHocTitle')}</h2><p class="muted">${t('admin.seedHocText', { n: hocLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-hoc">${t('admin.seedHocButton', { n: hocLeft })}</button></div>` : ''}
   ${isAdmin && vietLeft ? `<div class="panel seed-panel"><h2>🇻🇳 ${t('admin.seedVietTitle')}</h2><p class="muted">${t('admin.seedVietText', { n: vietLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-viet">${t('admin.seedVietButton', { n: vietLeft })}</button></div>` : ''}
   ${isAdmin && thethaoLeft ? `<div class="panel seed-panel"><h2>⚽ ${t('admin.seedThethaoTitle')}</h2><p class="muted">${t('admin.seedThethaoText', { n: thethaoLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-thethao">${t('admin.seedThethaoButton', { n: thethaoLeft })}</button></div>` : ''}
+  ${isAdmin && refreshLeft ? `<div class="panel seed-panel"><h2>🏆 ${t('admin.seedRefreshTitle')}</h2><p class="muted">${t('admin.seedRefreshText', { n: refreshLeft })}</p><button class="btn btn-primary" data-admin="/api/admin/seed-refresh">${t('admin.seedRefreshButton', { n: refreshLeft })}</button></div>` : ''}
 
   <div class="panel">
     <h2>⏳ ${t('admin.review')} <small class="muted">${review.length}</small></h2>
@@ -822,6 +861,13 @@ export function guide(ctx) {
     ${steps(t('guide.s0Steps'))}
     <p class="tip">${t('guide.s0Tips')}</p>
     <a class="btn btn-primary" href="${L('/submit')}">${icons.spark}<span>${t('submit.modePaste')}</span></a>
+  </div>
+
+  <div class="panel" id="bang-xep-hang">
+    <h2>🏆 ${t('guide.lbTitle')}</h2>
+    <p class="muted">${t('guide.lbLead')}</p>
+    <div class="codebox"><pre id="lb-snippet">parent.postMessage({ lamchoi: 'score', score: diem }, '*');</pre><button class="link-btn" data-copy-from="lb-snippet">${t('project.copy')}</button></div>
+    <p class="tip">${esc(t('guide.lbTips'))}</p>
   </div>
 
   <div class="panel" id="upload">

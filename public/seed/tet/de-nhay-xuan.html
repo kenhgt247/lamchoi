@@ -66,6 +66,7 @@
   function end() {
     run = false;
     const pts = score + Math.floor(dist / 10);
+    try { if (window.parent !== window) window.parent.postMessage({ lamchoi: 'score', score: pts, low: false, unit: 'points' }, '*'); } catch (e) {}
     if (pts > best) { best = pts; try { localStorage.setItem('de-best', best); } catch (e) {} }
     document.getElementById('msg').innerHTML = `Dê chạy được <b>${pts}</b> điểm!<br>Kỷ lục: <b>${best}</b><br>${pts > 500 ? 'Về tới quê kịp đón giao thừa! 🎆' : 'Vấp pháo rồi, chạy lại nào!'}`;
     document.getElementById('go').textContent = 'Chạy lại'; document.getElementById('ov').hidden = false; beep(160, .3);

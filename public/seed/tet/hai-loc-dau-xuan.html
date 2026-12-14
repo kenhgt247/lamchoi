@@ -66,6 +66,7 @@
   }
   function end() {
     run = false; clearInterval(tickT); clearTimeout(spawnT);
+    try { if (window.parent !== window) window.parent.postMessage({ lamchoi: 'score', score: score, low: false, unit: 'points' }, '*'); } catch (e) {}
     if (score > best) { best = score; try { localStorage.setItem('hai-loc-best', best); } catch (e) {} $('best').textContent = best; }
     const wish = ['Vạn sự như ý', 'An khang thịnh vượng', 'Tấn tài tấn lộc', 'Sức khoẻ dồi dào', 'Tiền vào như nước'][Math.floor(Math.random() * 5)];
     $('msg').innerHTML = `Bạn hái được <b>${score}</b> lộc!<br>Kỷ lục: <b>${best}</b><br>Lời chúc cho bạn: <b>${wish}</b> 🌸`;

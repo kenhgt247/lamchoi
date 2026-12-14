@@ -18,11 +18,14 @@ import { TET_GAMES } from './data/seed-tet.js';
 import { HOC_GAMES } from './data/seed-hoc.js';
 import { VIET_GAMES } from './data/seed-viet.js';
 import { THETHAO_GAMES } from './data/seed-thethao.js';
+import { seedRefreshPending } from './lib/seedrefresh.js';
 import { handleApi } from './api.js';
 import { handleForumApi } from './forum-api.js';
 import * as F from './data/forum.js';
 import * as FV from './views/forum.js';
 import { plainText } from './lib/markdown.js';
+import { leaderboard, getEntry } from './lib/scores.js';
+import { scoreText } from './views/util.js';
 import { redirect, sameOrigin } from './lib/util.js';
 
 function html(body, status = 200, extra = {}) {
@@ -178,7 +181,8 @@ async function page(request, env, url, user) {
     const hocSeeded = await env.DB.prepare(`SELECT COUNT(*) AS n FROM projects WHERE slug IN (${HOC_GAMES.map(() => '?').join(',')})`).bind(...HOC_GAMES.map((g) => g.slug)).first();
     const vietSeeded = await env.DB.prepare(`SELECT COUNT(*) AS n FROM projects WHERE slug IN (${VIET_GAMES.map(() => '?').join(',')})`).bind(...VIET_GAMES.map((g) => g.slug)).first();
     const ttSeeded = await env.DB.prepare(`SELECT COUNT(*) AS n FROM projects WHERE slug IN (${THETHAO_GAMES.map(() => '?').join(',')})`).bind(...THETHAO_GAMES.map((g) => g.slug)).first();
-    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { viewer: user, staff, owners, log, adsCfg, metrics, reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0), seedNoCover: seeded?.nocover || 0, hocLeft: HOC_GAMES.length - (hocSeeded?.n || 0), vietLeft: VIET_GAMES.length - (vietSeeded?.n || 0), thethaoLeft: THETHAO_GAMES.length - (ttSeeded?.n || 0), forum, forumEmpty: !(forumSeeded?.n) }) });
+    const refreshLeft = user.isAdmin ? (await seedRefreshPending(env, user.id).catch(() => ({ rows: [] }))).rows.length : 0;
+    return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { viewer: user, refreshLeft, staff, owners, log, adsCfg, metrics, reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0), seedNoCover: seeded?.nocover || 0, hocLeft: HOC_GAMES.length - (hocSeeded?.n || 0), vietLeft: VIET_GAMES.length - (vietSeeded?.n || 0), thethaoLeft: THETHAO_GAMES.length - (ttSeeded?.n || 0), forum, forumEmpty: !(forumSeeded?.n) }) });
   }
 
   let m = path.match(/^\/p\/([a-z0-9-]+)\/edit$/);
@@ -212,14 +216,24 @@ async function page(request, env, url, user) {
         next = pick(await R.listProjects(env, { category: p.category, sort: 'trending', limit: 12 })).slice(0, 4);
         if (next.length < 4) next = next.concat(pick(await R.listProjects(env, { sort: 'trending', limit: 12 }))).slice(0, 4);
       }
+      // Bảng xếp hạng (chỉ game đã từng báo điểm) + link thách đấu ?thach=<mã điểm>
+      let board = null, dare = null;
+      if (!p.sample && p.status === 'live' && p.hosted) {
+        [board, dare] = await Promise.all([
+          leaderboard(env, p.id).catch(() => null),
+          url.searchParams.get('thach') ? getEntry(env, url.searchParams.get('thach'), p.id) : null,
+        ]);
+        if (!board) dare = null;
+      }
+      const dareTitle = dare ? t(board.low ? 'lb.dareLow' : 'lb.dareHigh', { name: dare.name || t('lb.guest') + ' ' + dare.tag, score: scoreText(t, lang, board.unit, dare.value) }) : '';
       return render({
-        title: p.name,
-        description: p.tagline,
+        title: dare ? `${dareTitle} · ${p.name}` : p.name,
+        description: dare ? t('lb.dareOgDesc', { game: p.name }) : p.tagline,
         image: url.origin + (p.ogUrl || p.coverUrl || '/og-default.png'),
         canonical: url.origin + L('/p/' + p.slug),
         type: 'article',
         jsonld: p.sample ? null : projectJsonLd(url.origin, L, p),
-        body: P.project({ ...ctx, isPinned: !!user && user.pinned_project_id === p.id }, { p, comments, liked, user, more, following, remix, challenge, next }),
+        body: P.project({ ...ctx, isPinned: !!user && user.pinned_project_id === p.id }, { p, comments, liked, user, more, following, remix, challenge, next, board, dare }),
       });
     }
     // Địa chỉ cũ (dự án đã đổi địa chỉ) → chuyển sang địa chỉ mới

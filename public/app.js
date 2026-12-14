@@ -285,6 +285,7 @@
 
   const runBtn = $('[data-run]');
   const fsFab = $('.stage-fs');
+  let gameFrame = null; // khung đang chạy game (để nhận điểm game gửi lên)
   if (runBtn) {
     runBtn.addEventListener('click', () => {
       if (runBtn.dataset.started) return;
@@ -312,6 +313,7 @@
       f.addEventListener('load', finish);
       setTimeout(finish, 25000); // phòng khi trình duyệt không báo "tải xong"
       $('#stage').appendChild(f);
+      gameFrame = f;
       if (fsFab) fsFab.hidden = false;
       if (!isSample) fetch(api('play'), { method: 'POST' }).catch(() => {});
       if (isPhone()) openFull();
@@ -333,6 +335,157 @@
     if (!req) return openFull(); // trình duyệt không có toàn màn hình thật → dùng lớp phủ kín cửa sổ
     try { const r = req.call(s); if (r && r.catch) r.catch(() => openFull()); } catch (e) { openFull(); }
   }));
+
+  /* ===== Bảng xếp hạng + thách đấu bạn bè =====
+     Game báo điểm: parent.postMessage({ lamchoi: 'score', score: 123 }, '*')
+     → gửi lên máy chủ → hiện thanh kết quả trong khung chơi (cả khi toàn màn hình) */
+  const LB = LC.lb || {};
+  const fillT = (s, v) => String(s || '').replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ''));
+  const nfmt = (v) => new Intl.NumberFormat(LC.lang === 'en' ? 'en-US' : 'vi-VN', { maximumFractionDigits: 2 }).format(v);
+  const scoreTxt = (unit, v) => fillT((LB.units || {})[unit] || (LB.units || {}).points || '{n}', { n: nfmt(v) });
+  const escT = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = {
+    get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+  // Mã người chơi ngẫu nhiên cho khách (máy chủ chỉ lưu bản băm), để giữ kỷ lục trên đúng máy này
+  function playerId() {
+    let id = store.get('lc_pid');
+    if (!/^[a-z0-9]{16,40}$/.test(id)) {
+      id = Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => (b % 36).toString(36)).join('');
+      store.set('lc_pid', id);
+    }
+    return id;
+  }
+  const mine = () => store.get('lc_mine').split(',').filter(Boolean);
+  const addMine = (id) => { const l = mine().filter((x) => x !== id); l.unshift(id); store.set('lc_mine', l.slice(0, 200).join(',')); };
+  function markMine(root) {
+    const ids = new Set(mine());
+    $$('.lb-list li[data-id]', root).forEach((li) => { if (ids.has(li.dataset.id)) li.classList.add('me'); });
+  }
+  const vsId = proj && proj.dataset.vs;
+  let lastAt = 0, lbBar = null;
+
+  window.addEventListener('message', (e) => {
+    if (!gameFrame || isSample || e.source !== gameFrame.contentWindow) return;
+    const d = e.data;
+    if (!d || typeof d !== 'object' || d.lamchoi !== 'score') return;
+    const v = Number(d.score);
+    if (!isFinite(v) || Date.now() - lastAt < 1500) return;
+    lastAt = Date.now();
+    sendScore({ score: v, low: d.low === true, unit: typeof d.unit === 'string' ? d.unit.slice(0, 12) : '' });
+  });
+
+  async function sendScore(s) {
+    try {
+      const res = await fetch(api('score'), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(Object.assign(s, { pid: playerId(), name: LC.loggedIn ? '' : store.get('lc_name'), vs: vsId || '' })),
+      });
+      const r = await res.json().catch(() => ({}));
+      if (!r.ok) return;
+            addMine(r.id);
+      showBar(r);
+    } catch (e) {}
+  }
+
+  function showBar(r) {
+    const stage = $('#stage');
+    if (!stage) return;
+    if (!lbBar) {
+      lbBar = document.createElement('div');
+      lbBar.className = 'lb-bar';
+      lbBar.setAttribute('role', 'status');
+      stage.appendChild(lbBar);
+    }
+    const bits = [fillT(LB.you, { score: `<b>${escT(scoreTxt(r.unit, r.value))}</b>` })];
+    if (r.newBest && r.total > 1) bits.push(`<span class="lb-new">${escT(LB.newBest)}</span>`);
+    bits.push(escT(fillT(LB.rank, { rank: nfmt(r.rank), total: nfmt(r.total) })));
+    let vs = '';
+    if (r.vs) {
+      const who = escT(r.vs.name || LB.guest + ' #' + r.vs.tag);
+      vs = `<p class="lb-vs ${r.vs.beat ? 'win' : ''}">${fillT(r.vs.beat ? LB.beat : LB.notBeat, { name: `<b>${who}</b>`, score: escT(scoreTxt(r.unit, r.vs.value)) })}</p>`;
+    }
+    lbBar.innerHTML = `<button type="button" class="lb-x" data-lb-x aria-label="${escT(LB.close)}">✕</button>
+      <p class="lb-me">🎯 ${bits.join(' · ')}</p>${vs}
+      <div class="lb-acts"><button type="button" class="btn btn-primary btn-sm" data-lb-dare>⚔️ ${escT(LB.challenge)}</button><button type="button" class="btn btn-ghost btn-sm" data-lb-open>🏆 ${escT(LB.board)}</button></div>`;
+    lbBar.hidden = false;
+    lbBar.classList.remove('pop');
+    void lbBar.offsetWidth;
+    lbBar.classList.add('pop');
+    $('[data-lb-x]', lbBar).onclick = () => { lbBar.hidden = true; };
+    $('[data-lb-dare]', lbBar).onclick = () => (LC.loggedIn || r.named || store.get('lc_name') ? shareDare(r) : askName(r));
+    $('[data-lb-open]', lbBar).onclick = openBoard;
+  }
+
+  // Khách chưa có tên: hỏi tên một lần (hiện trên bảng xếp hạng và trong lời thách)
+  function askName(r) {
+    const acts = $('.lb-acts', lbBar);
+    acts.innerHTML = `<form class="lb-name-form"><label><span>${escT(LB.namePrompt)}</span><input name="n" maxlength="24" required autocomplete="nickname" placeholder="${escT(LB.namePlaceholder)}"></label><button class="btn btn-primary btn-sm">${escT(LB.nameSave)}</button></form>`;
+    const form = $('form', acts);
+    form.n.focus();
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const name = form.n.value.trim();
+      const res = await fetch('/api/score-name', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: playerId(), name }) });
+      const d = await res.json().catch(() => ({}));
+      if (!d.ok) return toast(E(d.error));
+      store.set('lc_name', d.name);
+      r.named = true;
+      showBar(r);
+      shareDare(r);
+    };
+  }
+
+  async function shareDare(r) {
+    const url = location.origin + (LC.lang === 'en' ? '/en' : '') + '/p/' + slug + '?thach=' + r.id;
+    const text = fillT(r.low ? LB.shareTextLow : LB.shareTextHigh, { score: scoreTxt(r.unit, r.best), game: proj.dataset.name || document.title });
+    if (navigator.share) {
+      try { await navigator.share({ title: document.title, text, url }); track('share', { via: 'native', s: slug }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(text + '\n' + url); toast(LB.copied); } catch (e) { toast(url); }
+    track('share', { via: 'copy', s: slug });
+  }
+
+  // Mở bảng xếp hạng mới nhất (tải lại riêng phần bảng, thoát toàn màn hình nếu đang chơi)
+  async function openBoard() {
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    if (fullOpen) (history.state && history.state.lcFull ? history.back() : closeFull());
+    try {
+      const html = await (await fetch(location.pathname + location.search, { headers: { accept: 'text/html' } })).text();
+      const fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('leaderboard');
+      const old = $('#leaderboard');
+      if (fresh) {
+        if (old) old.replaceWith(fresh);
+        else { const side = $('.project-side .panel'); if (side) side.after(fresh); }
+        wireBoard(fresh);
+      }
+    } catch (e) {}
+    const el = $('#leaderboard');
+    if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+  }
+
+  function wireBoard(root) {
+    if (!root) return;
+    markMine(root);
+    $$('[data-lb-tab]', root).forEach((b) => b.addEventListener('click', () => {
+      $$('[data-lb-tab]', root).forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      $$('[data-lb-list]', root).forEach((l) => { l.hidden = l.dataset.lbList !== b.dataset.lbTab; });
+    }));
+    $$('[data-lb-hide]', root).forEach((b) => b.addEventListener('click', async () => {
+      try { await post(api('score-hide'), { id: b.dataset.lbHide }); b.closest('li').remove(); } catch (e) {}
+    }));
+  }
+  wireBoard($('#leaderboard'));
+
+  // Dải thách đấu: bấm "Nhận thách đấu" là chạy game luôn
+  const darePlay = $('[data-dare-play]');
+  if (darePlay && runBtn) darePlay.addEventListener('click', () => {
+    runBtn.click();
+    const st = $('.stage');
+    if (st && !isPhone()) st.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
 
   const like = $('[data-like]');
   if (like) like.addEventListener('click', async () => {

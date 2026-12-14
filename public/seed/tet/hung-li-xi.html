@@ -74,6 +74,7 @@
   let flash = 0;
   function end() {
     run = false;
+    try { if (window.parent !== window) window.parent.postMessage({ lamchoi: 'score', score: score, low: false, unit: 'points' }, '*'); } catch (e) {}
     if (score > best) { best = score; try { localStorage.setItem('lixi-best', best); } catch (e) {} $('best').textContent = best; }
     $('msg').innerHTML = `Bạn hứng được <b>${score}</b> điểm lộc!<br>Kỷ lục: <b>${best}</b><br>${score >= 50 ? 'Năm nay phát tài to! 💰' : score >= 20 ? 'Lộc đầy túi rồi! 🎉' : 'Cố lên, lộc còn nhiều lắm!'}`;
     $('go').textContent = 'Chơi lại'; $('ov').hidden = false;
