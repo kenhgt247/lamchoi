@@ -1,0 +1,5 @@
+Đăng xong sau 1.3 giây: http://localhost:8799/p/game-lon-thu?new=1
+Game: ✅ Đã tải xong dữ liệu game: 120 MB + nhạc 30 MB
+Sau cập nhật, lỗi cập nhật (nếu có): ""
+Bob console: Failed to load resource: the server responded with a status of 400 (Bad Request)
+Người dùng thường: File quá lớn (tối đa 20 MB).
