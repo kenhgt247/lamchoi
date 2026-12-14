@@ -63,7 +63,9 @@ for (const [kind, me, friend] of [['desktop', 37, 61], ['mobile', 41, 70]]) {
   await p.waitForTimeout(1500);
   const lb = p.locator('#leaderboard');
   await lb.scrollIntoViewIfNeeded();
-  await shot(p, `${kind}-4-bang-xep-hang`, { clip: await lb.boundingBox().then((b) => ({ x: Math.max(0, b.x - 10), y: Math.max(0, b.y - 10), width: Math.min(W, b.width + 20), height: b.height + 20 })), fullPage: true });
+  await p.waitForTimeout(1500);
+  await shot(p, `${kind}-4a-sau-khi-bam-bang`);
+  await lb.screenshot({ path: `${OUT}/${kind}-4-bang-xep-hang.png` }); log.push('ảnh: ' + kind + '-4-bang-xep-hang');
   await c.close();
 
   // Người bạn mở link thách đấu
@@ -95,7 +97,7 @@ for (const [kind, me, friend] of [['desktop', 37, 61], ['mobile', 41, 70]]) {
   await p.goto(BASE + '/guide', { waitUntil: 'networkidle' });
   const g = p.locator('#bang-xep-hang');
   await g.scrollIntoViewIfNeeded();
-  await shot(p, 'desktop-7-huong-dan', { clip: await g.boundingBox().then((b) => ({ x: b.x - 10, y: b.y - 10, width: b.width + 20, height: b.height + 20 })), fullPage: true });
+  await g.screenshot({ path: `${OUT}/desktop-7-huong-dan.png` }); log.push('ảnh: desktop-7-huong-dan');
   // Trang quản trị: nút cập nhật game làm sẵn
   await p.goto(BASE + '/auth/dev?name=admin');
   await p.goto(BASE + '/admin', { waitUntil: 'networkidle' });
@@ -103,7 +105,7 @@ for (const [kind, me, friend] of [['desktop', 37, 61], ['mobile', 41, 70]]) {
   if (await btn.count()) {
     const panel = btn.locator('xpath=..');
     await panel.scrollIntoViewIfNeeded();
-    await shot(p, 'desktop-8-quan-tri-cap-nhat-game', { clip: await panel.boundingBox().then((b) => ({ x: b.x - 10, y: b.y - 10, width: b.width + 20, height: b.height + 20 })), fullPage: true });
+    await panel.screenshot({ path: `${OUT}/desktop-8-quan-tri-cap-nhat-game.png` }); log.push('ảnh: desktop-8-quan-tri-cap-nhat-game');
     log.push('quản trị: ' + (await panel.innerText()).replace(/\s+/g, ' '));
     await btn.click();
     await p.waitForLoadState('networkidle');
