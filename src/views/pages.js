@@ -403,6 +403,7 @@ export function submit(ctx, { user }) {
         ${icons.upload}
         <b>${t('submit.dropTitle')}</b>
         <span class="muted">${t('submit.dropText')}</span>
+        ${user?.isAdmin ? `<span class="muted admin-big">⚙ ${t('submit.dropAdmin')}</span>` : ''}
         <label class="btn btn-ghost btn-sm">${t('submit.dropButton')}<input type="file" accept=".html,.htm,.zip" hidden id="file" name="file"></label>
         <span class="mono file-name" id="file-name"></span>
       </div>
