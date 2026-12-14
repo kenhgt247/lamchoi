@@ -451,7 +451,7 @@
   // Mở bảng xếp hạng mới nhất (tải lại riêng phần bảng, thoát toàn màn hình nếu đang chơi)
   async function openBoard() {
     if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-    if (fullOpen) (history.state && history.state.lcFull ? history.back() : closeFull());
+    if (fullOpen) { const back = history.state && history.state.lcFull; closeFull(); if (back) history.back(); }
     try {
       const html = await (await fetch(location.pathname + location.search, { headers: { accept: 'text/html' } })).text();
       const fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('leaderboard');

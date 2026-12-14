@@ -326,7 +326,7 @@ input[type=file] { padding: 9px; }
 .footer-bottom a { margin-left: auto; }
 
 /* Toast */
-.toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 30px); opacity: 0; pointer-events: none; padding: 12px 20px; border-radius: 999px; background: #fff; color: #1a1033; font-weight: 600; font-size: 14px; box-shadow: var(--shadow); transition: .3s; z-index: 100; }
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 30px); opacity: 0; pointer-events: none; padding: 12px 20px; border-radius: 999px; background: #fff; color: #1a1033; font-weight: 600; font-size: 14px; box-shadow: var(--shadow); transition: .3s; z-index: 2100; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* Responsive */
