@@ -61,6 +61,7 @@ ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(
       ${nav('forum', '/forum')}
       ${nav('top', '/top')}
       ${nav('challenges', '/challenges')}
+      <a href="${L('/on-bai')}" class="nav-link${active === 'onbai' ? ' is-active' : ''}">${t('onbai.nav')}</a>
       ${nav('guide', '/guide')}
       ${user?.isMod ? nav('admin', '/admin') : ''}
     </nav>
@@ -101,6 +102,7 @@ ${body}
       <a href="${L('/tuyen-chon')}">⭐ ${t('featured.title')}</a>
       <a href="${L('/submit')}">${t('nav.submit')}</a>
       <a href="${L('/guide')}">${t('nav.guide')}</a>
+      <a href="${L('/on-bai')}">🍎 ${t('onbai.nav')}</a>
       <a href="${L('/forum')}">${t('nav.forum')}</a>
       <a href="${L('/top')}">${t('nav.top')}</a>
       ${user?.isMod ? `<a href="${L('/admin')}">⚙ ${t('nav.admin')}</a>` : ''}
