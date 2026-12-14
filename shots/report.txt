@@ -1,0 +1,4 @@
+mobile: mã lớp DN3TC
+mobile cards data-k: [null,null,null,null,null,null,null,null,null,null,null,null]
+desktop: mã lớp 589X5
+desktop cards data-k: [null,null,null,null,null,null,null,null,null,null,null,null]
