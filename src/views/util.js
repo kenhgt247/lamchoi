@@ -11,6 +11,12 @@ export function fmt(n, lang) {
   return new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'vi-VN', { notation: n >= 10000 ? 'compact' : 'standard' }).format(n);
 }
 
+/** Điểm kèm đơn vị: "2.450 điểm", "12,5 giây", "cấp 7"… */
+export function scoreText(t, lang, unit, v) {
+  const n = new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'vi-VN', { maximumFractionDigits: 2 }).format(+v || 0);
+  return t('lb.units.' + (unit || 'points'), { n });
+}
+
 export function ago(days, t) {
   return days === 0 ? t('common.today') : t('common.daysAgo', { n: days });
 }

@@ -95,10 +95,14 @@ button{font:inherit;cursor:pointer}
   };
   const sound = (k) => { if (!muted && SFX[k]) SFX[k](); };
   const vibrate = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  // Báo điểm cho Làm Chơi: bảng xếp hạng + thách đấu bạn bè (chỉ khi game chạy trong trang lamchoi.com)
+  const LB = { auto: false, unit: 'seconds' };
+  function score(v, low) { try { if (window.parent !== window) window.parent.postMessage({ lamchoi: 'score', score: +v, low: !!low, unit: LB.unit }, '*'); } catch (e) {} }
   function best(key, v, low) {
     let b = null;
     try { const s = localStorage.getItem('lc-' + key); b = s == null ? null : +s; } catch (e) {}
     if (v != null && (b == null || (low ? v < b : v > b))) { b = v; try { localStorage.setItem('lc-' + key, v); } catch (e) {} }
+    if (v != null && LB.auto) score(v, low);
     return b == null ? 0 : b;
   }
   let voices = [];
@@ -156,7 +160,7 @@ button{font:inherit;cursor:pointer}
     el.onclick = () => { muted = !muted; try { localStorage.setItem('lc-mute', muted ? '1' : '0'); } catch (e) {} paint(); if (!muted) sound('tap'); };
   }
   document.addEventListener('DOMContentLoaded', () => muteButton($('#mute')));
-  return { $, sound, vibrate, best, say, canSay, shuffle, rand, pick, sample, shake, bounce, floatText, confetti, overlay, tone, isMuted: () => muted };
+  return { $, sound, vibrate, best, score, say, canSay, shuffle, rand, pick, sample, shake, bounce, floatText, confetti, overlay, tone, isMuted: () => muted };
 })();
 </script>
 <script>
@@ -225,6 +229,7 @@ button{font:inherit;cursor:pointer}
   }
   function win() {
     done = true; const s = Math.round((Date.now() - t0) / 1000), best = K.best('sudoku-' + n, s, true);
+    if (n === 4) K.score(s, true);
     K.sound('win'); K.confetti();
     K.overlay({ emoji: mis === 0 ? '🏆' : '🌟', title: mis === 0 ? 'Hoàn hảo, không sai ô nào!' : 'Giải xong rồi!', score: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, scoreLabel: `bảng ${n}×${n} · ${mis} lần sai · nhanh nhất ${Math.floor(best / 60)}:${String(best % 60).padStart(2, '0')}`, button: 'Bảng mới', alt: n < 9 ? 'Lên bảng khó hơn' : null, onGo: start, onAlt: () => setLv(n === 4 ? 6 : 9) });
   }

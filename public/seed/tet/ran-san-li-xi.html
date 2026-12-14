@@ -133,6 +133,7 @@
 
   function gameOver() {
     clearInterval(timer); running = false;
+    try { if (window.parent !== window) window.parent.postMessage({ lamchoi: 'score', score: score, low: false, unit: 'points' }, '*'); } catch (e) {}
     if (score > best) { best = score; try { localStorage.setItem('ran-lixi-best', best); } catch (e) {} $('best').textContent = best; }
     $('ov-title').textContent = 'Toang rồi! 🐍💥';
     $('ov-text').innerHTML = `Bạn ăn được <b>${score}</b> bao lì xì.<br>Kỷ lục: <b>${best}</b>`;

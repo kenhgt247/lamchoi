@@ -56,6 +56,7 @@
     if (i !== seq[pos]) {
       busy = true; btns.forEach((b) => (b.disabled = true));
       const lvl = seq.length - 1;
+      try { if (window.parent !== window) window.parent.postMessage({ lamchoi: 'score', score: lvl, low: false, unit: 'level' }, '*'); } catch (e) {}
       if (lvl > best) { best = lvl; try { localStorage.setItem('banh-chung-best', best); } catch (e) {} $('best').textContent = best; }
       $('say').innerHTML = `😅 Ôi, nhầm bước rồi! Cháu gói được <b>${lvl}</b> bước liền.<br>${lvl >= 8 ? 'Bà khen cháu khéo tay lắm!' : 'Gói lại với bà nào!'}`;
       $('go').hidden = false; $('go').textContent = 'Gói lại'; beep(150, .4); return;

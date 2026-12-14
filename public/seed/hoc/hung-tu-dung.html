@@ -82,10 +82,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   };
   const sound = (k) => { if (!muted && SFX[k]) SFX[k](); };
   const vibrate = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  // Báo điểm cho Làm Chơi: bảng xếp hạng + thách đấu bạn bè (chỉ khi game chạy trong trang lamchoi.com)
+  const LB = { auto: true, unit: 'points' };
+  function score(v, low) { try { if (window.parent !== window) window.parent.postMessage({ lamchoi: 'score', score: +v, low: !!low, unit: LB.unit }, '*'); } catch (e) {} }
   function best(key, v, low) {
     let b = null;
     try { const s = localStorage.getItem('lc-' + key); b = s == null ? null : +s; } catch (e) {}
     if (v != null && (b == null || (low ? v < b : v > b))) { b = v; try { localStorage.setItem('lc-' + key, v); } catch (e) {} }
+    if (v != null && LB.auto) score(v, low);
     return b == null ? 0 : b;
   }
   let voices = [];
@@ -143,7 +147,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
     el.onclick = () => { muted = !muted; try { localStorage.setItem('lc-mute', muted ? '1' : '0'); } catch (e) {} paint(); if (!muted) sound('tap'); };
   }
   document.addEventListener('DOMContentLoaded', () => muteButton($('#mute')));
-  return { $, sound, vibrate, best, say, canSay, shuffle, rand, pick, sample, shake, bounce, floatText, confetti, overlay, tone, isMuted: () => muted };
+  return { $, sound, vibrate, best, score, say, canSay, shuffle, rand, pick, sample, shake, bounce, floatText, confetti, overlay, tone, isMuted: () => muted };
 })();
 </script>
 <script>const WORDS = [

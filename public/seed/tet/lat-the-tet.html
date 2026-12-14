@@ -68,6 +68,7 @@
   }
   function finish() {
     clearInterval(timer);
+    try { if (window.parent !== window) window.parent.postMessage({ lamchoi: 'score', score: moves, low: true, unit: 'moves' }, '*'); } catch (e) {}
     if (!best || moves < best) { best = moves; try { localStorage.setItem('lat-the-best', best); } catch (e) {} document.getElementById('best').textContent = best; }
     document.getElementById('win').textContent = `🎉 Hoàn thành sau ${moves} lượt! Chúc mừng năm mới!`;
   }

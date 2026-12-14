@@ -71,6 +71,7 @@
     i++;
     if (i < 10) return show();
     $('pg').style.width = '100%';
+    try { if (window.parent !== window) window.parent.postMessage({ lamchoi: 'score', score: sc, low: false, unit: 'correct' }, '*'); } catch (e) {}
     $('q').innerHTML = `Bạn trả lời đúng <b>${sc}/10</b> câu!<br>${sc >= 9 ? '🏮 Chuyên gia Tết Việt!' : sc >= 6 ? '🧧 Hiểu Tết lắm đó!' : '🌸 Tết này học thêm nhé!'}`;
     $('o').innerHTML = ''; $('e').textContent = ''; $('nx').textContent = 'Chơi lại'; $('nx').onclick = () => location.reload();
   };

@@ -11,10 +11,12 @@ import { appUrl, recordPlay, vnDay } from './data/repo.js';
 import { track, bg, sidOf } from './lib/events.js';
 import { RESERVED } from './lib/auth.js';
 import { scanFiles, scanText } from './lib/scan.js';
+import { submitScore, renameGuest, hideEntry } from './lib/scores.js';
 import { TET_GAMES } from './data/seed-tet.js';
 import { HOC_GAMES } from './data/seed-hoc.js';
 import { VIET_GAMES } from './data/seed-viet.js';
 import { THETHAO_GAMES } from './data/seed-thethao.js';
+import { seedRefresh } from './lib/seedrefresh.js';
 import { CATEGORIES, LICENSES, AI_TOOLS } from './data/sample.js';
 
 const DAILY_LIMIT = 10;
@@ -287,6 +289,26 @@ export async function handleApi(request, env, user, path, ctx) {
       if (e instanceof UploadError) return failUpload(e);
       throw e;
     }
+  }
+
+  // Bảng xếp hạng + thách đấu: khách chưa đăng nhập cũng gửi điểm được
+  if (path === '/api/score-name') {
+    const r = await renameGuest(env, { body: await request.json().catch(() => ({})) });
+    return r.error ? fail(r.error) : json(r);
+  }
+  m = path.match(/^\/api\/projects\/([a-z0-9-]+)\/(score|score-hide)$/);
+  if (m) {
+    const p = await projectRow(env, m[1]);
+    if (!p || p.status !== 'live') return fail('sample', 404);
+    const body = await request.json().catch(() => ({}));
+    if (m[2] === 'score-hide') {
+      if (!user?.isMod) return fail('forbidden', 403);
+      await hideEntry(env, body.id, p.id);
+      await logAction(env, user, 'score_hide', p.slug);
+      return json({ ok: true });
+    }
+    const r = await submitScore(env, { user, project: p, body, ipHash: (await playerKey(request)).split(':')[0], notify: (n) => notify(env, n) });
+    return r.error ? fail(r.error, r.status || 400) : json(r);
   }
 
   m = path.match(/^\/api\/projects\/([a-z0-9-]+)\/(like|comments|play|report|delete|update|token|edit|og|remix|rollback|pin|rename)$/);
@@ -588,6 +610,14 @@ export async function handleApi(request, env, user, path, ctx) {
     }
     if (added) await logAction(env, user, 'seed_pack', `${dir}: ${added}`);
     return json({ ok: true, added, covered, skipped, left });
+  }
+
+  // Cập nhật bản đang chạy của game làm sẵn (VD: gắn báo điểm cho bảng xếp hạng)
+  if (path === '/api/admin/seed-refresh') {
+    if (!user?.isAdmin) return fail('forbidden', 403);
+    const r = await seedRefresh(env, request, user.id);
+    if (r.updated) await logAction(env, user, 'seed_refresh', String(r.updated));
+    return json({ ok: true, ...r });
   }
 
   if (path === '/api/admin/challenges') {
