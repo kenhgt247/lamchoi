@@ -385,7 +385,7 @@
       });
       const r = await res.json().catch(() => ({}));
       if (!r.ok) return;
-            addMine(r.id);
+      addMine(r.id);
       showBar(r);
     } catch (e) {}
   }
