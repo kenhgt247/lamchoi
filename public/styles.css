@@ -326,7 +326,7 @@ input[type=file] { padding: 9px; }
 .footer-bottom a { margin-left: auto; }
 
 /* Toast */
-.toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 30px); opacity: 0; pointer-events: none; padding: 12px 20px; border-radius: 999px; background: #fff; color: #1a1033; font-weight: 600; font-size: 14px; box-shadow: var(--shadow); transition: .3s; z-index: 2100; }
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 30px); opacity: 0; pointer-events: none; padding: 12px 20px; border-radius: 22px; width: max-content; max-width: calc(100vw - 32px); text-align: center; background: #fff; color: #1a1033; font-weight: 600; font-size: 14px; box-shadow: var(--shadow); transition: .3s; z-index: 2100; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* Responsive */
@@ -1070,6 +1070,7 @@ html.play-full-on .install-bar { display: none !important; }
 .lb-tabs button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 99px; cursor: pointer; }
 .lb-tabs button[aria-selected="true"] { background: rgba(255,255,255,.12); color: #fff; }
 .lb-list { list-style: none; margin: 12px 0 8px; padding: 0; display: grid; gap: 4px; }
+.lb-list[hidden] { display: none; }
 .lb-list li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; font-size: 14px; }
 .lb-list li:nth-child(odd) { background: rgba(255,255,255,.03); }
 .lb-list li.me { background: rgba(139,92,246,.18); outline: 1px solid rgba(139,92,246,.45); }
