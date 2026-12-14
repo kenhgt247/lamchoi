@@ -125,8 +125,13 @@ for (const kind of ['mobile', 'desktop']) {
       await clickNext(q); await sleep(500);
       await answerWrong(q); await sleep(500);
       await q.screenshot({ path: `${OUT}/${kind}-8-quiz-tra-loi-sai.png` });
-      for (let k = 0; k < 10; k++) { await clickNext(q); await sleep(400); if (!(await answerRight(q))) break; await sleep(400); }
-      await clickNext(q); await sleep(1500);
+      for (let k = 0; k < 20; k++) {
+        await clickNext(q); await sleep(500);
+        if (await q.evaluate(() => { const o = document.querySelector('.ov'); return o && !o.hidden; })) break;
+        if (!(await answerRight(q))) await answerWrong(q);
+        await sleep(500);
+      }
+      await sleep(1500);
       await q.screenshot({ path: `${OUT}/${kind}-9-quiz-ket-qua.png` });
     } else if (st === 'race') {
       for (let k = 0; k < 3; k++) { await answerRight(q); await sleep(900); }
@@ -139,6 +144,10 @@ for (const kind of ['mobile', 'desktop']) {
       if (cards[0]) await cards[0].click(); await sleep(400);
       if (cards[1]) await cards[1].click(); await sleep(300);
       await q.screenshot({ path: `${OUT}/${kind}-8-cards-lat-2.png` });
+      await sleep(1300);
+      for (let k = 2; k < 8; k++) { if (cards[k]) await cards[k].click(); await sleep(150); }
+      await sleep(200);
+      await q.screenshot({ path: `${OUT}/${kind}-8-cards-lat-nhieu.png` });
       // lật đúng hết các cặp
       await sleep(1500);
       const pairs = await q.evaluate(() => [...document.querySelectorAll('.card')].map((x) => x.dataset.k || x.getAttribute('data-k')));

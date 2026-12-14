@@ -28,8 +28,9 @@ button{cursor:pointer}
 .choice:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .choice:disabled{cursor:default}
 .choices.done .choice{opacity:.35;filter:saturate(.4)}
-.choices.done .choice.ok{opacity:1;filter:none;outline:4px solid #fff;outline-offset:-4px}
-.choices.done .choice.bad{opacity:.9;filter:none}
+.choices.done .choice.ok{opacity:1;filter:none;background:#16a34a;outline:4px solid #fff;outline-offset:-4px}
+.choices.done .choice.bad{opacity:1;filter:none;background:#7f1d1d}
+.choices.done .choice.ok,.choices.done .choice.bad{padding-right:44px}
 .choice.ok::after,.choice.bad::after{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:24px}
 .choice.ok::after{content:"✔"}.choice.bad::after{content:"✖"}
 .why{background:rgba(255,255,255,.17);border-radius:16px;padding:10px 14px;font-weight:600;line-height:1.45;text-align:center}
@@ -50,7 +51,7 @@ button{cursor:pointer}
 .ovc .by{color:#7a7fa3;font-size:14px;margin-bottom:12px}
 .ovc .score{font-size:50px;font-weight:900;color:var(--accent);line-height:1.05}
 .ovc .sub{font-size:14px;color:#7a7fa3;margin:2px 0 12px}
-.ovc .stars{font-size:34px;letter-spacing:4px;margin:4px 0}
+.ovc .stars{font-size:34px;letter-spacing:4px;margin:4px 0;color:#f5b301;text-shadow:0 2px 0 rgba(0,0,0,.12)}
 .ovc .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
 .ovc label.nm{display:block;text-align:left;font-weight:800;font-size:14px;color:#4b4f80;margin:8px 0 6px}
 .ovc input.nm{width:100%;border:2px solid #dcdff3;border-radius:14px;padding:12px 14px;font-size:18px;color:#1e1b4b;outline:none;font-weight:700}

@@ -59,7 +59,12 @@
   function fit(node, max, min) {
     var s = max; node.style.fontSize = s + 'px';
     var box = node.parentElement;
-    while (s > min && (node.scrollHeight > box.clientHeight + 1 || node.scrollWidth > box.clientWidth + 1)) { s -= 1; node.style.fontSize = s + 'px'; }
+    var cs = window.getComputedStyle ? getComputedStyle(box) : null;
+    var pv = cs ? (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) : 0;
+    var ph = cs ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) : 0;
+    var H = box.clientHeight - pv, W = box.clientWidth - ph;
+    if (H <= 0 || W <= 0) return;
+    while (s > min && (node.scrollHeight > H + 1 || node.scrollWidth > W + 1)) { s -= 1; node.style.fontSize = s + 'px'; }
   }
 
   /* ---------- Đáp án để chọn ---------- */
@@ -363,10 +368,13 @@
       c._tx = tx; grid.appendChild(c); return c;
     });
     sizeGrid();
-    nodes.forEach(function (c) { fit(c._tx, wide ? 20 : 17, 9); });
+    function fitAll() { nodes.forEach(function (c) { fit(c._tx, wide ? 20 : 17, 9); }); }
+    fitAll();
+    if (window.requestAnimationFrame) requestAnimationFrame(fitAll);
     function flip(c, d) {
       if (busy || c.classList.contains('open') || c.classList.contains('gone')) return;
       sound('flip'); c.classList.add('open'); open.push({ c: c, d: d });
+      fit(c._tx, wide ? 20 : 17, 9);
       // vừa lật xong mới đo được chữ
       if (open.length < 2) return;
       moves++; mv.textContent = tr('moves', { n: moves });
