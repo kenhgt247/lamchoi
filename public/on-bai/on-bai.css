@@ -1,0 +1,89 @@
+/* Làm Chơi · Game ôn bài: trang tạo game, trang nhập mã, trang kết quả */
+.ob-head .ob-kicker{display:inline-block;font-weight:700;font-size:14px;padding:5px 12px;border-radius:999px;background:rgba(52,211,153,.12);color:#6ee7b7;border:1px solid rgba(52,211,153,.3);margin-bottom:12px}
+.ob-steps{list-style:none;padding:0;margin:18px 0 0;display:flex;gap:10px;flex-wrap:wrap}
+.ob-steps li{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 6px}
+.ob-steps b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--grad-btn);font-size:13px}
+.ob-form{padding:24px;margin-top:20px}
+.ob-form .field{margin-bottom:22px}
+.ob-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.ob-tools .link-btn{margin-left:auto}
+#ob-src{width:100%;min-height:260px;font-family:var(--mono);font-size:14px;line-height:1.55;resize:vertical}
+.ob-status{margin-top:10px;font-weight:600;font-size:15px;color:var(--muted)}
+.ob-status.ok{color:var(--green)}
+.ob-status.warn{color:var(--gold)}
+.ob-errors{margin:8px 0 0;padding:10px 14px 10px 30px;border-radius:12px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);font-size:14px;color:#fde68a}
+.ob-errors li.note{color:var(--muted);list-style:'💡 '}
+.ob-list,.ob-help{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 14px}
+.ob-list summary,.ob-help summary{cursor:pointer;font-weight:600}
+.ob-list ol{margin:10px 0 0;padding-left:22px;max-height:320px;overflow:auto;font-size:14px}
+.ob-list li{margin-bottom:6px}
+.ob-list li b{font-weight:600;margin-right:8px}
+.ob-list .ok{color:var(--green);font-weight:600}
+.ob-help p{margin:10px 0 6px;font-size:14px}
+.ob-help pre{margin:0;white-space:pre-wrap;font-family:var(--mono);font-size:13px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:#e9e5ff}
+.ob-styles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ob-style{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:16px 10px;border-radius:16px;background:var(--panel-2);border:2px solid var(--line);cursor:pointer;transition:.2s}
+.ob-style input{position:absolute;opacity:0;pointer-events:none}
+.ob-style:hover{border-color:var(--line-2)}
+.ob-style:has(input:checked){border-color:var(--pink);background:rgba(236,72,153,.1);box-shadow:0 0 0 4px rgba(236,72,153,.12)}
+.ob-style-emoji{font-size:38px;line-height:1.1}
+.ob-style b{font-size:16px}
+.ob-style small{color:var(--muted);font-size:13px;line-height:1.4}
+.ob-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.ob-done{padding:32px 24px;margin-top:20px;text-align:center}
+.ob-done-emoji{font-size:56px;line-height:1}
+.ob-code{font-family:var(--mono);font-weight:800;font-size:clamp(44px,11vw,76px);letter-spacing:.14em;margin:14px 0 4px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ob-link{color:var(--muted);font-size:15px;margin-bottom:18px;word-break:break-all}
+.ob-done-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.ob-mine{margin-top:40px}
+.ob-mine-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.ob-mine-list li{display:flex;align-items:center;gap:14px;padding:12px 14px;flex-wrap:wrap}
+.ob-mine-emoji{font-size:30px}
+.ob-mine-main{flex:1;min-width:160px;display:flex;flex-direction:column}
+.ob-mine-main small{font-size:13px}
+.ob-mine-actions{display:flex;gap:6px;flex-wrap:wrap}
+.ob-modal{width:min(1000px,96vw);height:min(760px,92vh);padding:0;border:1px solid var(--line-2);border-radius:20px;background:#0b0a14;color:var(--text);overflow:hidden}
+.ob-modal[open]{display:flex;flex-direction:column}
+.ob-modal::backdrop{background:rgba(5,4,12,.75);backdrop-filter:blur(4px)}
+.ob-modal-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 16px;border-bottom:1px solid var(--line)}
+.ob-modal iframe{flex:1;width:100%;border:0;background:#2e1065}
+/* Nhập mã lớp */
+.ob-join{padding:48px 0 24px}
+.ob-join-card{padding:36px 24px;text-align:center;max-width:520px;margin:0 auto}
+.ob-join-emoji{font-size:60px;line-height:1}
+.ob-join-card h1{font-size:clamp(28px,5vw,38px);margin:12px 0 6px}
+.ob-join-form{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+.ob-code-input{text-align:center;font-family:var(--mono);font-size:32px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;padding:14px}
+.ob-warn{color:var(--gold);font-weight:600}
+.ob-join-teacher{margin-top:18px}
+.ob-join-teacher a{color:var(--text);text-decoration:underline}
+/* Trang chủ */
+.ob-promo{display:flex;align-items:center;gap:16px;padding:16px 20px;flex-wrap:wrap}
+.ob-promo-emoji{font-size:38px}
+.ob-promo-text{flex:1;min-width:220px;display:flex;flex-direction:column}
+.ob-promo-text b{font-size:17px}
+.ob-promo-actions{display:flex;gap:8px;flex-wrap:wrap}
+/* Kết quả */
+.ob-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.ob-stats div{padding:16px;text-align:center;display:flex;flex-direction:column}
+.ob-stats b{font-size:32px;line-height:1.1}
+.ob-stats span{color:var(--muted);font-size:14px}
+.ob-hard{padding:18px 20px;margin-top:16px}
+.ob-hard h2,.ob-table-head h2{font-size:18px;margin:0}
+.ob-hard ol{margin:12px 0 0;padding-left:22px}
+.ob-hard li{margin-bottom:8px}
+.ob-hard li b{display:block;font-weight:600}
+.ob-table-wrap{padding:18px 20px;margin-top:16px;overflow-x:auto}
+.ob-table-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.ob-table{width:100%;border-collapse:collapse;font-size:15px;min-width:520px}
+.ob-table th{text-align:left;color:var(--muted);font-weight:600;font-size:13px;padding:8px 10px;border-bottom:1px solid var(--line-2)}
+.ob-table td{padding:9px 10px;border-bottom:1px solid var(--line)}
+.ob-empty{padding:24px 0}
+@media (max-width:640px){
+  .ob-form{padding:18px 14px}
+  .ob-styles{grid-template-columns:1fr}
+  .ob-style{flex-direction:row;text-align:left;gap:12px;padding:12px 14px}
+  .ob-style b{min-width:72px}
+  .ob-modal{width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0}
+  .ob-stats b{font-size:24px}
+}

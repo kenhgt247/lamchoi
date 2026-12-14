@@ -20,6 +20,7 @@ import { VIET_GAMES } from './data/seed-viet.js';
 import { THETHAO_GAMES } from './data/seed-thethao.js';
 import { handleApi } from './api.js';
 import { handleForumApi } from './forum-api.js';
+import { handleOnBaiPage, handleOnBaiApi, onbaiHomeSection } from './onbai.js';
 import * as F from './data/forum.js';
 import * as FV from './views/forum.js';
 import { plainText } from './lib/markdown.js';
@@ -72,7 +73,7 @@ async function page(request, env, url, user) {
     if (!topIsWeek) for (const p of hot) { if (top.length >= 4) break; if (!shown.has(p.slug)) top.push({ p, rank: 0 }); }
     top.forEach(({ p }) => shown.add(p.slug));
     const newest = newestAll.filter((p) => !shown.has(p.slug)).slice(0, 4);
-    return render({ active: 'home', canonical: url.origin + L('/'), jsonld: siteJsonLd(url.origin), body: P.home(ctx, { top, topIsWeek, newest, stats, challenge: active[0] || null, playNow }) + FV.forumHomeSection(ctx, forumLatest.posts) });
+    return render({ active: 'home', canonical: url.origin + L('/'), jsonld: siteJsonLd(url.origin), body: P.home(ctx, { top, topIsWeek, newest, stats, challenge: active[0] || null, playNow }) + onbaiHomeSection(ctx) + FV.forumHomeSection(ctx, forumLatest.posts) });
   }
   if (path === '/forum') {
     const cat = F.FORUM_CATS.includes(url.searchParams.get('cat')) ? url.searchParams.get('cat') : null;
@@ -180,6 +181,10 @@ async function page(request, env, url, user) {
     const ttSeeded = await env.DB.prepare(`SELECT COUNT(*) AS n FROM projects WHERE slug IN (${THETHAO_GAMES.map(() => '?').join(',')})`).bind(...THETHAO_GAMES.map((g) => g.slug)).first();
     return render({ title: t('admin.title'), active: 'admin', body: P.admin(ctx, { viewer: user, staff, owners, log, adsCfg, metrics, reports, projects, stats, review, challenges, seedLeft: TET_GAMES.length - (seeded?.n || 0), seedNoCover: seeded?.nocover || 0, hocLeft: HOC_GAMES.length - (hocSeeded?.n || 0), vietLeft: VIET_GAMES.length - (vietSeeded?.n || 0), thethaoLeft: THETHAO_GAMES.length - (ttSeeded?.n || 0), forum, forumEmpty: !(forumSeeded?.n) }) });
   }
+
+  // Game ôn bài cho thầy cô: /on-bai, /lop, /lop/<mã>
+  const ob = await handleOnBaiPage({ env, url, user, path, lang, t, L, ctx, render, html, loginHref });
+  if (ob) return ob;
 
   let m = path.match(/^\/p\/([a-z0-9-]+)\/edit$/);
   if (m) {
@@ -330,6 +335,7 @@ export default {
         if (request.method !== 'POST' || !sameOrigin(request)) return new Response(null, { status: 204 });
         return handleClientEvent(request, env, user, ctx);
       }
+      if (url.pathname.startsWith('/api/on-bai/')) return handleOnBaiApi(request, env, user, url.pathname);
       if (/^\/api\/(forum\/|admin\/forum|admin\/seed-forum)/.test(url.pathname)) {
         if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
         if (request.headers.get('origin') && request.headers.get('origin') !== url.origin) return new Response('Forbidden', { status: 403 });
@@ -361,7 +367,7 @@ async function sitemap(env, origin) {
       urls.push(`<url><loc>${xmlEsc(origin + href(l, path))}</loc>${lastmod ? `<lastmod>${new Date(lastmod).toISOString().slice(0, 10)}</lastmod>` : ''}<xhtml:link rel="alternate" hreflang="vi" href="${xmlEsc(origin + href('vi', path))}"/><xhtml:link rel="alternate" hreflang="en" href="${xmlEsc(origin + href('en', path))}"/></url>`);
     }
   };
-  ['/', '/explore', '/tuyen-chon', '/top', '/challenges', '/guide', '/submit', '/terms'].forEach((p) => add(p));
+  ['/', '/explore', '/tuyen-chon', '/top', '/challenges', '/guide', '/submit', '/terms', '/on-bai', '/lop'].forEach((p) => add(p));
   d.projects.forEach((p) => add('/p/' + p.slug, p.updated_at));
   d.users.forEach((u) => add('/u/' + u.handle));
   d.challenges.forEach((c) => add('/c/' + c.slug, c.created_at));
