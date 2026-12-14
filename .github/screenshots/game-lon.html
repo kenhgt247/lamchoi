@@ -1,0 +1,8 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Game lớn thử</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui;background:#141122;color:#fff;text-align:center">
+<div><div style="font-size:64px">🎮</div><h1>Game lớn thử</h1><p id="s">Đang tải dữ liệu game…</p></div>
+<script>
+fetch('Build/game.data').then(r => r.arrayBuffer()).then(b => fetch('assets/nhac.mp3').then(r => r.arrayBuffer()).then(m => {
+  document.getElementById('s').innerHTML = '✅ Đã tải xong dữ liệu game: <b>' + (b.byteLength / 1048576).toFixed(0) + ' MB</b> + nhạc <b>' + (m.byteLength / 1048576).toFixed(0) + ' MB</b>';
+})).catch(e => { document.getElementById('s').textContent = '❌ Lỗi: ' + e; });
+</script>

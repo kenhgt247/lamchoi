@@ -1,0 +1,32 @@
+# Chụp ảnh tính năng admin tải game lớn (chỉ chạy trên nhánh tạm chup-anh-game-lon, không triển khai gì)
+name: Chup anh game lon
+on:
+  push:
+    branches: ['chup-anh-game-lon']
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Chup anh
+        run: |
+          python3 .github/screenshots/make-zip.py /tmp/game-lon.zip
+          PORT=8799 nohup node scripts/dev.mjs > dev.log 2>&1 &
+          sleep 4
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright-core@1.49.1 >/dev/null
+          cp $GITHUB_WORKSPACE/.github/screenshots/shoot-game-lon.mjs /tmp/pw/
+          rm -rf $GITHUB_WORKSPACE/shots
+          node /tmp/pw/shoot-game-lon.mjs $GITHUB_WORKSPACE/shots /tmp/game-lon.zip || true
+          cp $GITHUB_WORKSPACE/dev.log $GITHUB_WORKSPACE/shots/dev.log || true
+      - name: Luu anh vao nhanh tam
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A shots
+          git commit -m "Ảnh chụp admin tải game lớn [skip ci]" && git push
