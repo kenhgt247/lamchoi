@@ -123,3 +123,28 @@ html,body{overscroll-behavior:none}
 @media(max-height:320px){#game{--base:6dvh}#radar{top:46px;right:var(--in)}}
 #game.ads #belt,#game.ads #info,#game.ads .round:not(#dodge):not(:active){opacity:.58}
 @media(max-height:320px){#radar{right:calc(var(--edge) + 65px)}}
+/* Six peripheral controls */
+#game{--side:max(8vw,var(--in));--edge:max(12vw,calc(var(--in) + 34px));--r:clamp(44px,15dvh,82px)}
+#hud{inset:0;pointer-events:none;display:block}
+#hud>*{position:absolute;background:none;padding:0}
+#hud button,#game.duel #loot{pointer-events:auto;border-radius:100%;width:44px;height:44px;top:2%;font-size:16px;min-height:44px;background:#0002;border:1px solid #fffb;color:white}
+#exit{left:var(--side)}
+#full,#game.duel #loot{right:var(--side);left:auto}
+#game.duel #loot{font-size:10px;width:76px;padding:0 2px;border-radius:22px}
+#notice,#foe,#info,#game:has(#dodge:not([hidden])) #swap{display:none}
+#game.duel #notice{display:block;top:4%;left:50%;transform:translateX(-50%);font-size:11px}
+#you,#ammo{position:absolute;top:max(17%,56px);width:44px;text-align:center;font-size:13px;pointer-events:none}
+#you{left:var(--side)}
+#ammo{right:var(--side)}
+#you i,#ammo i{height:min(30dvh,170px);width:7px;margin:5px auto;background:#0004;display:flex;align-items:flex-end;border-radius:5px;overflow:hidden;box-shadow:0 0 3px #0007}
+#ammo i{mask:repeating-linear-gradient(0deg,#000 0 3px,transparent 3px 4px)}
+#you span,#ammo span{width:100%;background:#fff}
+#ammo small{font-size:11px}
+#game #zoom,#game #fire{bottom:12%}
+#game #reload,#game #swap,#game #dodge{bottom:max(39%,calc(12% + var(--r) + 13px))}
+#game #swap{left:var(--edge)}
+#game #swap svg{width:calc(var(--r)*.64);height:calc(var(--r)*.32)}
+#game #swap small{font:700 13px/10px Arial}
+#game #zoom:before,#game #fire:before{inset:3px;border-color:white;background:#0001}
+#game #reload:before,#game #swap:before{background:#0001}
+#game #hint{top:7%;background:none}
