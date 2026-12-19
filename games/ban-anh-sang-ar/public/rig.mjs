@@ -143,6 +143,10 @@ export function model(g){
  }
  tube(at(.01),at(.22),4.1,4.97,black,1,24)
  for(let t of [.05,.16,.195])tube(at(t),at(t+.015),4.28+t*4,4.32+t*4,t===.16?trim:steel,1)
+ // Cuff clasp and layered palm protection
+ box(-11.6,-8.4,-11.3,4.2,1.1,3.1,black,.4,0,-.52)
+ box(-11.6,-7.91,-11.3,3.3,.65,2.3,steel,.24,0,-.52)
+ for(let k=-1;k<2;k++)box(-11.6,-7.52,-11.3+k*.56,2.14,.17,.23,k===0?light:rubber,.065,k===0?2:1,-.52)
  part=3
  pad([-4.21,-4.88,-19.46],[4.28,3.46,5.35],rubber,1,-.39)
  pad([-6.51,-3.86,-19.25],[2,3.06,4.3],black,1,-.2)
@@ -161,6 +165,11 @@ export function model(g){
  tube([-4.25,.78,-17.6],[-3.7,1.57,-23.6],1.58,1.35,rubber,1)
  pad([-3.7,1.57,-23.6],[1.36,1.34,1.68],rubber)
  for(let i=0;i<3;i++)pad([-4.65,2.03,-18.5-i*1.6],[.9,.56,.81],0x48505a)
+ // Flexible thumb joint and contrasting stitches
+ for(let z of [-19.3,-19.62,-21.01,-21.33])tube([-5.08,1.15,z],[-4.31,2.34,z],.095,.12,edge,1,8)
+ pad([-5.76,-.89,-15.38],[1.09,2.13,.72],0x424952,1,.34)
+ pad([-5.75,-.72,-14.87],[.82,1.53,.38],rubber,1,.34)
+ for(let i=0;i<6;i++)tube([-6.87+i*.13,-2.65+i*.57,-15.35],[-6.8+i*.13,-2.39+i*.57,-15.35],.068,.068,0x989992,1,6)
  return new Float32Array(buf)
 }
 const vertexSource=`
@@ -207,12 +216,13 @@ void main(){
 }`
 const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
 const axes=[[1,0,0],[0,1,0],[0,0,1]]
-export function positions(g,kick,load,sw,time,ads){
+export function positions(g,kick,load,sw,time,ads,sx=0,sy=0){
  const p=1-sat(load),take=smooth(p/.25),back=smooth((p-.68)/.32)
- const lift=take-back,drop=Math.sin(PI*smooth((p-.2)/.56))
- const roll=.105*(1-ads)-.98*lift+.24*sw
- const yaw=.119*(1-ads)-.33*lift
- const pitch=.046*(1-ads)+kick*[.094,.047,.12][g]+.12*lift-.46*sw
+ const lift=take-back,drop=smooth((p-.19)/.23)-smooth((p-.48)/.23)
+ const reach=drop*(smooth((p-.36)/.17)*10-6)
+ const roll=sx*1.3+.105*(1-ads)-.98*lift+.24*sw
+ const yaw=-sx+.119*(1-ads)-.33*lift
+ const pitch=-sy+.046*(1-ads)+kick*[.094,.047,.12][g]+.12*lift-.46*sw
  const offset=[(13.5+sin(time*.00165)*.29)*(1-ads)+3*lift,
  (-15.8+sin(time*.00245)*.28)*(1-ads)-8*ads+5*lift-31*sw,
  -51+ads*1+kick*2.7-6*lift]
@@ -222,11 +232,11 @@ export function positions(g,kick,load,sw,time,ads){
  }
  const slide=kick*3.7+2.7*sin(PI*smooth((p-.73)/.2))
  const hand=take-smooth((p-.76)/.24)
- const shift=[hand*1.7-drop*5,-hand*6-drop*24,hand*15+drop*5]
+ const shift=[hand*1.7+reach,-hand*6-drop*24,hand*15+drop*5]
  const wrist=[-7,-7,-18],arm=.86*lift-.2*drop
  const pivot=add(shift,sub(turn(wrist,0,0,-.2*drop),turn(wrist,0,0,arm)))
  return [...matrix(0,0,0),...matrix(0,0,slide),
- ...matrix(-drop*5,-drop*24,drop*5,-.2*drop),
+ ...matrix(reach,-drop*24,drop*5,-.2*drop),
  ...matrix(...shift,-.2*drop),...matrix(...pivot,arm)]
 }
 function makeRig(){
@@ -248,7 +258,7 @@ function makeRig(){
  const layout=[['aP',3,0],['aN',3,3],['aC',3,6],['aM',1,9],['aPart',1,10]].map(([key,size,start])=>[gl.getAttribLocation(program,key),size,4*start])
  const models=[]
  let ads=0,last=0
- return (ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2)=>{
+ return (ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0)=>{
  if(gl.isContextLost())return null
  const scale=Math.min(devicePixelRatio||1,980/w,600/h)
  const W=Math.round(w*scale),H=Math.round(h*scale)
@@ -264,7 +274,7 @@ function makeRig(){
  }
  const aim=zoom===2&&!load&&!sw?1:0
  ads+=(aim-ads)*(1-Math.exp(-Math.max(0,time-last)/52));last=time
- let m=positions(g,kick,load,sw,time,ads),f=Math.min(h*1.11,w*.6)*(1+ads*.5)
+ let m=positions(g,kick,load,sw,time,ads,sx,sy),f=Math.min(h*1.11,w*.6)*(1+ads*.5)
  const dx=(ax-w/2)*ads,dy=(ay-h/2)*ads
  gl.uniform2f(offset,2*dx/w,-2*dy/h)
  gl.uniformMatrix4fv(pose,false,m)
@@ -331,7 +341,7 @@ export function raster(mesh,m,ads,H=430){
 }
 const cache=new Map(),meshes=[]
 let aimLevel=0,stamp=0
-function cpu(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay){
+function cpu(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx=0,sy=0){
  const aim=zoom===2&&!load&&!sw?1:0
  aimLevel+=(aim-aimLevel)*(1-Math.exp(-Math.max(0,time-stamp)/55));stamp=time
  const ads=Math.round(aimLevel*5)/5
@@ -350,7 +360,7 @@ function cpu(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay){
  }
  const {img,W,H,top}=entry
  const s=h/H
- const dx=(ax-w/2)*ads,dy=(ay-h/2)*ads+sin(time*.00245)*1.7*(1-ads)
+ const dx=(ax-w/2)*ads+sx*h,dy=(ay-h/2)*ads+sy*h+sin(time*.00245)*1.7*(1-ads)
  const x=w/2+dx,y=h/2+dy
  ctx.drawImage(img,x-W*s/2,y+(top-H/2)*s,W*s,(H-top)*s+2+Math.max(0,-dy))
  const z=[-34,-49,-56][g],f=H*1.11*s*(1+ads*.5)/(-m[14]-z*m[10])
