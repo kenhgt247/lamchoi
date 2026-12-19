@@ -1,3 +1,5 @@
+import {makeWave,locate,selectTarget,threat,damage,drawShip} from './swarm.mjs?v=60'
+let campaign=true,wave=1,fleet=[],attacker=null,intermission=0,victory=false
 import * as feel from './feedback.mjs?v=50'
 let muted=localStorage.photonMuted==='1',stats,droneSide=0
 function cue(name,g,pan){if(!muted)feel.play(ac,name,g,pan)}
@@ -13,7 +15,7 @@ import {weapon} from './gun.mjs'
 const $=id=>document.getElementById(id),video=document.querySelector('video'),cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),box=document.querySelector('article')
 let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=false,me,other,code='',key,rev=-1,start=0,offset=0,pose=null,seen=0,model,stream,loop,busy=false,fx=0,hurt=0,msg=0,w,h,ax,ay,score=0,ac,epoch=0,failures=0
 import {viewModel} from './rig.mjs?v=50'
-import {fps,drone} from './render.mjs'
+import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
 const images=guns.map((_,i)=>{let a=new Image();a.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weapon(i));return a})
 const names=()=>({arm:T('Tay','Arm'),leg:T('Chân','Leg'),head:'HEADSHOT',body:T('Thân','Torso'),ammo:T('Đạn +24','Ammo +24'),heal:T('Máu +35','Health +35'),gun:T('Nhặt súng','Pick up'),ion:T('Đạn ion ×10','Ion ×10'),mod:T('Nâng cấp','Upgrade')})
@@ -91,7 +93,7 @@ const icon=path=>'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" str
 const fireIcon=icon('M5 22L17 10L22 15L10 27ZM19 8Q23 3 29 3Q29 9 24 13ZM4 25L7 28M3 16L11 8M16 29L24 21')
 const reloadIcon=icon('M26 12A11 11 0 1 0 26 21M26 4V12H18M14 13L16 10L18 13V21H14Z')
 const scope=icon('M16 2V10M16 22V30M2 16H10M22 16H30M27 16A11 11 0 1 1 5 16A11 11 0 1 1 27 16M15 16H17')
-import {wrap as angle,direction,gyroStep,dragStep,view,patrol,locationAt,project} from './aim.mjs?v=30'
+import {wrap as angle,direction,gyroStep,dragStep,view} from './aim.mjs?v=30'
 let nextPing=0
 let control='touch',fireDrag=null,calibrating=false,reference=null,latest=null,gyroTime=0,raw={heading:0,el:0},originRate=null,travel=0,rateTravel=0,source='',probeTimer,lastSample=0,sequence=0,waiting=false,pauseAt=0
 const installed=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches
@@ -117,7 +119,7 @@ function popupHelp(msg){
  $('panel').hidden=false
  box.innerHTML='<p>'+msg+'</p><button id="resume">'+T('Tiếp tục','Resume')+'</button>'
  $('resume').onclick=()=>{
- if(pauseAt){const dt=Date.now()-pauseAt;if(mode==='drone'){expiry+=dt;bot.born+=dt;bot.attack+=dt}pauseAt=0}
+ if(pauseAt){const dt=Date.now()-pauseAt;if(mode==='drone'){expiry+=dt;if(intermission)intermission+=dt;for(const b of fleet){b.born+=dt;b.attack+=dt}}pauseAt=0}
  $('panel').hidden=true
  }
 }
@@ -136,7 +138,7 @@ function motion(e){
  }
  const pos=view(reference,d)
  yaw=pos.yaw;pitch=pos.pitch;lastSample=performance.now()
- if(Math.abs(d.roll-tilt)>.36&&bot?.attack-Date.now()<1500){dodge();tilt=d.roll}
+ if(Math.abs(d.roll-tilt)>.36&&attacker?.attack-Date.now()<1500&&!pauseAt){dodge();tilt=d.roll}
 }
 function track(e){
  if(!calibrating&&(!active||control!=='gyro'||source!=='rate'))return
@@ -209,8 +211,13 @@ async function probe(camera){
  if(moving)window.addEventListener('devicemotion',track)
  calibrate()
 }
-$('drone').onclick=()=>modal('<h2>'+T('Săn drone 360°','360° drone hunt')+'</h2><p>'+T('90 giây • Đứng tại chỗ, giữ khoảng trống xung quanh. Cho phép chuyển động để ngắm bằng cách xoay máy.','90 seconds • Stand still with clear space around you. Allow motion to aim by turning.')+'</p><button class=primary id=ar>'+T('Camera + xoay 360°','Camera + 360°')+'</button><div class=row><button id=virtual>'+T('360° không camera','360° without camera')+'</button><button id=sim>'+T('Tập bằng tay','Touch practice')+'</button></div>'+(ios()&&!installed()?'<p>'+installHelp()+'</p>':''))
+$('drone').onclick=()=>{campaign=true;modal('<h2>'+T('Săn drone 360°','360° drone hunt')+'</h2><div class=row><button class=primary id=waves>'+T('10 đợt • 2 Boss','10 waves • 2 bosses')+'</button><button id=quick>'+T('Nhanh • 90 giây','Sprint • 90s')+'</button></div><p>'+T('Đứng tại chỗ, chọn nơi trống. Lõi sáng ×2 sát thương, giáp khóa giảm một nửa.','Stay in a clear spot. Glowing core doubles damage. Locked armor halves it.')+'</p><button class=primary id=ar>'+T('Camera + xoay 360°','Camera + 360°')+'</button><div class=row><button id=virtual>'+T('360° không camera','360° without camera')+'</button><button id=sim>'+T('Tập bằng tay','Touch practice')+'</button></div>'+(ios()&&!installed()?'<p>'+installHelp()+'</p>':''))
+}
 box.addEventListener('click',e=>{
+ if(['waves','quick'].includes(e.target.id)){
+ campaign=e.target.id==='waves'
+ $('waves').classList.toggle('primary',campaign);$('quick').classList.toggle('primary',!campaign)
+ }
  if(e.target.id==='sim')chooseControl('touch')
  if(e.target.id==='ar'||e.target.id==='virtual')probe(e.target.id==='ar')
 })
@@ -223,7 +230,8 @@ function solo(type){
 function begin(){
  stats={shots:0,hits:0,kills:0,head:0};feel.reset();droneSide=0;fx=0
 
- sequence=0;fireDrag=null;$('radar').hidden=mode!=='drone'
+ sequence=0;wave=1;fleet=[];attacker=null;intermission=0;victory=false;fireDrag=null;
+ $('game').classList.toggle('hunt',mode==='drone');$('radar').hidden=mode!=='drone'
  $('game').classList.toggle('duel',online);$('full').hidden=online
 
  score=streak=slot=yaw=pitch=swapAt=empty=lootAt=evade=locked=0;cache='';orient=drag=null;parts=[];active=true;zoom=1
@@ -231,7 +239,7 @@ function begin(){
  $('fire').innerHTML=fireIcon+T('BẮN','FIRE')
  $('exit').ariaLabel=T(online?'Menu':'Tạm dừng',online?'Menu':'Pause');$('full').ariaLabel=T('Toàn màn hình','Full screen')
  $('dodge').hidden=mode!=='drone'
- setZoom(1);resize();expiry=Date.now()+90000;if(mode==="drone")spawn(true);lastFrame=Date.now();frame()
+ setZoom(1);resize();expiry=campaign?Infinity:Date.now()+90000;if(mode==="drone")spawn();lastFrame=Date.now();frame()
 }
 function resize(){w=innerWidth;h=innerHeight;let k=Math.min(devicePixelRatio,2);cv.width=w*k;cv.height=h*k;ctx.setTransform(k,0,0,k,0,0);ax=w/2;ay=h/2}
 window.onresize=resize
@@ -241,7 +249,11 @@ $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():expan
 $('dodge').onclick=dodge
 function release(){held=false;drag=null}
 window.addEventListener('blur',release)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)release()})
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)return
+ release()
+ if(active&&mode==='drone'&&!pauseAt)popupHelp(T('Trận đấu tạm dừng','Match paused'))
+})
 $('fire').onpointerdown=e=>{e.preventDefault();$('fire').setPointerCapture(e.pointerId);fireDrag={x:e.clientX,y:e.clientY};held=true;action('fire')}
 $('fire').onpointermove=e=>{
  if(held&&mode==='drone'&&fireDrag){
@@ -270,27 +282,44 @@ cv.onpointercancel=()=>drag=null
 async function action(a,z){
  if(pauseAt||!active||busy||!start||now()<start||now()<me.r||Date.now()<locked)return
  if(a==='fire'){
+ if(mode==='drone'&&(intermission||victory||!bot?.hp))return
  if(!me.n){cue('empty');return tell(me.res?T('Nạp đạn','Reload'):T('Nhặt đạn','Get ammo'))}
  if(now()<me.t)return
- z=mode==='drone'?(bot.hit?(bot.core?'core':'body'):'miss'):zone();fx=Date.now();stats.shots++;feel.fired(fx,me.g,ax,ay);cue('shot',me.g)
+ z=mode==='drone'?(bot.aimed?(bot.core?'core':'body'):'miss'):zone();fx=Date.now();stats.shots++;feel.fired(fx,me.g,ax,ay);cue('shot',me.g)
  }else if(a==='swap'){swapAt=Date.now();locked=swapAt+330;held=false;cue("swap")}
  else if(a==='loot'&&now()<me.d)return
  else if(a==='load'){
  if(!me.res||me.n===guns[me.g][1])return
  cue('reload')
  }else sound(560)
- let prev=me.g
+ let prev=me.g,priorHP=other.hp
  if(online){busy=true;await request(a,z);busy=false;if(!active)return}
  else if(act(me,other,a,z==='core'?'body':z,now())&&a==='fire'){
- if(mode==='drone'&&z==='core'){
- other.hp=Math.max(0,other.hp-other.loss);other.loss*=2;other.hit='core'
+ if(mode==='drone'&&z!=='miss'){
+ const loss=damage(bot,other.loss)
+ // act clamps HP at zero, use the pre-shot value when applying armor.
+ other.hp=Math.max(0,priorHP-loss)
+ other.loss=loss;other.hit=z
  }
  if(z!=='miss')confirmHit(other)
  if(z==='miss')streak=0
  else if(mode==='drone'){
  streak++;let mult=streak>=10?5:streak>=6?3:streak>=3?2:1
  if(mult>1&&!other.hp)tell('×'+mult)
- if(!other.hp){score+=100*mult;explode(bot.x,bot.y);spawn(false)}
+ if(!other.hp){
+ score+=(bot.boss?600:100)*mult
+ explode(bot.x,bot.y)
+ bot.aimed=false
+ fleet=fleet.filter(b=>b.hp>0)
+ if(attacker===bot)attacker=null
+ if(fleet.length){bot=selectTarget(fleet);other=bot}
+ else if(!campaign)spawn()
+ else{
+ held=false;intermission=Date.now()+1450
+ tell(wave===10?T('ĐÃ HẠ ECLIPSE','ECLIPSE DOWN'):T('QUA ĐỢT ','WAVE CLEAR ')+wave+'  +10 HP')
+ if(wave<10){me.hp=Math.min(100,me.hp+10);me.res=Math.min(72,me.res+8)}
+ }
+ }
  }else{if(z==='head'||!other.hp)tell(names()[z]);if(!other.hp){score++;other=player()}}
  }
  if(a==='swap'&&me.g!==prev){slot=1-slot;tell(guns[me.g][0])}
@@ -346,18 +375,22 @@ function range(){
  line(pt(-.26,-1.65),pt(.26,-1.65),s*.12,'#ff8050')
  ring(x,y,s*.27,'#56f6ff',3);ring(x,y,s*.12,'white')
 }
-function spawn(first){
- const life=score>=800?65:40
- other=player();other.hp=life
- bot={...patrol(sequence++,yaw,Date.now()),visible:false,life,attack:Date.now()+5200,hit:false}
+function spawn(){
+ const t=Date.now()
+ fleet=makeWave(wave,yaw,t,campaign?0:++sequence)
+ bot=fleet[0];other=bot;attacker=null;intermission=0;lootAt=0
+ if(campaign){
+ tell(T('ĐỢT ','WAVE ')+wave+' / 10  ·  '+(en?bot.en:bot.vi))
+ if(bot.boss)cue('alert')
+ }
 }
 function explode(x,y){
  for(let i=0;i<32;i++)parts.push({x,y,v:Math.random()*6-3,u:Math.random()*6-3,b:Date.now()})
 
 }
 function finish(){
- const best=Math.max(score,Number(localStorage.droneBest)||0);localStorage.droneBest=best;stop()
- modal('<h2>'+T('Kết thúc','Round over')+'</h2><strong>'+score+'</strong><p>'+T('Hạ ','Kills ')+stats.kills+' · '+T('Trúng lõi ','Core hits ')+stats.head+' · '+T('Chính xác ','Accuracy ')+Math.round(100*stats.hits/Math.max(1,stats.shots))+'% ('+stats.hits+'/'+stats.shots+')</p><p>'+T('Kỷ lục trên máy','Device best')+' • '+best+'</p><button id="ar" class="primary">360° AR</button><button id="sim">'+T('Tập bằng tay','Touch practice')+'</button>')
+ const record=campaign?'photonCampaignBest':'droneBest';const best=Math.max(score,Number(localStorage[record])||0);localStorage[record]=best;stop()
+ modal('<h2>'+(victory?T('CHIẾN THẮNG • 10/10','VICTORY • 10/10'):campaign?T('Dừng ở đợt ','Reached wave ')+wave+'/10':T('Kết thúc','Round over'))+'</h2><strong>'+score+'</strong><p>'+T('Hạ ','Kills ')+stats.kills+' · '+T('Trúng lõi ','Core hits ')+stats.head+' · '+T('Chính xác ','Accuracy ')+Math.round(100*stats.hits/Math.max(1,stats.shots))+'% ('+stats.hits+'/'+stats.shots+')</p><p>'+T('Kỷ lục trên máy','Device best')+' • '+best+'</p><button id="ar" class="primary">360° AR</button><button id="sim">'+T('Tập bằng tay','Touch practice')+'</button>')
 }
 function ping(delta){
  if(muted||!ac||ac.state!=='running'||!ac.createStereoPanner)return
@@ -383,56 +416,66 @@ function drones(t){
  for(let j=0;j<4;j++)for(let l=0;l<6;l++)if((i*j+l)%3)ctx.fillRect(x+4+j*step/5,y+7+l*10,4,3)
  }}
  }
- let scale=Math.min(h/480,w/850)*zoom*feel.approach(t-bot.born)
- const loc=locationAt(bot,t)
- const {x,y,delta,behind}=project(loc.a,loc.b,yaw,pitch,w,h,zoom)
- bot.x=x;bot.y=y
- bot.core=Math.hypot(x-ax,y+6*scale-ay)<=12*scale
- bot.hit=!behind&&Math.hypot((x-ax)/(54*scale),(y-ay)/(28*scale))<=1
- const outside=behind||x<w*.18||x>w*.8||y<h*.24||y>h*.7
- const missing=control==='gyro'&&performance.now()-lastSample>2000
- if(!outside&&!bot.visible){bot.visible=true;bot.attack=t+4700}
- if(outside&&!missing&&t>nextPing){ping(delta);nextPing=t+1200}
- if(outside||missing)bot.attack=Math.max(bot.attack,t+1800)
- $('radar').firstElementChild.style.transform='rotate('+delta+'deg)'
- $('radar').lastElementChild.textContent=Math.round(Math.abs(delta))+'°'
- let left=bot.attack-t
- if(!outside&&left>0&&left<1350&&!bot.warned){bot.warned=true;cue('alert',0,(x-ax)/w*2)}
- if(left>1750)bot.warned=false
- $('radar').hidden=true; $('dodge').hidden=outside||left>1750||left<=0
- if(left<=0){
- if(evade-t<1900){me.hp=Math.max(0,me.hp-12);hurt=t;droneSide=(x-ax)/w*2;cue('hurt',0,droneSide)}
- bot.attack=t+4700
+ if(intermission){
+ $('hint').textContent='';$('dodge').hidden=true
+ debris(t);return
  }
+ for(const b of fleet)locate(b,t,yaw,pitch,w,h,zoom)
+ bot=selectTarget(fleet);other=bot
+ const missing=control==='gyro'&&performance.now()-lastSample>2000
+ attacker=threat(fleet,attacker,t,missing)
+ let left=attacker?attacker.attack-t:Infinity
+ if(left<1350&&!attacker.warned){attacker.warned=true;cue('alert',0,(attacker.x-ax)/w*2)}
+ if(left<=0){
+ if(evade-t<1900){
+ me.hp=Math.max(0,me.hp-attacker.damage);hurt=t;droneSide=(attacker.x-ax)/w*2;cue('hurt',0,droneSide)
+ }else tell(T('NÉ THÀNH CÔNG','EVADED'))
+ attacker.attack=Infinity
+ fleet.push(fleet.splice(fleet.indexOf(attacker),1)[0])
+ attacker=null;left=Infinity
+ }
+ $('radar').hidden=true;$('dodge').hidden=left>1750
+ for(const b of fleet.slice().sort((a,b)=>a.scale-b.scale)){
+ const {x,y,behind,scale}=b
+ if(behind||x< -80*scale||x>w+80*scale||y< -65*scale||y>h+65*scale)continue
+ const alert=b===attacker&&left<1350
+ drawShip(ctx,b,t,alert)
+ if(alert){
+ const p=1-left/1350
+ ctx.save();ctx.globalAlpha=.22+p*.55
+ line([x,y],[x+(ax-x)*p,y+(ay-y)*p],1+3*p,'#ff6145')
+ ring(x,y,(14+8*(1-p))*scale,'#ff9b6e',2);ctx.restore()
+ }
+ if(!b.boss&&b.hp<b.life){
+ const top=y-40*scale
+ line([x-26,top],[x+26,top],5,'#061325')
+ line([x-26,top],[x-26+52*b.hp/b.life,top],3,b.color)
+ }
+ }
+ if(left<1350)ring(ax,ay,24+left*.045,'#ff5b37',3)
+ const {delta,x,y,outside,behind}=bot
  if(outside){
- let a=behind?(delta>0?0:Math.PI):Math.atan2(y-ay,x-ax)
+ if(!missing&&t>nextPing){ping(delta);nextPing=t+1200}
+ const a=behind?(delta>0?0:Math.PI):Math.atan2(y-ay,x-ax)
  ctx.save();ctx.translate(ax+Math.cos(a)*w*.29,ay+Math.sin(a)*h*.24);ctx.rotate(a);ctx.fillStyle='#ffd564';ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-8,-9);ctx.lineTo(-4,0);ctx.lineTo(-8,9);ctx.fill();ctx.restore()
  }
- if(!behind){
- drone(ctx,x,y,scale,t,left<1350)
- if(left>0&&left<980){
- const p=1-left/980
- ctx.save();ctx.globalAlpha=.22+p*.55
- line([x,y+6*scale],[x+(ax-x)*p,y+6*scale+(ay-y-6*scale)*p],1+3*p,'#ff6145')
- ring(x,y+6*scale,(14+8*(1-p))*scale,'#ff9b6e',2)
- ctx.restore()
- }
- }
- if(left>0&&left<1350)ring(ax,ay,24+left*.045,'#ff5b37',3)
- if(!behind&&other.hp<bot.life){line([x-28,y-43*scale],[x+28,y-43*scale],5,'#061325');line([x-28,y-43*scale],[x-28+56*other.hp/bot.life,y-43*scale],4,'#63f9ff')}
- for(let p of parts){let k=(t-p.b)/16;ctx.fillStyle=k%2<1?'#fff7bd':'#ff9037';ctx.fillRect(p.x+k*p.v,p.y+k*p.u+k*k*.04,5,4)}
- parts=parts.filter(p=>t-p.b<560)
+ debris(t)
  $('dodge').disabled=t<evade;$('dodge').textContent=t<evade?Math.ceil((evade-t)/1000)+'s':T('NÉ','DODGE')
- let cue=''
+ let guide=''
  const degrees=Math.round(Math.abs(delta))
  if(outside){
- if(degrees>15)cue=(control==='gyro'?(delta>0?T('Xoay phải →','Turn right →'):T('← Xoay trái','← Turn left')):(delta>0?T('← Kéo trái','← Drag left'):T('Kéo phải →','Drag right →')))+'  '+degrees+'°'
- else if(control==='gyro')cue=y<ay?T('↑ Nâng máy','↑ Aim up'):T('↓ Hạ máy','↓ Aim down')
- else cue=y<ay?T('↓ Kéo xuống','↓ Drag down'):T('↑ Kéo lên','↑ Drag up')
+ if(degrees>15)guide=(control==='gyro'?(delta>0?T('Xoay phải →','Turn right →'):T('← Xoay trái','← Turn left')):(delta>0?T('← Kéo trái','← Drag left'):T('Kéo phải →','Drag right →')))+'  '+degrees+'°'
+ else if(control==='gyro')guide=y<ay?T('↑ Nâng máy','↑ Aim up'):T('↓ Hạ máy','↓ Aim down')
+ else guide=y<ay?T('↓ Kéo xuống','↓ Drag down'):T('↑ Kéo lên','↑ Drag up')
  }
- $('hint').textContent=missing?T('Chờ cảm biến • Xoay nhẹ máy','Waiting for motion • Turn slightly'):left<1350?T('⚠ NÉ NGAY','⚠ DODGE NOW'):cue
+ $('hint').textContent=missing?T('Chờ cảm biến • Xoay nhẹ máy','Waiting for motion • Turn slightly'):left<1350?T('⚠ NÉ NGAY','⚠ DODGE NOW'):guide
+}
+function debris(t){
+ for(let p of parts){let k=(t-p.b)/16;ctx.fillStyle=k%2<1?'#fff7bd':'#ff9037';ctx.fillRect(p.x+k*p.v,p.y+k*p.u+k*k*.04,5,4)}
+ parts=parts.filter(p=>t-p.b<560)
 }
 function supplies(t){
+ if(mode==='drone'&&intermission){crate=null;lootAt=0;return}
  let choices=['gun','mod','ammo','ion','heal']
  let k=Math.max(0,Math.floor((t-start)/6200))
  let z=me.n+me.res<8?'ammo':choices[k%choices.length]
@@ -448,6 +491,7 @@ function supplies(t){
  if(online||t<me.d)return
  let x=mode==='range'?w*.28:w/2+angle(bot.base+[17,-16,0,19,-20][k%5]-yaw)*w/90*zoom
  let y=mode==='range'?h*.61:h/2+(pitch+6)*w/90*zoom
+ if(mode==='drone'&&me.n+me.res===0){x=w*.34;y=h*.61}
  crate={x,y}
  if(Math.hypot(x-ax,y-ay)<34){
  if(!lootAt)lootAt=t
@@ -476,14 +520,29 @@ function hud(t){
  $('reload').disabled=t<me.r||!me.res||me.n===guns[me.g][1]
  $('reload').innerHTML=reloadIcon+(t<me.r?'…':T('NẠP','LOAD'))
  }
- $('notice').textContent=online?(t<start?Math.ceil((start-t)/1000):code+' • '+(pose?T('Đã ngắm','Locked'):T('Tìm đối thủ','Find rival'))):mode==='range'?T('TẬP BẮN','RANGE')+'  •  '+score+' KO':(control==='gyro'?'360°':'DRONE')+' · '+Math.max(0,Math.ceil((expiry-Date.now())/1000))+'s'
+ $('notice').textContent=online?(t<start?Math.ceil((start-t)/1000):code+' • '+(pose?T('Đã ngắm','Locked'):T('Tìm đối thủ','Find rival'))):mode==='range'?T('TẬP BẮN','RANGE')+'  •  '+score+' KO':campaign?T('ĐỢT ','WAVE ')+wave+'/10':(control==='gyro'?'360°':'DRONE')+' · '+Math.max(0,Math.ceil((expiry-Date.now())/1000))+'s'
+ if(mode==='drone'){
+ const info=campaign?T('ĐỢT ','WAVE ')+wave+'/10':Math.max(0,Math.ceil((expiry-Date.now())/1000))+'s'
+ const label=intermission?'✓':bot.boss?(en?bot.en:bot.vi)+' '+bot.hp+' • '+T('Pha ','Phase ')+bot.progress: T('Còn ','Left ')+fleet.length
+ const status=info+'  ·  '+label+'  ·  '+score
+ if($('flight').textContent!==status){
+ $('flight').textContent=status
+ $('flight').style.backgroundImage=bot.boss&&!intermission?'linear-gradient(90deg,'+bot.color+' 0 '+(100*bot.hp/bot.life)+'%,transparent 0)':'none'
+ }
+ }
  if(mode!=='drone')$('hint').textContent=t-start<4500?T('Giữ BẮN với VOLT 24 • Chạm ⇄ để đổi','Hold FIRE with VOLT 24 • Tap ⇄ to swap'):''
 }
 function frame(){
  if(!active)return
  if(pauseAt){raf=requestAnimationFrame(frame);return}
  let d=Date.now(),t=now()
- if(mode==='drone'&&(d>=expiry||!me.hp))return finish()
+ if(mode==='drone'){
+ if(d>=expiry||!me.hp)return finish()
+ if(intermission&&d>=intermission){
+ if(wave===10){victory=true;return finish()}
+ wave++;spawn()
+ }
+ }
  ctx.clearRect(0,0,w,h)
  if(mode!=='range'){ax=w/2;ay=h/2}
  if(online){try{detect()}catch{stop();modal(T('AI bị gián đoạn. Hãy mở lại phòng.','AI stopped. Reopen the room.'));return}}
@@ -500,7 +559,7 @@ function frame(){
  if(zoom===1||load)origin=fps(ctx,w,h,me.g,f,Math.sin(load*Math.PI),sw,d)
  else ring(w/2,h/2,h*.38,'#081421cc',7)}
  feel.effects(ctx,w,h,d,origin,zoom)
- let c=(mode==='drone'?bot.hit:zone()!=='miss')?'#70ffaf':'#fff'
+ let c=(mode==='drone'?bot.aimed:zone()!=='miss')?'#70ffaf':'#fff'
  if(zoom===2&&!load){ring(ax,ay,3,'#081421cc',3);ring(ax,ay,2,c)}else{
  ring(ax,ay,13,'#00111a99',4);ring(ax,ay,13,c);ring(ax,ay,2,c)
  for(let i=0;i<4;i++){let a=Math.cos(i*1.571),b=Math.sin(i*1.571);line([ax+a*8,ay+b*8],[ax+a*20,ay+b*20],2,c)}}
