@@ -2,6 +2,7 @@ import {act,player,guns} from './rules.mjs'
 import {weapon} from './gun.mjs'
 const $=id=>document.getElementById(id),video=document.querySelector('video'),cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),box=document.querySelector('article')
 let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=false,me,other,code='',key,rev=-1,start=0,offset=0,pose=null,seen=0,model,stream,loop,busy=false,fx=0,hurt=0,msg=0,w,h,ax,ay,score=0,ac,epoch=0,failures=0
+import {viewModel} from './rig.mjs?v=40'
 import {fps,drone} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
 const images=guns.map((_,i)=>{let a=new Image();a.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weapon(i));return a})
@@ -458,13 +459,15 @@ function frame(){
  if(me.n)empty=0
  else if(empty&&me.res&&d-empty>1000)action('load')
  const f=Math.min(1,Math.max(0,1-(d-fx)/150)),load=Math.max(0,(me.r-t)/950),sw=Math.max(0,1-(d-swapAt)/350)
- let origin=[w*.55,h*.67]
+ let origin=viewModel(ctx,w,h,me.g,f,load,sw,d,zoom,ax,ay)
+ if(!origin){origin=[w*.55,h*.67]
  if(zoom===1||load)origin=fps(ctx,w,h,me.g,f,Math.sin(load*Math.PI),sw,d)
- else ring(w/2,h/2,h*.38,'#081421cc',7)
+ else ring(w/2,h/2,h*.38,'#081421cc',7)}
  if(f){ctx.shadowColor='#62faff';ctx.shadowBlur=16;line(origin,[ax,ay],8*f,'#42f7ff');line(origin,[ax,ay],3*f,'white');ring(ax,ay,32*(1-f),'white');ctx.shadowBlur=0}
  let c=(mode==='drone'?bot.hit:zone()!=='miss')?'#70ffaf':'#fff'
+ if(zoom===2&&!load){ring(ax,ay,3,'#081421cc',3);ring(ax,ay,2,c)}else{
  ring(ax,ay,13,'#00111a99',4);ring(ax,ay,13,c);ring(ax,ay,2,c)
- for(let i=0;i<4;i++){let a=Math.cos(i*1.571),b=Math.sin(i*1.571);line([ax+a*8,ay+b*8],[ax+a*20,ay+b*20],2,c)}
+ for(let i=0;i<4;i++){let a=Math.cos(i*1.571),b=Math.sin(i*1.571);line([ax+a*8,ay+b*8],[ax+a*20,ay+b*20],2,c)}}
  if(load){ctx.beginPath();ctx.arc(ax,ay,27,-Math.PI/2,Math.PI*(1.5-2*load));ctx.strokeStyle='#ffcb44';ctx.lineWidth=4;ctx.stroke()}
  if(d-hurt<250){ctx.lineWidth=22;ctx.strokeStyle='coral';ctx.strokeRect(0,0,w,h)}
  if(d>msg)$('bang').textContent=''
