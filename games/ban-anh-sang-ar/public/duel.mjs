@@ -212,7 +212,7 @@ function begin(){
 }
 function resize(){w=innerWidth;h=innerHeight;let k=Math.min(devicePixelRatio,2);cv.width=w*k;cv.height=h*k;ctx.setTransform(k,0,0,k,0,0);ax=w/2;ay=h/2}
 window.onresize=resize
-function setZoom(v){zoom=v;$('zoom').innerHTML=scope+v+'×';$('zoom').classList.toggle('on',v>1);video.style.transform='scale('+v+')';seen=0}
+function setZoom(v){zoom=v;$('game').classList.toggle('ads',v>1);$('zoom').innerHTML=scope+v+'×';$('zoom').classList.toggle('on',v>1);video.style.transform='scale('+v+')';seen=0}
 $('zoom').onclick=()=>setZoom(zoom===1?2:1)
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():expand(true)
 $('dodge').onclick=dodge
@@ -371,6 +371,7 @@ function drones(t){
  $('radar').firstElementChild.style.transform='rotate('+delta+'deg)'
  $('radar').lastElementChild.textContent=Math.round(Math.abs(delta))+'°'
  let left=bot.attack-t
+ $('radar').hidden=!outside; $('dodge').hidden=outside||left>1750
  if(left<=0){
  if(evade-t<1900){me.hp=Math.max(0,me.hp-12);hurt=t;sound(150)}
  bot.attack=t+4700
@@ -392,7 +393,7 @@ function drones(t){
  else if(control==='gyro')cue=y<ay?T('↑ Nâng máy','↑ Aim up'):T('↓ Hạ máy','↓ Aim down')
  else cue=y<ay?T('↓ Kéo xuống','↓ Drag down'):T('↑ Kéo lên','↑ Drag up')
  }
- $('hint').textContent=missing?T('Chờ cảm biến • Xoay nhẹ máy','Waiting for motion • Turn slightly'):left<1350?T('⚠ NÉ NGAY','⚠ DODGE NOW'):cue|| (control==='gyro'?T('Xoay để ngắm','Turn to aim'):T('Tập bằng tay','Touch practice'))
+ $('hint').textContent=missing?T('Chờ cảm biến • Xoay nhẹ máy','Waiting for motion • Turn slightly'):left<1350?T('⚠ NÉ NGAY','⚠ DODGE NOW'):cue
 }
 function supplies(t){
  let choices=['gun','mod','ammo','ion','heal']
@@ -404,6 +405,7 @@ function supplies(t){
  let label=names()[drop]
  if(drop==='gun')label=guns[3-me.g-me.spare.g][0]
  $('loot').disabled=t<me.d||t<me.r||!start||t<start
+ $('loot').hidden=!online||$('loot').disabled
  $('loot').textContent=t<me.d?'◷ '+Math.ceil((me.d-t)/1000)+'s':'↓ '+label
  crate=null
  if(online||t<me.d)return
