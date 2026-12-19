@@ -1,0 +1,5 @@
+{
+ "name":"photon-duel","main":"worker.mjs","compatibility_date":"2026-01-01",
+ "assets":{"directory":"./public","binding":"ASSETS"},
+ "d1_databases":[{"binding":"DB","database_name":"photon-duel","database_id":"REPLACE_WITH_D1_ID","migrations_dir":"drizzle"}]
+}
