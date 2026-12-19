@@ -283,6 +283,76 @@ function makeRig(){
 }
 let render
 export function viewModel(...args){
- try{if(render===undefined)render=makeRig();return render?.(...args)}
+ try{if(render===undefined)render=makeRig();return render?.(...args)??cpu(...args)}
  catch(e){console.warn('Using canvas view model',e);render=null}
+}
+// Software depth buffer for browsers with hardware acceleration unavailable.
+// Cache discrete poses, not camera frames. Store only the lower centre of the view.
+export function raster(mesh,m,ads,H=430){
+ const W=Math.round(H*1.6),f=H*1.11*(1+ads*.5),top=Math.floor(.27*H)
+ const pixels=new Uint8ClampedArray(W*(H-top)*4),depth=new Float32Array(pixels.length/4)
+ const v=new Float32Array(18)
+ for(let i=0;i<mesh.length;i+=33){
+ let t=mesh[i+10]*16
+ for(let j=0;j<3;j++){
+ let q=i+j*11,b=j*6,x=mesh[q],y=mesh[q+1],z=mesh[q+2]
+ const X=x*m[t]+y*m[t+4]+z*m[t+8]+m[t+12],Y=x*m[t+1]+y*m[t+5]+z*m[t+9]+m[t+13],Z=-(x*m[t+2]+y*m[t+6]+z*m[t+10]+m[t+14])
+ v[b]=W/2+f*X/Z;v[b+1]=H/2-f*Y/Z-top;v[b+2]=1/Z
+ x=mesh[q+3];y=mesh[q+4];z=mesh[q+5]
+ let a=x*m[t]+y*m[t+4]+z*m[t+8],c=x*m[t+1]+y*m[t+5]+z*m[t+9],d=x*m[t+2]+y*m[t+6]+z*m[t+10]
+ let eye=(-X*a-Y*c+Z*d)/Math.sqrt(X*X+Y*Y+Z*Z)
+ if(eye<0){a=-a;c=-c;d=-d}
+ let light=.46+.81*Math.max(0,-.52*a+.83*c+.19*d)
+ let rim=36*(1-Math.abs(eye))**3+Math.pow(Math.max(0,-.337*a+.538*c+.77*d),24)*(mesh[i+9]?22:78)
+ if(mesh[i+9]>1){light=1.23;rim=0}
+ v[b+3]=mesh[i+6]*255*light+rim
+ v[b+4]=mesh[i+7]*255*light+rim+2
+ v[b+5]=mesh[i+8]*255*light+rim+6
+ }
+ let x0=v[0],y0=v[1],x1=v[6],y1=v[7],x2=v[12],y2=v[13]
+ let det=(x1-x0)*(y2-y0)-(y1-y0)*(x2-x0)
+ if(Math.abs(det)<.001)continue
+ const left=Math.max(0,Math.ceil(Math.min(x0,x1,x2))),right=Math.min(W-1,Math.max(x0,x1,x2))
+ const end=Math.min(H-top-1,Math.max(y0,y1,y2))
+ for(let y=Math.max(0,Math.ceil(Math.min(y0,y1,y2)));y<=end;y++){
+ for(let x=left;x<=right;x++){
+ let a=((x-x0)*(y2-y0)-(y-y0)*(x2-x0))/det,b=((y-y0)*(x1-x0)-(x-x0)*(y1-y0))/det,c=1-a-b
+ if(a<-.00001||b<-.00001||c<-.00001)continue
+ let k=y*W+x,z=c*v[2]+a*v[8]+b*v[14]
+ if(z<=depth[k])continue
+ depth[k]=z
+ const grain=((Math.imul(k,2654435761)>>>28)-8)*.52
+ for(let u=0;u<3;u++)pixels[4*k+u]=v[3+u]*c+v[9+u]*a+v[15+u]*b+grain
+ pixels[4*k+3]=255
+ }
+ }
+ }
+ return {W,H,top,pixels}
+}
+const cache=new Map(),meshes=[]
+let aimLevel=0,stamp=0
+function cpu(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay){
+ const aim=zoom===2&&!load&&!sw?1:0
+ aimLevel+=(aim-aimLevel)*(1-Math.exp(-Math.max(0,time-stamp)/55));stamp=time
+ const ads=Math.round(aimLevel*5)/5
+ const K=Math.round(kick*4)/4,L=Math.round(load*16)/16,S=Math.round(sw*6)/6
+ const key=[g,K,L,S,ads].join('/')
+ const m=positions(g,K,L,S,0,ads)
+ let entry=cache.get(key)
+ if(!entry){
+ const {W,H,top,pixels}=raster(meshes[g]??=model(g),m,ads)
+ const img=document.createElement('canvas')
+ img.width=W;img.height=H-top
+ img.getContext('2d').putImageData(new ImageData(pixels,W,H-top),0,0)
+ entry={img,W,H,top}
+ if(cache.size>=22)cache.delete(cache.keys().next().value)
+ cache.set(key,entry)
+ }
+ const {img,W,H,top}=entry
+ const s=h/H
+ const dx=(ax-w/2)*ads,dy=(ay-h/2)*ads+sin(time*.00245)*1.7*(1-ads)
+ const x=w/2+dx,y=h/2+dy
+ ctx.drawImage(img,x-W*s/2,y+(top-H/2)*s,W*s,(H-top)*s+2+Math.max(0,-dy))
+ const z=[-34,-49,-56][g],f=H*1.11*s*(1+ads*.5)/(-m[14]-z*m[10])
+ return [x+f*(m[12]+z*m[8]),y-f*(m[13]+z*m[9])]
 }
