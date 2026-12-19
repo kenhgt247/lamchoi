@@ -148,3 +148,8 @@ html,body{overscroll-behavior:none}
 #game #zoom:before,#game #fire:before{inset:3px;border-color:white;background:#0001}
 #game #reload:before,#game #swap:before{background:#0001}
 #game #hint{top:7%;background:none}
+#flight{display:none}
+.hunt #flight{display:block;position:absolute;pointer-events:none;top:max(3px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:3px 10px;border-radius:18px;background:#04121d70;font:700 clamp(10px,1.36vw,14px) Arial;white-space:nowrap;font-variant-numeric:tabular-nums}
+#game.hunt #hint{top:max(25px,7%)}
+#game.hunt #bang{top:17%;font-size:clamp(14px,2.15vw,24px)}
+.hunt #flight{background-repeat:no-repeat;background-position:left bottom;background-size:100% 2px}
