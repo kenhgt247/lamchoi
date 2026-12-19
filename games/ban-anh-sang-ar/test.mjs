@@ -41,3 +41,20 @@ p.hp=80
 act(p,o,'loot','heal',8000)
 assert.equal(p.hp,100)
 console.log('Inventory passed')
+import {direction,gyroStep,dragStep,target,wrap} from './public/aim.mjs'
+for(let side of [90,-90]){
+ const r=direction({alpha:0,beta:0,gamma:-side})
+ const q=direction({alpha:330,beta:0,gamma:-side})
+ assert.ok(Math.abs(wrap(q.heading-r.heading)-30)<.001)
+ assert.ok(Math.abs(gyroStep({beta:-side,gamma:0},side,.1).yaw-9)<.001)
+}
+for(const zoom of [1,2]){
+ const step=dragStep(-250,-50,800,zoom)
+ assert.equal(step.yaw*800*zoom/90,250)
+ assert.equal(step.pitch*800*zoom/90,-50)
+ for(let i=0;i<500;i++){
+ const b=target(178,10,zoom,false)
+ assert.ok(Math.abs(wrap(b.a-178))*zoom<=17.01)
+ assert.ok(Math.abs(b.b-10)*zoom<=2.01)
+ }}
+console.log('Both landscape rotations, touch drag, zoom and spawn passed')
