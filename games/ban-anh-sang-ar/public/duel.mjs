@@ -23,7 +23,13 @@ $('next').onclick=()=>{sel=(sel+1)%3;home()}
 function modal(html){$('panel').hidden=false;box.innerHTML=html+'<button id="back">'+T('Quay lại','Back')+'</button>';$('back').onclick=stop}
 function sound(f){try{ac??=new AudioContext();ac.resume();let q=ac.createOscillator(),v=ac.createGain();q.connect(v).connect(ac.destination);q.frequency.value=f;q.frequency.exponentialRampToValueAtTime(65,ac.currentTime+.15);v.gain.value=.11;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);q.start();q.stop(ac.currentTime+.2)}catch{}}
 function stop(){detach();pauseAt=0;control='touch';window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());video.srcObject=null;model?.close();model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
-$('exit').onclick=stop
+$('exit').onclick=()=>{
+ release()
+ popupHelp($('notice').textContent+' · '+$('foe').textContent+'<br>'+guns[me.g][0]+' · '+$('info').textContent+(online?'<br>'+T('Trận vẫn tiếp tục','Match remains live'):''))
+ if(!online&&mode==='range')pauseAt=Date.now()
+ const quit=document.createElement('button')
+ quit.textContent=T('Thoát trận','Leave match');quit.onclick=stop;box.append(quit)
+}
 function tell(s){$('bang').textContent=s;msg=Date.now()+740}
 function end(){let win=!!me.hp;stop();modal('<h2>'+T(win?'CHIẾN THẮNG':'THUA TRẬN',win?'VICTORY':'DEFEAT')+'</h2><p>'+me.hp+' HP  /  '+other.hp+' HP</p>')}
 const now=()=>Date.now()+offset
@@ -65,7 +71,7 @@ async function duel(join){expand();
 }
 $('join').onclick=()=>{modal('<input inputmode="numeric" maxlength="6" placeholder="000000"><button class="primary" id="go">'+T('Vào phòng','Join room')+'</button>');$('go').onclick=()=>{code=box.querySelector('input').value.trim();if(/^\d{6}$/.test(code))duel(true);else box.querySelector('input').style.borderColor='coral'}}
 $('create').onclick=()=>duel(false)
-$('guide').onclick=()=>modal('<h2>'+T('Điều khiển','Controls')+'</h2><p>'+T('Xoay ngang máy. Chạm bia để tập bắn. Cho phép chuyển động, xoay thử rồi săn drone theo chấm vàng trên radar. Drone đỏ sắp bắn, nghiêng máy hoặc chạm NÉ. Đứng tại chỗ, tránh cầu thang và xe cộ.','Turn sideways. Tap targets to practice. Allow motion, test your turn and follow the amber radar dot. Tilt or tap DODGE when a drone turns red. Stay still away from stairs and traffic.')+'</p><p>'+T('Giữ BẮN với VOLT 24. Chạm ô súng để chuyển, bấm NẠP để nạp đạn. Chạm thùng sáng hoặc ngắm vào thùng 1 giây. Thùng súng thay khẩu đang cầm. Trong 1v1, dùng nút nhặt ở góc trái.','Hold FIRE with VOLT 24. Tap a weapon slot to switch, tap LOAD to reload. Tap a crate or aim at it for one second. A new gun replaces the active one. In a duel use the pickup button.')+'</p><p>'+T('Đấu 1v1 bằng mã 6 số. Chỉ để một bạn chơi trong hình. AI ước lượng vùng trúng, không xác minh danh tính. Trúng đầu mất 100 máu.','Join a duel with six digits. Keep only your partner in view. AI estimates hit zones without identifying people. Headshots deal 100.')+'</p>')
+$('guide').onclick=()=>modal('<h2>'+T('Điều khiển','Controls')+'</h2><p>'+T('Xoay ngang máy. Chạm bia để tập bắn. Cho phép chuyển động, xoay thử rồi săn drone theo mũi tên vàng. Drone đỏ sắp bắn, nghiêng máy hoặc chạm NÉ. Đứng tại chỗ, tránh cầu thang và xe cộ.','Turn sideways. Tap targets to practice. Allow motion, test your turn and follow the amber arrow. Tilt or tap DODGE when a drone turns red. Stay still away from stairs and traffic.')+'</p><p>'+T('Giữ BẮN với VOLT 24. Chạm ⇄ để chuyển, bấm NẠP để nạp đạn. Chạm thùng sáng hoặc ngắm vào thùng 1 giây. Thùng súng thay khẩu đang cầm. Trong 1v1, dùng nút nhặt ở góc phải.','Hold FIRE with VOLT 24. Tap ⇄ to switch, tap LOAD to reload. Tap a crate or aim at it for one second. A new gun replaces the active one. In a duel use the pickup button.')+'</p><p>'+T('Đấu 1v1 bằng mã 6 số. Chỉ để một bạn chơi trong hình. AI ước lượng vùng trúng, không xác minh danh tính. Trúng đầu mất 100 máu.','Join a duel with six digits. Keep only your partner in view. AI estimates hit zones without identifying people. Headshots deal 100.')+'</p>')
 const icon=path=>'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
 const fireIcon=icon('M5 22L17 10L22 15L10 27ZM19 8Q23 3 29 3Q29 9 24 13ZM4 25L7 28M3 16L11 8M16 29L24 21')
 const reloadIcon=icon('M26 12A11 11 0 1 0 26 21M26 4V12H18M14 13L16 10L18 13V21H14Z')
@@ -96,7 +102,7 @@ function popupHelp(msg){
  $('panel').hidden=false
  box.innerHTML='<p>'+msg+'</p><button id="resume">'+T('Tiếp tục','Resume')+'</button>'
  $('resume').onclick=()=>{
- if(pauseAt){const dt=Date.now()-pauseAt;expiry+=dt;bot.born+=dt;bot.attack+=dt;pauseAt=0}
+ if(pauseAt){const dt=Date.now()-pauseAt;if(mode==='drone'){expiry+=dt;bot.born+=dt;bot.attack+=dt}pauseAt=0}
  $('panel').hidden=true
  }
 }
@@ -159,7 +165,7 @@ function calibrate(){
  $('launch').disabled=!ok
  $('sensor').textContent=(ok?'✓ '+T('Đã nhận xoay','Motion detected'):T('Xoay máy sang phải','Turn right'))+' · '+Math.round(deg)+'°'
  $('meter').firstChild.style.width=(ok?100:Math.min(99,deg/7*100))+'%'
- $('tip').textContent=ok?T('Hướng máy về trước rồi bấm vào trận. Đứng tại chỗ và xoay người theo radar.','Face forward and start. Stay in place and turn using the radar.'):Date.now()-since<4500?T('Giữ máy ngang, hướng camera ra trước rồi xoay người 15° sang phải.','Hold the phone sideways facing ahead. Turn your body 15° to the right.'):T('Chưa nhận được chuyển động. Mở bằng Safari hoặc Chrome, cho phép cảm biến rồi thử lại.','No motion detected. Open in Safari or Chrome, allow motion and retry.')
+ $('tip').textContent=ok?T('Hướng máy về trước rồi bấm vào trận. Đứng tại chỗ và xoay người theo mũi tên.','Face forward and start. Stay in place and turn using the arrow.'):Date.now()-since<4500?T('Giữ máy ngang, hướng camera ra trước rồi xoay người 15° sang phải.','Hold the phone sideways facing ahead. Turn your body 15° to the right.'):T('Chưa nhận được chuyển động. Mở bằng Safari hoặc Chrome, cho phép cảm biến rồi thử lại.','No motion detected. Open in Safari or Chrome, allow motion and retry.')
  }
  show();probeTimer=setInterval(show,100)
  $('launch').onclick=()=>chooseControl('gyro')
@@ -201,12 +207,12 @@ function solo(type){
 }
 function begin(){
  sequence=0;fireDrag=null;$('radar').hidden=mode!=='drone'
- $('notice').disabled=true
+ $('game').classList.toggle('duel',online);$('full').hidden=online
 
  score=streak=slot=yaw=pitch=swapAt=empty=lootAt=evade=locked=0;cache='';orient=drag=null;parts=[];active=true;zoom=1
  $('home').hidden=$('panel').hidden=true;$('game').hidden=false
  $('fire').innerHTML=fireIcon+T('BẮN','FIRE')
- $('exit').ariaLabel=T('Thoát','Exit');$('full').ariaLabel=T('Toàn màn hình','Full screen')
+ $('exit').ariaLabel=T(online?'Menu':'Tạm dừng',online?'Menu':'Pause');$('full').ariaLabel=T('Toàn màn hình','Full screen')
  $('dodge').hidden=mode!=='drone'
  setZoom(1);resize();expiry=Date.now()+90000;if(mode==="drone")spawn(true);lastFrame=Date.now();frame()
 }
@@ -227,12 +233,7 @@ $('fire').onpointermove=e=>{
  }}
 for(let n of ['pointerup','pointercancel','lostpointercapture'])$('fire').addEventListener(n,()=>held=false)
 $('reload').onclick=()=>action('load')
-for(let i of [0,1]){
- let b=$('slot'+i),x=0
- b.onpointerdown=e=>{x=e.clientX;b.setPointerCapture(e.pointerId)}
- b.onpointerup=e=>{if(i!==slot||Math.abs(e.clientX-x)>28)action('swap')}
- b.onclick=e=>{if(e.detail===0&&i!==slot)action('swap')}
-}
+$('swap').onclick=()=>action('swap')
 let drop='gun',crate=null
 $('loot').onclick=()=>action('loot',drop)
 cv.onpointerdown=e=>{
@@ -268,7 +269,7 @@ async function action(a,z){
  if(!other.hp){score+=100*mult;explode(bot.x,bot.y);spawn(false)}
  }else{tell(names()[z]+' −'+other.loss);if(!other.hp){score++;other=player()}}
  }
- if(a==='swap'&&me.g!==prev)slot=1-slot
+ if(a==='swap'&&me.g!==prev){slot=1-slot;tell(guns[me.g][0])}
  if(a==='loot'){lootAt=0;tell(z==='gun'?guns[me.g][0]:names()[z]);if(z==='gun')swapAt=Date.now()}
  if(me.n===0&&!empty)empty=Date.now()
 }
@@ -371,7 +372,7 @@ function drones(t){
  $('radar').firstElementChild.style.transform='rotate('+delta+'deg)'
  $('radar').lastElementChild.textContent=Math.round(Math.abs(delta))+'°'
  let left=bot.attack-t
- $('radar').hidden=!outside; $('dodge').hidden=outside||left>1750
+ $('radar').hidden=true; $('dodge').hidden=outside||left>1750
  if(left<=0){
  if(evade-t<1900){me.hp=Math.max(0,me.hp-12);hurt=t;sound(150)}
  bot.attack=t+4700
@@ -426,20 +427,21 @@ function hud(t){
  let key=[me.hp,other.hp,me.n,me.g,me.spare.g,me.spare.n,me.res,me.l,me.b,slot,score,me.r>t].join(',')
  if(key!==cache){
  cache=key
- let bar=(n,p)=>n+' · '+p.hp+' HP<i><span style="width:'+p.hp+'%"></span></i>'
+ let bar=(n,p)=>p.hp+'<i><span style="height:'+p.hp+'%"></span></i>'
  $('you').innerHTML=bar(T('Bạn','You'),me)
  $('foe').innerHTML=mode==='drone'?T('Điểm','Score')+'  '+score:bar(online?T('Đối thủ','Rival'):T('Bia','Bot'),other)
- for(let i of [0,1]){
- let b=$('slot'+i),p=i===slot?me:me.spare
- b.className=i===slot?'selected':''
- b.innerHTML='<span>'+guns[p.g][0]+'</span>'+weapon(p.g).replaceAll('id="','id="s'+i).replaceAll('url(#','url(#s'+i)+'<strong>'+p.n+'</strong><small>/ '+me.res+'</small>'
- }
+ const cap=guns[me.g][1]
+ $('ammo').querySelector('b').textContent=me.n+'/'+cap
+ $('ammo').querySelector('span').style.height=100*me.n/cap+'%'
+ $('ammo').querySelector('small').textContent='+'+me.res
+ $('swap').ariaLabel=T('Đổi sang ','Switch to ')+guns[me.spare.g][0]
+ $('swap').innerHTML=weapon(me.spare.g).replaceAll('id="','id="sp').replaceAll('url(#','url(#sp')+'<small>⇄</small>'
  $('info').textContent=(me.g===1?'AUTO':T('ĐƠN','SINGLE'))+'   •   LV '+(me.l+1)+'   •   ION '+me.b
  $('reload').disabled=t<me.r||!me.res||me.n===guns[me.g][1]
  $('reload').innerHTML=reloadIcon+(t<me.r?'…':T('NẠP','LOAD'))
  }
  $('notice').textContent=online?(t<start?Math.ceil((start-t)/1000):code+' • '+(pose?T('Đã ngắm','Locked'):T('Tìm đối thủ','Find rival'))):mode==='range'?T('TẬP BẮN','RANGE')+'  •  '+score+' KO':(control==='gyro'?'360°':'DRONE')+' · '+Math.max(0,Math.ceil((expiry-Date.now())/1000))+'s'
- if(mode!=='drone')$('hint').textContent=t-start<4500?T('Giữ BẮN với VOLT 24 • Chạm ô súng để đổi','Hold FIRE with VOLT 24 • Tap a slot to swap'):''
+ if(mode!=='drone')$('hint').textContent=t-start<4500?T('Giữ BẮN với VOLT 24 • Chạm ⇄ để đổi','Hold FIRE with VOLT 24 • Tap ⇄ to swap'):''
 }
 function frame(){
  if(!active)return
