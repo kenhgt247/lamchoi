@@ -15,7 +15,7 @@ export function makeWave(level,yaw,now,quick=0){
  const base=quick?patrol(quick-1,yaw,now).base:wrap(yaw+[0,level===2?31:level%2?24:56,-87,161][i]*(level%2?1:-1))
  const hp=quick&&quick>8?65:life
  return {kind,life:hp,hp,damage,period,size,speed,arc:level===1&&i===0?3:arc,color,vi,en,
- boss:kind==='B'||kind==='X',base,born:now,sign:i%2?-1:1,phase:i*1.8,height:[0,4,-4,2][i],
+ boss:kind==='B'||kind==='X',base,born:now,sign:i%2?-1:1,phase:i*1.8,height:quick?[5,12,8,15,6][(quick-1)%5]:'BX'.includes(kind)?9:level===1?5:[8,14,5,11][i],
  attack:Infinity,visible:false,warned:false,hit:false,core:false,progress:1}
  })
 }
@@ -24,7 +24,10 @@ export function locate(b,t,yaw,pitch,w,h,zoom){
  b.progress=b.boss?(b.hp<=b.life/3?3:b.hp<=b.life*2/3?2:1):1
  const phase=age*b.speed+b.phase
  const surge=(.5-.5*Math.cos(phase*1.54))**2
- const a=wrap(b.base+b.sign*b.arc*Math.sin(phase)),e=b.height+Math.sin(phase*1.5)*(b.boss?2:1.7)
+ // Anchored to the horizon, independent of the player's current aim.
+ const a=wrap(b.base+b.sign*b.arc*Math.sin(phase))
+ const lift=Math.sin(age*(b.boss?.66:.89)+b.phase)*.75+Math.sin(age*.49+b.phase)*.25
+ const e=Math.max(2,Math.min(18,b.height+lift*(b.boss?4:b.kind==='A'?7:b.height<=5?3:5)))
  const {x,y,delta,behind}=project(a,e,yaw,pitch,w,h,zoom)
  const scale=Math.min(h/430,w/830)*b.size*(1+surge*(b.kind==='A'?.8:b.boss?.21:.36))*Math.min(zoom,b.boss?1.32:2)
  const outside=behind||x<w*.18||x>w*.8||y<h*.24||y>h*.70
@@ -34,7 +37,7 @@ export function locate(b,t,yaw,pitch,w,h,zoom){
  const tilt=.09*sin(t/510),depth=29*cos(bank*1.1),k=340/(340-depth*cos(tilt))
  const coreX=29*sin(bank*1.1)*k,coreY=-depth*sin(tilt)*k
  const exposed=b.boss?(age%4.2<2.7):b.kind!=='G'||age%4.5<2.5
- Object.assign(b,{x,y,delta,behind,outside,exposed,scale,bank,
+ Object.assign(b,{elevation:e,x,y,delta,behind,outside,exposed,scale,bank,
  aimed:!behind&&(Math.hypot(localX/32,localY/25)<=1||(Math.abs(localX)>30&&Math.hypot((Math.abs(localX)-49)/20,(b.boss?Math.abs(localY)-19:localY+11)/17)<1)),
  core:!behind&&exposed&&Math.hypot(localX-coreX,localY-coreY)<12})
  return b
