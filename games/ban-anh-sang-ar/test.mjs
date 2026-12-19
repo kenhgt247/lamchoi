@@ -58,3 +58,22 @@ for(const zoom of [1,2]){
  assert.ok(Math.abs(b.b-10)*zoom<=2.01)
  }}
 console.log('Both landscape rotations, touch drag, zoom and spawn passed')
+import {view,patrol,locationAt,project} from './public/aim.mjs'
+for(const side of [90,-90])for(const sign of [1,-1]){
+ const reading=i=>direction({alpha:(117-i*sign+720)%360,beta:0,gamma:side})
+ const home=reading(0)
+ for(let i=0;i<=720;i++){
+ const v=view(home,reading(i))
+ assert.ok(Math.abs(wrap(v.yaw-i*sign))<1e-6)
+ const loc=project(0,0,v.yaw,v.pitch,844,390,1)
+ if(i%360===180)assert.ok(loc.behind)
+ if(i%360===0)assert.ok(!loc.behind&&Math.abs(loc.x-422)<.001)
+ }
+}
+for(let i=0;i<8;i++){
+ const b=patrol(i,179,0)
+ const loc=locationAt(b,2000)
+ const v=project(loc.a,loc.b,loc.a,loc.b,844,390,2)
+ assert.ok(!v.behind&&Math.abs(v.x-422)<.01&&Math.abs(v.y-195)<.01)
+}
+console.log('720° left/right, both landscape grips, rear visibility and radar intercepts passed')

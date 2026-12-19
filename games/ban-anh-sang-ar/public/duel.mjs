@@ -14,7 +14,7 @@ function home(){
  $('name').textContent='0'+(sel+1)+'  /  '+guns[sel][0]
  let [,n,d,l,b]=guns[sel]
  $('stats').textContent=T(n+' viên  •  Tay chân '+l+'  •  Thân '+b+'  •  Đầu 100',n+' rounds  •  Limbs '+l+'  •  Torso '+b+'  •  Head 100')
- for(let [id,v,e] of [['drone','◈   Drone tấn công','◈   Drone assault'],['solo','◎   Tập bắn ngay','◎   Shooting range'],['create','＋ Tạo phòng','＋ Host duel'],['join','Vào phòng →','Join duel →'],['guide','Cách chơi','How to play'],['note','Đấu 1v1 cần camera. Chỉ chơi ở nơi trống, với người đồng ý tham gia.','1v1 requires a camera. Play in a clear space with a consenting partner.'],['reload','Nạp đạn','Reload'],['fire','BẮN','FIRE']])$(id).textContent=T(v,e)
+ for(let [id,v,e] of [['drone','◈   Săn drone 360°','◈   Drone hunt 360°'],['solo','◎   Tập bắn ngay','◎   Shooting range'],['create','＋ Tạo phòng','＋ Host duel'],['join','Vào phòng →','Join duel →'],['guide','Cách chơi','How to play'],['note','Đấu 1v1 cần camera. Chỉ chơi ở nơi trống, với người đồng ý tham gia.','1v1 requires a camera. Play in a clear space with a consenting partner.'],['reload','Nạp đạn','Reload'],['fire','BẮN','FIRE']])$(id).textContent=T(v,e)
 }
 home()
 $('lang').onclick=()=>{en=!en;localStorage.duelLang=en?'en':'vi';home()}
@@ -22,7 +22,7 @@ $('prev').onclick=()=>{sel=(sel+2)%3;home()}
 $('next').onclick=()=>{sel=(sel+1)%3;home()}
 function modal(html){$('panel').hidden=false;box.innerHTML=html+'<button id="back">'+T('Quay lại','Back')+'</button>';$('back').onclick=stop}
 function sound(f){try{ac??=new AudioContext();ac.resume();let q=ac.createOscillator(),v=ac.createGain();q.connect(v).connect(ac.destination);q.frequency.value=f;q.frequency.exponentialRampToValueAtTime(65,ac.currentTime+.15);v.gain.value=.11;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);q.start();q.stop(ac.currentTime+.2)}catch{}}
-function stop(){window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());video.srcObject=null;model?.close();model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
+function stop(){detach();pauseAt=0;control='touch';window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());video.srcObject=null;model?.close();model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
 $('exit').onclick=stop
 function tell(s){$('bang').textContent=s;msg=Date.now()+740}
 function end(){let win=!!me.hp;stop();modal('<h2>'+T(win?'CHIẾN THẮNG':'THUA TRẬN',win?'VICTORY':'DEFEAT')+'</h2><p>'+me.hp+' HP  /  '+other.hp+' HP</p>')}
@@ -44,7 +44,7 @@ async function request(a,z){
  if(!me.hp||!other.hp)end()
  }catch{if(id!==epoch)return;if(!code||++failures>6){stop();modal(T('Mất kết nối. Hãy thử lại.','Connection lost. Please retry.'))}else tell(T('Đang kết nối…','Reconnecting…'))}
 }
-async function duel(join){
+async function duel(join){expand();
  let id=++epoch
  mode="duel";online=true;me=player();other=player();key=crypto.randomUUID();sound(420)
  modal(T('Đang mở camera và tải AI…','Opening camera and loading AI…'))
@@ -65,82 +65,143 @@ async function duel(join){
 }
 $('join').onclick=()=>{modal('<input inputmode="numeric" maxlength="6" placeholder="000000"><button class="primary" id="go">'+T('Vào phòng','Join room')+'</button>');$('go').onclick=()=>{code=box.querySelector('input').value.trim();if(/^\d{6}$/.test(code))duel(true);else box.querySelector('input').style.borderColor='coral'}}
 $('create').onclick=()=>duel(false)
-$('guide').onclick=()=>modal('<h2>'+T('Điều khiển','Controls')+'</h2><p>'+T('Xoay ngang máy. Chạm bia để tập bắn. Săn drone trong 90 giây bằng cách xoay máy hoặc kéo cảnh. Drone đỏ sắp bắn, nghiêng máy hoặc chạm NÉ. Đứng tại chỗ, tránh cầu thang và xe cộ.','Turn sideways. Tap targets to practice. In the 90s drone hunt, rotate or drag to aim. Tilt or tap DODGE when a drone turns red. Stay still away from stairs and traffic.')+'</p><p>'+T('Giữ BẮN với VOLT 24. Chạm ô súng để chuyển, bấm NẠP để nạp đạn. Chạm thùng sáng hoặc ngắm vào thùng 1 giây. Thùng súng thay khẩu đang cầm. Trong 1v1, dùng nút nhặt ở góc trái.','Hold FIRE with VOLT 24. Tap a weapon slot to switch, tap LOAD to reload. Tap a crate or aim at it for one second. A new gun replaces the active one. In a duel use the pickup button.')+'</p><p>'+T('Đấu 1v1 bằng mã 6 số. Chỉ để một bạn chơi trong hình. AI ước lượng vùng trúng, không xác minh danh tính. Trúng đầu mất 100 máu.','Join a duel with six digits. Keep only your partner in view. AI estimates hit zones without identifying people. Headshots deal 100.')+'</p>')
+$('guide').onclick=()=>modal('<h2>'+T('Điều khiển','Controls')+'</h2><p>'+T('Xoay ngang máy. Chạm bia để tập bắn. Cho phép chuyển động, xoay thử rồi săn drone theo chấm vàng trên radar. Drone đỏ sắp bắn, nghiêng máy hoặc chạm NÉ. Đứng tại chỗ, tránh cầu thang và xe cộ.','Turn sideways. Tap targets to practice. Allow motion, test your turn and follow the amber radar dot. Tilt or tap DODGE when a drone turns red. Stay still away from stairs and traffic.')+'</p><p>'+T('Giữ BẮN với VOLT 24. Chạm ô súng để chuyển, bấm NẠP để nạp đạn. Chạm thùng sáng hoặc ngắm vào thùng 1 giây. Thùng súng thay khẩu đang cầm. Trong 1v1, dùng nút nhặt ở góc trái.','Hold FIRE with VOLT 24. Tap a weapon slot to switch, tap LOAD to reload. Tap a crate or aim at it for one second. A new gun replaces the active one. In a duel use the pickup button.')+'</p><p>'+T('Đấu 1v1 bằng mã 6 số. Chỉ để một bạn chơi trong hình. AI ước lượng vùng trúng, không xác minh danh tính. Trúng đầu mất 100 máu.','Join a duel with six digits. Keep only your partner in view. AI estimates hit zones without identifying people. Headshots deal 100.')+'</p>')
 const icon=path=>'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
 const fireIcon=icon('M5 22L17 10L22 15L10 27ZM19 8Q23 3 29 3Q29 9 24 13ZM4 25L7 28M3 16L11 8M16 29L24 21')
 const reloadIcon=icon('M26 12A11 11 0 1 0 26 21M26 4V12H18M14 13L16 10L18 13V21H14Z')
 const scope=icon('M16 2V10M16 22V30M2 16H10M22 16H30M27 16A11 11 0 1 1 5 16A11 11 0 1 1 27 16M15 16H17')
-import {wrap as angle,direction,gyroStep,dragStep,target} from './aim.mjs'
-let lastGyro=0,lastPose=0,lastTurn=0,fireDrag=null,control='touch',lastTouch=0
-function shift(delta){
- yaw=angle(yaw+delta.yaw)
- pitch=Math.max(-60,Math.min(60,pitch+delta.pitch))
+import {wrap as angle,direction,gyroStep,dragStep,view,patrol,locationAt,project} from './aim.mjs?v=30'
+let nextPing=0
+let control='touch',fireDrag=null,calibrating=false,reference=null,latest=null,gyroTime=0,raw={heading:0,el:0},originRate=null,travel=0,rateTravel=0,source='',probeTimer,lastSample=0,sequence=0,waiting=false,pauseAt=0
+const installed=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches
+const ios=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+const installHelp=()=>T('Trên iPhone, mở trang bằng Safari → Chia sẻ → Thêm vào Màn hình chính → bật Mở dưới dạng ứng dụng web. Mở lại từ biểu tượng Photon 360.','On iPhone open in Safari → Share → Add to Home Screen → Open as Web App. Launch Photon 360 from its icon.')
+async function expand(manual=false){
+ if(document.fullscreenElement||document.webkitFullscreenElement||installed())return
+ try{
+ const el=document.documentElement,fn=el.requestFullscreen||el.webkitRequestFullscreen
+ if(!fn)throw Error()
+ if(el.requestFullscreen)await el.requestFullscreen({navigationUI:'hide'})
+ else await fn.call(el)
+ try{await screen.orientation.lock('landscape')}catch{}
+ }catch{
+ if(!manual)return
+ const advice=ios()?installHelp():T('Hãy mở bằng trình duyệt ngoài rồi bấm ⛶.','Open in a standalone browser and tap ⛶.')
+ if(active){$('hint').textContent=advice;popupHelp(advice)}
+ else modal('<h2>'+T('Toàn màn hình','Full screen')+'</h2><p>'+advice+'</p>')
+ }
 }
-function track(e){
- if(!active||mode!=='drone')return
- const t=performance.now(),dt=(t-lastGyro)/1000
- lastGyro=t
- if(t-lastPose<550||!lastPose&&Date.now()-start<700)return
- const step=gyroStep(e.rotationRate,window.orientation??screen.orientation?.angle??90,dt)
- if(!step||Math.hypot(step.yaw,step.pitch)<.018)return
- orient=null;control='gyro';lastTurn=t
- if(!drag&&t-lastTouch>160)shift(step)
+function popupHelp(msg){
+ if(mode==='drone'){pauseAt=Date.now();release()}
+ $('panel').hidden=false
+ box.innerHTML='<p>'+msg+'</p><button id="resume">'+T('Tiếp tục','Resume')+'</button>'
+ $('resume').onclick=()=>{
+ if(pauseAt){const dt=Date.now()-pauseAt;expiry+=dt;bot.born+=dt;bot.attack+=dt;pauseAt=0}
+ $('panel').hidden=true
+ }
 }
+$('install').onclick=()=>expand(true)
+$('install').ariaLabel='Toàn màn hình / Full screen'
 function motion(e){
- if(!active||mode!=='drone')return
+ if(!calibrating&&(!active||control!=='gyro'||source!=='pose'))return
  const d=direction(e)
  if(!d)return
- const t=performance.now()
- if(orient){
- const delta={yaw:angle(d.heading-orient.heading),pitch:d.el-orient.el}
- const size=Math.hypot(delta.yaw,delta.pitch)
- if(size>.001&&size<50){
- lastPose=lastTurn=t;control='gyro'
- if(!drag&&t-lastTouch>160)shift(delta)
+ latest=d
+ if(calibrating){
+ reference??=d
+ travel=Math.max(travel,Math.abs(angle(d.heading-reference.heading)))
+ if(travel>=6)source='pose'
+ return
  }
+ const pos=view(reference,d)
+ yaw=pos.yaw;pitch=pos.pitch;lastSample=performance.now()
  if(Math.abs(d.roll-tilt)>.36&&bot?.attack-Date.now()<1500){dodge();tilt=d.roll}
- }else tilt=d.roll
- orient=d
+}
+function track(e){
+ if(!calibrating&&(!active||control!=='gyro'||source!=='rate'))return
+ const t=performance.now(),dt=(t-gyroTime)/1000
+ gyroTime=t
+ const step=gyroStep(e.rotationRate,window.orientation??screen.orientation?.angle??90,dt)
+ if(!step)return
+ if(Math.abs(step.yaw)>.004)raw.heading=angle(raw.heading+step.yaw)
+ if(Math.abs(step.pitch)>.004)raw.el=Math.max(-80,Math.min(80,raw.el+step.pitch))
+ if(calibrating){
+ rateTravel=Math.max(rateTravel,Math.abs(raw.heading))
+ if(rateTravel>=7&&source!=='pose')source='rate'
+ }else{
+ const pos=view(originRate,raw)
+ yaw=pos.yaw;pitch=pos.pitch;lastSample=t
+ }
+}
+function detach(){
+ clearInterval(probeTimer);calibrating=false
+ window.removeEventListener('deviceorientation',motion)
+ window.removeEventListener('devicemotion',track)
 }
 function pan(dx,dy){
- lastTouch=performance.now()
- shift(dragStep(dx,dy,w,zoom))
+ if(control!=='touch')return
+ const step=dragStep(dx,dy,w,zoom)
+ yaw=angle(yaw+step.yaw);pitch=Math.max(-75,Math.min(75,pitch+step.pitch))
 }
-$('notice').onclick=()=>{
- if(mode!=='drone'||!bot)return
- const t=Date.now()
- yaw=angle(bot.a+Math.sin(t/750)*2.4)
- pitch=bot.b-Math.cos(t/610)*1.45
- orient=null;lastTouch=performance.now();lootAt=0
- tell(T('ĐÃ ĐẶT LẠI TÂM','RECENTERED'))
+function chooseControl(kind){
+ if(kind==='gyro'&&!source)return
+ clearInterval(probeTimer);calibrating=false;control=kind
+ if(kind==='touch')detach()
+ reference=latest;originRate={...raw};tilt=latest?.roll||0;lastSample=performance.now()
+ expand()
+ solo('drone')
 }
-function dodge(){if(Date.now()>=evade){evade=Date.now()+3000;tell(T('NÉ','DODGE'));sound(320)}}
-$('drone').onclick=()=>modal('<h2>'+T('Drone tấn công','Drone assault')+'</h2><p>'+T('90 giây • Đứng tại chỗ. Xoay máy hoặc kéo để ngắm. Bấm Về tâm nếu mất dấu drone.','90 seconds • Stay still. Rotate or drag to aim. Tap Recenter if you lose sight of the drone.')+'</p><button class=primary id=ar>'+T('Mở camera AR','Use AR camera')+'</button><button id=sim>'+T('Chơi không camera','Play without camera')+'</button>')
-box.addEventListener('click',async e=>{
- if(e.target.id==='sim')solo('drone')
- if(e.target.id!=='ar')return
- let id=++epoch
- modal(T('Đang mở camera…','Opening camera…'))
- try{
+function calibrate(){
+ modal('<h2>'+T('Kiểm tra xoay 360°','360° motion check')+'</h2><div id="sensor"></div><div id="meter"><div></div></div><p id="tip"></p><button class="primary" id="launch" disabled>'+T('Vào trận 360°','Start 360°')+'</button><div class="row"><button id="manual">'+T('Chơi bằng tay','Touch mode')+'</button><button id="retry">'+T('Thử lại','Retry')+'</button></div>')
+ const since=Date.now()
+ function show(){
+ const ok=!!source,deg=source==='pose'?travel:Math.max(travel,rateTravel)
+ $('launch').disabled=!ok
+ $('sensor').textContent=(ok?'✓ '+T('Đã nhận xoay','Motion detected'):T('Xoay máy sang phải','Turn right'))+' · '+Math.round(deg)+'°'
+ $('meter').firstChild.style.width=(ok?100:Math.min(99,deg/7*100))+'%'
+ $('tip').textContent=ok?T('Hướng máy về trước rồi bấm vào trận. Đứng tại chỗ và xoay người theo radar.','Face forward and start. Stay in place and turn using the radar.'):Date.now()-since<4500?T('Giữ máy ngang, hướng camera ra trước rồi xoay người 15° sang phải.','Hold the phone sideways facing ahead. Turn your body 15° to the right.'):T('Chưa nhận được chuyển động. Mở bằng Safari hoặc Chrome, cho phép cảm biến rồi thử lại.','No motion detected. Open in Safari or Chrome, allow motion and retry.')
+ }
+ show();probeTimer=setInterval(show,100)
+ $('launch').onclick=()=>chooseControl('gyro')
+ $('manual').onclick=()=>chooseControl('touch')
+ $('retry').onclick=()=>probe(!!stream)
+}
+async function probe(camera){
+ detach()
+ const id=++epoch
+ source='';reference=latest=null;travel=rateTravel=gyroTime=0;raw={heading:0,el:0}
+ modal(T('Đang xin quyền chuyển động…','Requesting motion access…'))
  const ask=async api=>{try{return !api?.requestPermission||await api.requestPermission()==='granted'}catch{return false}}
  const [ok,moving]=await Promise.all([ask(window.DeviceOrientationEvent),ask(window.DeviceMotionEvent)])
  if(id!==epoch)return
- if(ok)window.addEventListener('deviceorientation',motion)
- if(moving)window.addEventListener('devicemotion',track)
- let st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
+ if(camera&&!stream){
+ try{
+ modal(T('Đang mở camera…','Opening camera…'))
+ const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
  if(id!==epoch){st.getTracks().forEach(t=>t.stop());return}
  stream=st;video.srcObject=st;await video.play()
- if(id===epoch)solo('drone')
- }catch{if(id===epoch){stop();modal('<p>'+T('Camera chưa sẵn sàng.','Camera unavailable.')+'</p><button id=sim>'+T('Chơi không camera','Play without camera')+'</button>')}}
+ }catch{if(id===epoch){stop();modal('<p>'+T('Chưa mở được camera. Vẫn có thể xoay 360° với cảnh giả lập.','Camera unavailable. Try 360° in the virtual arena.')+'</p><button id=virtual>360°</button>')}return}
+ }
+ if(id!==epoch)return
+ calibrating=true
+ if(ok)window.addEventListener('deviceorientation',motion)
+ if(moving)window.addEventListener('devicemotion',track)
+ calibrate()
+}
+$('drone').onclick=()=>modal('<h2>'+T('Săn drone 360°','360° drone hunt')+'</h2><p>'+T('90 giây • Đứng tại chỗ, giữ khoảng trống xung quanh. Cho phép chuyển động để ngắm bằng cách xoay máy.','90 seconds • Stand still with clear space around you. Allow motion to aim by turning.')+'</p><button class=primary id=ar>'+T('Camera + xoay 360°','Camera + 360°')+'</button><div class=row><button id=virtual>'+T('360° không camera','360° without camera')+'</button><button id=sim>'+T('Tập bằng tay','Touch practice')+'</button></div>'+(ios()&&!installed()?'<p>'+installHelp()+'</p>':''))
+box.addEventListener('click',e=>{
+ if(e.target.id==='sim')chooseControl('touch')
+ if(e.target.id==='ar'||e.target.id==='virtual')probe(e.target.id==='ar')
 })
-$('solo').onclick=()=>solo('range')
+$('solo').onclick=()=>{expand();solo('range')}
+function dodge(){if(Date.now()>=evade){evade=Date.now()+3000;tell(T('NÉ','DODGE'));sound(320)}}
 function solo(type){
  mode=type;online=false;me=player();me.g=sel;me.n=guns[sel][1];if(sel===1)me.spare={g:0,n:12}
  other=player();start=Date.now();sound(420);begin()
 }
 function begin(){
- lastPose=lastGyro=lastTouch=lastTurn=0;control='touch';fireDrag=null
- $('notice').disabled=mode!=='drone'
+ sequence=0;fireDrag=null;$('radar').hidden=mode!=='drone'
+ $('notice').disabled=true
 
  score=streak=slot=yaw=pitch=swapAt=empty=lootAt=evade=locked=0;cache='';orient=drag=null;parts=[];active=true;zoom=1
  $('home').hidden=$('panel').hidden=true;$('game').hidden=false
@@ -153,7 +214,7 @@ function resize(){w=innerWidth;h=innerHeight;let k=Math.min(devicePixelRatio,2);
 window.onresize=resize
 function setZoom(v){zoom=v;$('zoom').innerHTML=scope+v+'×';$('zoom').classList.toggle('on',v>1);video.style.transform='scale('+v+')';seen=0}
 $('zoom').onclick=()=>setZoom(zoom===1?2:1)
-$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();await screen.orientation?.lock?.('landscape').catch(()=>{})}}catch{tell(T('Dùng chế độ ngang','Use landscape mode'))}}
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():expand(true)
 $('dodge').onclick=dodge
 function release(){held=false;drag=null}
 window.addEventListener('blur',release)
@@ -189,7 +250,7 @@ cv.onpointermove=e=>{
 cv.onpointerup=e=>{if(mode!=='drone'&&drag&&e.clientY-drag.oy>h*.28&&Math.abs(e.clientX-drag.ox)<40)action('load');else if(drag&&mode==='range')action('fire');drag=null}
 cv.onpointercancel=()=>drag=null
 async function action(a,z){
- if(!active||busy||!start||now()<start||now()<me.r||Date.now()<locked)return
+ if(pauseAt||!active||busy||!start||now()<start||now()<me.r||Date.now()<locked)return
  if(a==='fire'){
  if(!me.n)return tell(me.res?T('Nạp đạn','Reload'):T('Nhặt đạn','Get ammo'))
  if(now()<me.t)return
@@ -263,7 +324,7 @@ function range(){
 function spawn(first){
  const life=score>=800?65:40
  other=player();other.hp=life
- bot={...target(yaw,pitch,zoom,first),visible:false,life,attack:Date.now()+5200,hit:false}
+ bot={...patrol(sequence++,yaw,Date.now()),visible:false,life,attack:Date.now()+5200,hit:false}
 }
 function explode(x,y){
  for(let i=0;i<32;i++)parts.push({x,y,v:Math.random()*6-3,u:Math.random()*6-3,b:Date.now()})
@@ -271,7 +332,17 @@ function explode(x,y){
 }
 function finish(){
  const best=Math.max(score,Number(localStorage.droneBest)||0);localStorage.droneBest=best;stop()
- modal('<h2>'+T('Kết thúc','Round over')+'</h2><strong>'+score+'</strong><p>'+T('Kỷ lục trên máy','Device best')+' • '+best+'</p><button id="sim" class="primary">'+T('Chơi lại không camera','Replay without camera')+'</button>')
+ modal('<h2>'+T('Kết thúc','Round over')+'</h2><strong>'+score+'</strong><p>'+T('Kỷ lục trên máy','Device best')+' • '+best+'</p><button id="ar" class="primary">360° AR</button><button id="sim">'+T('Tập bằng tay','Touch practice')+'</button>')
+}
+function ping(delta){
+ if(!ac||ac.state!=='running'||!ac.createStereoPanner)return
+ const osc=ac.createOscillator(),gain=ac.createGain(),pan=ac.createStereoPanner()
+ const at=ac.currentTime
+ pan.pan.value=Math.max(-1,Math.min(1,delta/55))
+ osc.frequency.value=470+230*(1-Math.abs(delta)/180)
+ gain.gain.setValueAtTime(.001,at);gain.gain.linearRampToValueAtTime(.045,at+.015)
+ gain.gain.exponentialRampToValueAtTime(.001,at+.16)
+ osc.connect(gain).connect(pan).connect(ac.destination);osc.start();osc.stop(at+.18)
 }
 function drones(t){
  if(!video.srcObject){
@@ -288,27 +359,40 @@ function drones(t){
  }}
  }
  let scale=Math.min(h/480,w/850)*zoom
- let x=bot.x=w/2+angle(bot.a-yaw+Math.sin(t/750)*2.4)*w/90*zoom,y=bot.y=h/2+(pitch-bot.b+Math.cos(t/610)*1.45)*w/90*zoom
- bot.hit=Math.hypot((x-ax)/(54*scale),(y-ay)/(28*scale))<=1
- const outside=x<w*.2||x>w*.77||y<h*.24||y>h*.69
- if(!outside&&!bot.visible){bot.visible=true;bot.attack=t+5200}
- if(outside)bot.attack=Math.max(bot.attack,t+1800)
+ const loc=locationAt(bot,t)
+ const {x,y,delta,behind}=project(loc.a,loc.b,yaw,pitch,w,h,zoom)
+ bot.x=x;bot.y=y
+ bot.hit=!behind&&Math.hypot((x-ax)/(54*scale),(y-ay)/(28*scale))<=1
+ const outside=behind||x<w*.18||x>w*.8||y<h*.24||y>h*.7
+ const missing=control==='gyro'&&performance.now()-lastSample>2000
+ if(!outside&&!bot.visible){bot.visible=true;bot.attack=t+4700}
+ if(outside&&!missing&&t>nextPing){ping(delta);nextPing=t+1200}
+ if(outside||missing)bot.attack=Math.max(bot.attack,t+1800)
+ $('radar').firstElementChild.style.transform='rotate('+delta+'deg)'
+ $('radar').lastElementChild.textContent=Math.round(Math.abs(delta))+'°'
  let left=bot.attack-t
  if(left<=0){
  if(evade-t<1900){me.hp=Math.max(0,me.hp-12);hurt=t;sound(150)}
  bot.attack=t+4700
  }
  if(outside){
- let a=Math.atan2(y-ay,x-ax)
+ let a=behind?(delta>0?0:Math.PI):Math.atan2(y-ay,x-ax)
  ctx.save();ctx.translate(ax+Math.cos(a)*w*.29,ay+Math.sin(a)*h*.24);ctx.rotate(a);ctx.fillStyle='#ffd564';ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-8,-9);ctx.lineTo(-4,0);ctx.lineTo(-8,9);ctx.fill();ctx.restore()
  }
- drone(ctx,x,y,scale,t,left<1350)
+ if(!behind)drone(ctx,x,y,scale,t,left<1350)
  if(left>0&&left<1350)ring(ax,ay,24+left*.045,'#ff5b37',3)
- if(other.hp<bot.life){line([x-28,y-43*scale],[x+28,y-43*scale],5,'#061325');line([x-28,y-43*scale],[x-28+56*other.hp/bot.life,y-43*scale],4,'#63f9ff')}
+ if(!behind&&other.hp<bot.life){line([x-28,y-43*scale],[x+28,y-43*scale],5,'#061325');line([x-28,y-43*scale],[x-28+56*other.hp/bot.life,y-43*scale],4,'#63f9ff')}
  for(let p of parts){let k=(t-p.b)/16;ctx.fillStyle=k%2<1?'#fff7bd':'#ff9037';ctx.fillRect(p.x+k*p.v,p.y+k*p.u+k*k*.04,5,4)}
  parts=parts.filter(p=>t-p.b<560)
  $('dodge').disabled=t<evade;$('dodge').textContent=t<evade?Math.ceil((evade-t)/1000)+'s':T('NÉ','DODGE')
- $('hint').textContent=left<1350?T('⚠ NÉ NGAY','⚠ DODGE NOW'):outside?T('Kéo cảnh theo hướng ngược mũi tên','Drag opposite the arrow'):control==='touch'||performance.now()-lastTurn>3500?T('Kéo màn hình để ngắm','Drag to aim'):T('Xoay máy để ngắm','Rotate to aim')
+ let cue=''
+ const degrees=Math.round(Math.abs(delta))
+ if(outside){
+ if(degrees>15)cue=(control==='gyro'?(delta>0?T('Xoay phải →','Turn right →'):T('← Xoay trái','← Turn left')):(delta>0?T('← Kéo trái','← Drag left'):T('Kéo phải →','Drag right →')))+'  '+degrees+'°'
+ else if(control==='gyro')cue=y<ay?T('↑ Nâng máy','↑ Aim up'):T('↓ Hạ máy','↓ Aim down')
+ else cue=y<ay?T('↓ Kéo xuống','↓ Drag down'):T('↑ Kéo lên','↑ Drag up')
+ }
+ $('hint').textContent=missing?T('Chờ cảm biến • Xoay nhẹ máy','Waiting for motion • Turn slightly'):left<1350?T('⚠ NÉ NGAY','⚠ DODGE NOW'):cue|| (control==='gyro'?T('Xoay để ngắm','Turn to aim'):T('Tập bằng tay','Touch practice'))
 }
 function supplies(t){
  let choices=['gun','mod','ammo','ion','heal']
@@ -323,7 +407,7 @@ function supplies(t){
  $('loot').textContent=t<me.d?'◷ '+Math.ceil((me.d-t)/1000)+'s':'↓ '+label
  crate=null
  if(online||t<me.d)return
- let x=mode==='range'?w*.28:w/2+angle([17,-16,0,19,-20][k%5]-yaw)*w/90*zoom
+ let x=mode==='range'?w*.28:w/2+angle(bot.base+[17,-16,0,19,-20][k%5]-yaw)*w/90*zoom
  let y=mode==='range'?h*.61:h/2+(pitch+6)*w/90*zoom
  crate={x,y}
  if(Math.hypot(x-ax,y-ay)<34){
@@ -352,11 +436,12 @@ function hud(t){
  $('reload').disabled=t<me.r||!me.res||me.n===guns[me.g][1]
  $('reload').innerHTML=reloadIcon+(t<me.r?'…':T('NẠP','LOAD'))
  }
- $('notice').textContent=online?(t<start?Math.ceil((start-t)/1000):code+' • '+(pose?T('Đã ngắm','Locked'):T('Tìm đối thủ','Find rival'))):mode==='range'?T('TẬP BẮN','RANGE')+'  •  '+score+' KO':'⦿ '+T('Về tâm','Recenter')+' · '+Math.max(0,Math.ceil((expiry-Date.now())/1000))+'s'
+ $('notice').textContent=online?(t<start?Math.ceil((start-t)/1000):code+' • '+(pose?T('Đã ngắm','Locked'):T('Tìm đối thủ','Find rival'))):mode==='range'?T('TẬP BẮN','RANGE')+'  •  '+score+' KO':(control==='gyro'?'360°':'DRONE')+' · '+Math.max(0,Math.ceil((expiry-Date.now())/1000))+'s'
  if(mode!=='drone')$('hint').textContent=t-start<4500?T('Giữ BẮN với VOLT 24 • Chạm ô súng để đổi','Hold FIRE with VOLT 24 • Tap a slot to swap'):''
 }
 function frame(){
  if(!active)return
+ if(pauseAt){raf=requestAnimationFrame(frame);return}
  let d=Date.now(),t=now()
  if(mode==='drone'&&(d>=expiry||!me.hp))return finish()
  ctx.clearRect(0,0,w,h)

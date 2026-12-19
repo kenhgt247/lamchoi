@@ -12,3 +12,8 @@ Node 22.13+ and Cloudflare Wrangler 4. Run node test.mjs for SQLite room tests. 
 Xoay điện thoại ngang. Chọn Drone tấn công để chơi với camera hoặc cảnh giả lập. Kéo màn hình khi máy không có cảm biến. Giữ BẮN với VOLT 24, chạm ô súng hoặc vuốt ngang để đổi. Nút NẠP hoặc vuốt xuống để nạp. Chạm thùng tiếp tế hoặc ngắm vào thùng một giây. Trận 1v1 dùng nút tiếp tế.
 
 90-second drone mode supports orientation-based aiming or drag, 2x zoom, evasion, combos and local best scores. The two weapon slots keep separate magazines with a shared reserve. Tilt and camera support depend on device permissions. No room geometry or floor detection.
+
+## V3 · Săn drone 360°
+Chọn Camera + xoay 360° hoặc 360° không camera. Cho phép chuyển động, xoay thử rồi hướng máy về trước và bấm Vào trận. Chấm vàng và âm thanh trái/phải chỉ vị trí tương đối của drone. Trong trận cảm biến, thao tác kéo không di chuyển mục tiêu. Chế độ tập bằng tay được tách riêng.
+
+The motion check requires an actual heading change. Each round uses one fixed reference orientation, with integrated rate fallback. Radar is relative to the camera direction. No room mapping or positional tracking. A user gesture requests fullscreen on supported browsers. On iPhone use Safari → Share → Add to Home Screen → Open as Web App. Verify a full turn in both grips on physical devices. Run node test.mjs for simulated rotation, projection, inventory and room tests.
