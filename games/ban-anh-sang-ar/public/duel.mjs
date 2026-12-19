@@ -1,8 +1,18 @@
+import * as feel from './feedback.mjs?v=50'
+let muted=localStorage.photonMuted==='1',stats,droneSide=0
+function cue(name,g,pan){if(!muted)feel.play(ac,name,g,pan)}
+function confirmHit(target){
+ stats.hits++
+ if(target.hit==='head'||target.hit==='core')stats.head++
+ if(!target.hp)stats.kills++
+ feel.struck(Date.now(),ax,ay,target.loss,!target.hp,target.hit==='head'||target.hit==='core')
+ cue(target.hp?'hit':'kill')
+}
 import {act,player,guns} from './rules.mjs'
 import {weapon} from './gun.mjs'
 const $=id=>document.getElementById(id),video=document.querySelector('video'),cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),box=document.querySelector('article')
 let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=false,me,other,code='',key,rev=-1,start=0,offset=0,pose=null,seen=0,model,stream,loop,busy=false,fx=0,hurt=0,msg=0,w,h,ax,ay,score=0,ac,epoch=0,failures=0
-import {viewModel} from './rig.mjs?v=41'
+import {viewModel} from './rig.mjs?v=50'
 import {fps,drone} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
 const images=guns.map((_,i)=>{let a=new Image();a.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weapon(i));return a})
@@ -22,12 +32,16 @@ $('lang').onclick=()=>{en=!en;localStorage.duelLang=en?'en':'vi';home()}
 $('prev').onclick=()=>{sel=(sel+2)%3;home()}
 $('next').onclick=()=>{sel=(sel+1)%3;home()}
 function modal(html){$('panel').hidden=false;box.innerHTML=html+'<button id="back">'+T('Quay lại','Back')+'</button>';$('back').onclick=stop}
-function sound(f){try{ac??=new AudioContext();ac.resume();let q=ac.createOscillator(),v=ac.createGain();q.connect(v).connect(ac.destination);q.frequency.value=f;q.frequency.exponentialRampToValueAtTime(65,ac.currentTime+.15);v.gain.value=.11;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);q.start();q.stop(ac.currentTime+.2)}catch{}}
+function sound(f){try{ac??=new AudioContext();ac.resume();if(muted)return;let q=ac.createOscillator(),v=ac.createGain();q.connect(v).connect(ac.destination);q.frequency.value=f;q.frequency.exponentialRampToValueAtTime(65,ac.currentTime+.15);v.gain.value=.11;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);q.start();q.stop(ac.currentTime+.2)}catch{}}
 function stop(){detach();pauseAt=0;control='touch';window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());video.srcObject=null;model?.close();model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
 $('exit').onclick=()=>{
  release()
  popupHelp($('notice').textContent+' · '+$('foe').textContent+'<br>'+guns[me.g][0]+' · '+$('info').textContent+(online?'<br>'+T('Trận vẫn tiếp tục','Match remains live'):''))
  if(!online&&mode==='range')pauseAt=Date.now()
+ const audio=document.createElement('button')
+ const label=()=>audio.textContent=muted?T('Âm thanh • Tắt','Sound • Off'):T('Âm thanh • Bật','Sound • On')
+ label();audio.onclick=()=>{muted=!muted;localStorage.photonMuted=muted?'1':'0';label();sound(420)}
+ box.append(audio)
  const quit=document.createElement('button')
  quit.textContent=T('Thoát trận','Leave match');quit.onclick=stop;box.append(quit)
 }
@@ -43,8 +57,8 @@ async function request(a,z){
  if(s.error){if(s.error==='busy')return tell(T('Thử lại','Retry'));stop();modal(T('Phòng đầy, sai mã hoặc hết hạn.','Room full, invalid or expired.'));return}
  failures=0
  if(s.rev<rev)return
- if(me&&me.hp>s.me.hp){hurt=Date.now();sound(160)}
- if(other&&other.hp>s.other.hp)tell(names()[s.other.hit]+' −'+s.other.loss)
+ if(me&&me.hp>s.me.hp){hurt=Date.now();cue('hurt')}
+ if(active&&other&&other.hp>s.other.hp){confirmHit(s.other);tell(names()[s.other.hit])}
  rev=s.rev;me=s.me;other=s.other;code=s.code
  if(!start&&s.start){$('panel').hidden=true;offset=s.now-Date.now()}
  start=s.start
@@ -72,7 +86,7 @@ async function duel(join){expand();
 }
 $('join').onclick=()=>{modal('<input inputmode="numeric" maxlength="6" placeholder="000000"><button class="primary" id="go">'+T('Vào phòng','Join room')+'</button>');$('go').onclick=()=>{code=box.querySelector('input').value.trim();if(/^\d{6}$/.test(code))duel(true);else box.querySelector('input').style.borderColor='coral'}}
 $('create').onclick=()=>duel(false)
-$('guide').onclick=()=>modal('<h2>'+T('Điều khiển','Controls')+'</h2><p>'+T('Xoay ngang máy. Chạm bia để tập bắn. Cho phép chuyển động, xoay thử rồi săn drone theo mũi tên vàng. Drone đỏ sắp bắn, nghiêng máy hoặc chạm NÉ. Đứng tại chỗ, tránh cầu thang và xe cộ.','Turn sideways. Tap targets to practice. Allow motion, test your turn and follow the amber arrow. Tilt or tap DODGE when a drone turns red. Stay still away from stairs and traffic.')+'</p><p>'+T('Giữ BẮN với VOLT 24. Chạm ⇄ để chuyển, bấm NẠP để nạp đạn. Chạm thùng sáng hoặc ngắm vào thùng 1 giây. Thùng súng thay khẩu đang cầm. Trong 1v1, dùng nút nhặt ở góc phải.','Hold FIRE with VOLT 24. Tap ⇄ to switch, tap LOAD to reload. Tap a crate or aim at it for one second. A new gun replaces the active one. In a duel use the pickup button.')+'</p><p>'+T('Đấu 1v1 bằng mã 6 số. Chỉ để một bạn chơi trong hình. AI ước lượng vùng trúng, không xác minh danh tính. Trúng đầu mất 100 máu.','Join a duel with six digits. Keep only your partner in view. AI estimates hit zones without identifying people. Headshots deal 100.')+'</p>')
+$('guide').onclick=()=>modal('<h2>'+T('Điều khiển','Controls')+'</h2><p>'+T('Xoay ngang máy. Chạm bia để tập bắn. Cho phép chuyển động, xoay thử rồi săn drone theo mũi tên vàng. Bắn lõi sáng gây sát thương gấp đôi. Drone đỏ sắp bắn, nghiêng máy hoặc chạm NÉ. Đứng tại chỗ, tránh cầu thang và xe cộ.','Turn sideways. Tap targets to practice. Allow motion, test your turn and follow the amber arrow. Hit the glowing core for double damage. Tilt or tap DODGE when a drone turns red. Stay still away from stairs and traffic.')+'</p><p>'+T('Giữ BẮN với VOLT 24. Chạm ⇄ để chuyển, bấm NẠP để nạp đạn. Chạm thùng sáng hoặc ngắm vào thùng 1 giây. Thùng súng thay khẩu đang cầm. Trong 1v1, dùng nút nhặt ở góc phải.','Hold FIRE with VOLT 24. Tap ⇄ to switch, tap LOAD to reload. Tap a crate or aim at it for one second. A new gun replaces the active one. In a duel use the pickup button.')+'</p><p>'+T('Đấu 1v1 bằng mã 6 số. Chỉ để một bạn chơi trong hình. AI ước lượng vùng trúng, không xác minh danh tính. Trúng đầu mất 100 máu.','Join a duel with six digits. Keep only your partner in view. AI estimates hit zones without identifying people. Headshots deal 100.')+'</p>')
 const icon=path=>'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
 const fireIcon=icon('M5 22L17 10L22 15L10 27ZM19 8Q23 3 29 3Q29 9 24 13ZM4 25L7 28M3 16L11 8M16 29L24 21')
 const reloadIcon=icon('M26 12A11 11 0 1 0 26 21M26 4V12H18M14 13L16 10L18 13V21H14Z')
@@ -207,6 +221,8 @@ function solo(type){
  other=player();start=Date.now();sound(420);begin()
 }
 function begin(){
+ stats={shots:0,hits:0,kills:0,head:0};feel.reset();droneSide=0;fx=0
+
  sequence=0;fireDrag=null;$('radar').hidden=mode!=='drone'
  $('game').classList.toggle('duel',online);$('full').hidden=online
 
@@ -254,21 +270,28 @@ cv.onpointercancel=()=>drag=null
 async function action(a,z){
  if(pauseAt||!active||busy||!start||now()<start||now()<me.r||Date.now()<locked)return
  if(a==='fire'){
- if(!me.n)return tell(me.res?T('Nạp đạn','Reload'):T('Nhặt đạn','Get ammo'))
+ if(!me.n){cue('empty');return tell(me.res?T('Nạp đạn','Reload'):T('Nhặt đạn','Get ammo'))}
  if(now()<me.t)return
- z=mode==='drone'?(bot.hit?'body':'miss'):zone();fx=Date.now();sound(900-me.g*200)
- }else if(a==='swap'){swapAt=Date.now();locked=swapAt+330;held=false;sound(310)}
+ z=mode==='drone'?(bot.hit?(bot.core?'core':'body'):'miss'):zone();fx=Date.now();stats.shots++;feel.fired(fx,me.g,ax,ay);cue('shot',me.g)
+ }else if(a==='swap'){swapAt=Date.now();locked=swapAt+330;held=false;cue("swap")}
  else if(a==='loot'&&now()<me.d)return
- else sound(560)
+ else if(a==='load'){
+ if(!me.res||me.n===guns[me.g][1])return
+ cue('reload')
+ }else sound(560)
  let prev=me.g
  if(online){busy=true;await request(a,z);busy=false;if(!active)return}
- else if(act(me,other,a,z,now())&&a==='fire'){
+ else if(act(me,other,a,z==='core'?'body':z,now())&&a==='fire'){
+ if(mode==='drone'&&z==='core'){
+ other.hp=Math.max(0,other.hp-other.loss);other.loss*=2;other.hit='core'
+ }
+ if(z!=='miss')confirmHit(other)
  if(z==='miss')streak=0
  else if(mode==='drone'){
  streak++;let mult=streak>=10?5:streak>=6?3:streak>=3?2:1
- tell('−'+other.loss+'   ×'+mult)
+ if(mult>1&&!other.hp)tell('×'+mult)
  if(!other.hp){score+=100*mult;explode(bot.x,bot.y);spawn(false)}
- }else{tell(names()[z]+' −'+other.loss);if(!other.hp){score++;other=player()}}
+ }else{if(z==='head'||!other.hp)tell(names()[z]);if(!other.hp){score++;other=player()}}
  }
  if(a==='swap'&&me.g!==prev){slot=1-slot;tell(guns[me.g][0])}
  if(a==='loot'){lootAt=0;tell(z==='gun'?guns[me.g][0]:names()[z]);if(z==='gun')swapAt=Date.now()}
@@ -330,14 +353,14 @@ function spawn(first){
 }
 function explode(x,y){
  for(let i=0;i<32;i++)parts.push({x,y,v:Math.random()*6-3,u:Math.random()*6-3,b:Date.now()})
- sound(170)
+
 }
 function finish(){
  const best=Math.max(score,Number(localStorage.droneBest)||0);localStorage.droneBest=best;stop()
- modal('<h2>'+T('Kết thúc','Round over')+'</h2><strong>'+score+'</strong><p>'+T('Kỷ lục trên máy','Device best')+' • '+best+'</p><button id="ar" class="primary">360° AR</button><button id="sim">'+T('Tập bằng tay','Touch practice')+'</button>')
+ modal('<h2>'+T('Kết thúc','Round over')+'</h2><strong>'+score+'</strong><p>'+T('Hạ ','Kills ')+stats.kills+' · '+T('Trúng lõi ','Core hits ')+stats.head+' · '+T('Chính xác ','Accuracy ')+Math.round(100*stats.hits/Math.max(1,stats.shots))+'% ('+stats.hits+'/'+stats.shots+')</p><p>'+T('Kỷ lục trên máy','Device best')+' • '+best+'</p><button id="ar" class="primary">360° AR</button><button id="sim">'+T('Tập bằng tay','Touch practice')+'</button>')
 }
 function ping(delta){
- if(!ac||ac.state!=='running'||!ac.createStereoPanner)return
+ if(muted||!ac||ac.state!=='running'||!ac.createStereoPanner)return
  const osc=ac.createOscillator(),gain=ac.createGain(),pan=ac.createStereoPanner()
  const at=ac.currentTime
  pan.pan.value=Math.max(-1,Math.min(1,delta/55))
@@ -360,10 +383,11 @@ function drones(t){
  for(let j=0;j<4;j++)for(let l=0;l<6;l++)if((i*j+l)%3)ctx.fillRect(x+4+j*step/5,y+7+l*10,4,3)
  }}
  }
- let scale=Math.min(h/480,w/850)*zoom
+ let scale=Math.min(h/480,w/850)*zoom*feel.approach(t-bot.born)
  const loc=locationAt(bot,t)
  const {x,y,delta,behind}=project(loc.a,loc.b,yaw,pitch,w,h,zoom)
  bot.x=x;bot.y=y
+ bot.core=Math.hypot(x-ax,y+6*scale-ay)<=12*scale
  bot.hit=!behind&&Math.hypot((x-ax)/(54*scale),(y-ay)/(28*scale))<=1
  const outside=behind||x<w*.18||x>w*.8||y<h*.24||y>h*.7
  const missing=control==='gyro'&&performance.now()-lastSample>2000
@@ -373,16 +397,27 @@ function drones(t){
  $('radar').firstElementChild.style.transform='rotate('+delta+'deg)'
  $('radar').lastElementChild.textContent=Math.round(Math.abs(delta))+'°'
  let left=bot.attack-t
- $('radar').hidden=true; $('dodge').hidden=outside||left>1750
+ if(!outside&&left>0&&left<1350&&!bot.warned){bot.warned=true;cue('alert',0,(x-ax)/w*2)}
+ if(left>1750)bot.warned=false
+ $('radar').hidden=true; $('dodge').hidden=outside||left>1750||left<=0
  if(left<=0){
- if(evade-t<1900){me.hp=Math.max(0,me.hp-12);hurt=t;sound(150)}
+ if(evade-t<1900){me.hp=Math.max(0,me.hp-12);hurt=t;droneSide=(x-ax)/w*2;cue('hurt',0,droneSide)}
  bot.attack=t+4700
  }
  if(outside){
  let a=behind?(delta>0?0:Math.PI):Math.atan2(y-ay,x-ax)
  ctx.save();ctx.translate(ax+Math.cos(a)*w*.29,ay+Math.sin(a)*h*.24);ctx.rotate(a);ctx.fillStyle='#ffd564';ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-8,-9);ctx.lineTo(-4,0);ctx.lineTo(-8,9);ctx.fill();ctx.restore()
  }
- if(!behind)drone(ctx,x,y,scale,t,left<1350)
+ if(!behind){
+ drone(ctx,x,y,scale,t,left<1350)
+ if(left>0&&left<980){
+ const p=1-left/980
+ ctx.save();ctx.globalAlpha=.22+p*.55
+ line([x,y+6*scale],[x+(ax-x)*p,y+6*scale+(ay-y-6*scale)*p],1+3*p,'#ff6145')
+ ring(x,y+6*scale,(14+8*(1-p))*scale,'#ff9b6e',2)
+ ctx.restore()
+ }
+ }
  if(left>0&&left<1350)ring(ax,ay,24+left*.045,'#ff5b37',3)
  if(!behind&&other.hp<bot.life){line([x-28,y-43*scale],[x+28,y-43*scale],5,'#061325');line([x-28,y-43*scale],[x-28+56*other.hp/bot.life,y-43*scale],4,'#63f9ff')}
  for(let p of parts){let k=(t-p.b)/16;ctx.fillStyle=k%2<1?'#fff7bd':'#ff9037';ctx.fillRect(p.x+k*p.v,p.y+k*p.u+k*k*.04,5,4)}
@@ -458,18 +493,24 @@ function frame(){
  if(held&&me.g===1&&me.n&&t>=me.t)action('fire')
  if(me.n)empty=0
  else if(empty&&me.res&&d-empty>1000)action('load')
- const f=Math.min(1,Math.max(0,1-(d-fx)/150)),load=Math.max(0,(me.r-t)/950),sw=Math.max(0,1-(d-swapAt)/350)
- let origin=viewModel(ctx,w,h,me.g,f,load,sw,d,zoom,ax,ay)
+ const f=feel.recoil(me.g,d-fx),load=Math.max(0,(me.r-t)/950),sw=Math.max(0,1-(d-swapAt)/350)
+ const [swayX,swayY]=feel.inertia(d,yaw,pitch,zoom)
+ let origin=viewModel(ctx,w,h,me.g,f,load,sw,d,zoom,ax,ay,swayX,swayY)
  if(!origin){origin=[w*.55,h*.67]
  if(zoom===1||load)origin=fps(ctx,w,h,me.g,f,Math.sin(load*Math.PI),sw,d)
  else ring(w/2,h/2,h*.38,'#081421cc',7)}
- if(f){ctx.shadowColor='#62faff';ctx.shadowBlur=16;line(origin,[ax,ay],8*f,'#42f7ff');line(origin,[ax,ay],3*f,'white');ring(ax,ay,32*(1-f),'white');ctx.shadowBlur=0}
+ feel.effects(ctx,w,h,d,origin,zoom)
  let c=(mode==='drone'?bot.hit:zone()!=='miss')?'#70ffaf':'#fff'
  if(zoom===2&&!load){ring(ax,ay,3,'#081421cc',3);ring(ax,ay,2,c)}else{
  ring(ax,ay,13,'#00111a99',4);ring(ax,ay,13,c);ring(ax,ay,2,c)
  for(let i=0;i<4;i++){let a=Math.cos(i*1.571),b=Math.sin(i*1.571);line([ax+a*8,ay+b*8],[ax+a*20,ay+b*20],2,c)}}
  if(load){ctx.beginPath();ctx.arc(ax,ay,27,-Math.PI/2,Math.PI*(1.5-2*load));ctx.strokeStyle='#ffcb44';ctx.lineWidth=4;ctx.stroke()}
- if(d-hurt<250){ctx.lineWidth=22;ctx.strokeStyle='coral';ctx.strokeRect(0,0,w,h)}
+ if(d-hurt<340){
+ const x=w*(.5+droneSide*.38)
+ const burn=ctx.createRadialGradient(x,h*.5,h*.21,x,h*.5,Math.max(h*.65,w*.45))
+ burn.addColorStop(0,'#ff301500');burn.addColorStop(1,'#f93312ba')
+ ctx.save();ctx.globalAlpha=1-(d-hurt)/340;ctx.fillStyle=burn;ctx.fillRect(0,0,w,h);ctx.restore()
+ }
  if(d>msg)$('bang').textContent=''
  hud(t);raf=requestAnimationFrame(frame)
 }
