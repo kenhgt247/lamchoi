@@ -22,7 +22,22 @@ t+=500
 assert.equal((await run(0,'fire','body')).other.hp,68)
 assert.equal((await run(0,'load')).me.n,12)
 t+=1100
-assert.equal((await run(1,'loot','gun')).me.g,1)
+assert.equal((await run(1,'loot','gun')).me.g,2)
 assert.equal((await run(1,'fire','head')).other.hp,0)
 assert.equal((await run(0,'poll')).me.hp,0)
 console.log('Room tests passed')
+import {player,act} from './public/rules.mjs'
+let p=player(),o=player()
+act(p,o,'fire','miss',500)
+act(p,o,'swap',null,1000)
+assert.equal(p.n,24)
+act(p,o,'swap',null,1500)
+assert.equal(p.n,11)
+act(p,o,'loot','gun',2000)
+assert.equal(p.g,2)
+assert.equal(p.spare.g,1)
+assert.equal(act(p,o,'loot','ammo',2200),undefined)
+p.hp=80
+act(p,o,'loot','heal',8000)
+assert.equal(p.hp,100)
+console.log('Inventory passed')
