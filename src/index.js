@@ -22,6 +22,7 @@ import { THETHAO_GAMES } from './data/seed-thethao.js';
 import { seedRefreshPending } from './lib/seedrefresh.js';
 import { handleApi } from './api.js';
 import { playRoom, pruneRooms } from './lib/rooms.js';
+import { scores, pruneScores } from './lib/game-scores.js';
 import { handleForumApi } from './forum-api.js';
 import { handleOnBaiPage, handleOnBaiApi, onbaiHomeSection } from './onbai.js';
 import * as F from './data/forum.js';
@@ -266,6 +267,7 @@ export default {
     ctx.waitUntil(R.prunePlaysSeen(env).catch(() => {}));
     ctx.waitUntil(pruneBig(env).catch(() => {}));
     ctx.waitUntil(pruneRooms(env).catch(() => {}));
+    ctx.waitUntil(pruneScores(env).catch(() => {}));
   },
 
   async fetch(request, env, ctx) {
@@ -283,6 +285,8 @@ export default {
       const slug = host.slice(0, -(appDomain.length + 1));
       // Phòng chơi online cho game (Bắn Ánh Sáng): POST /api/room trên chính tên miền của game
       if (url.pathname === '/api/room' && request.method === 'POST') return playRoom(request, env, slug);
+      // Bảng xếp hạng tuần cho game: GET/POST /api/scores
+      if (url.pathname === '/api/scores') return scores(request, env, slug, url);
       return serveSite(request, env, slug);
     }
 
