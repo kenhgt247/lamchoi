@@ -1,7 +1,8 @@
-// Phòng chơi online cho game trên <slug>.lamchoi.app (hiện dùng cho Bắn Ánh Sáng).
+// Phòng chơi online (đấu nhau, và cùng săn drone trong coop.js) cho game trên <slug>.lamchoi.app (hiện dùng cho Bắn Ánh Sáng).
 // Game gửi POST /api/room ngay trên tên miền của nó. Server giữ máu, đạn, thời gian bắn, đội;
 // tin vào vùng trúng (đầu/thân/tay chân) do máy người chơi báo. Phòng tự hết hạn sau 20 phút.
 import { player, act } from './photon-rules.js';
+import { coopRoom } from './coop.js';
 
 const LIFE = 20 * 60 * 1000;
 const MAX_ROOMS = 500; // giới hạn số phòng đang mở cùng lúc, chống lạm dụng
@@ -19,10 +20,12 @@ function ensure(db) {
 export async function playRoom(req, env, slug) {
   const db = env.DB;
   const fail = (e, status = 400) => Response.json({ error: e }, { status });
-  let { a, z, code, key, size, target } = (await req.json().catch(() => ({}))) || {};
-  if (a === 'ping') return Response.json({ ok: true });
+  const body = (await req.json().catch(() => ({}))) || {};
+  let { a, z, code, key, size, target } = body;
+  if (a === 'ping') return Response.json({ ok: true, coop: true });
   if (typeof key !== 'string' || !/^[-a-f0-9]{36}$/.test(key)) return fail('key');
   await ensure(db);
+  if (body.kind === 'coop') return coopRoom(db, body, slug);
   const now = Date.now();
   if (a === 'new') {
     size = [4, 6].includes(size) ? size : 2;
@@ -41,6 +44,7 @@ export async function playRoom(req, env, slug) {
     const row = await db.prepare('SELECT * FROM game_rooms WHERE code = ? AND slug = ? AND expires > ?').bind(code, slug, now).first();
     if (!row) return fail('room');
     const s = JSON.parse(row.data);
+    if (s.coop) return fail('coop'); // phòng cùng săn drone: máy phải vào bằng kind 'coop'
     let i = s.keys.indexOf(key), change = false;
     const n = s.size || 2;
     if (i < 0 && a === 'join' && s.keys.length < n) {
