@@ -5,9 +5,9 @@ import {walker,floorPoint,supplySite,roof} from './terrain.mjs?v=130'
 let siteIndex=0
 import {model as meshOf,equip} from './rig.mjs?v=162'
 import {outfit,alike,colors,shirt} from './teams.mjs'
-import {supported,record,present} from './highlight.mjs?v=120'
+import {supported,record,present} from './highlight.mjs?v=c19'
 let profile={coins:0,xp:0,kit:{},owned:{}},earn=0,xp=0,horde=false,recording=false,reel=null
-let foes=[],foe=false,look=null,lookAt=0,size=2,team=null,target=-1,ground=null,pickup=null
+let coop=null,coopTimer=0,coopOk=false,foes=[],foe=false,look=null,lookAt=0,size=2,team=null,target=-1,ground=null,pickup=null
 try{Object.assign(profile,JSON.parse(localStorage.photon10||'{}'))}catch{}
 // Welcome gift and a small daily reward so new players can try the armory soon.
 function gifts(){
@@ -83,8 +83,9 @@ function shop(){
 }
 function teamName(i){return T(colors[i][0],colors[i][1])}
 function host(){
- modal('<h2>'+T('Tạo phòng','Host match')+'</h2><div class=row><button id=p2>1v1</button><button id=p4>2v2</button><button id=p6>3v3</button></div><p>'+T('Đấu đội cần áo trơn đúng màu. Chỉ để một đối thủ trong khung hình. Hệ thống ước lượng theo màu áo, ánh sáng có thể gây nhầm.','Teams require solid shirts. Keep one player in frame. Lighting affects shirt detection.')+'</p><p>A · '+[0,2,4].map(teamName).join(' / ')+'<br>B · '+[1,3,5].map(teamName).join(' / ')+'</p><small>'+T('Vào lần lượt A, B. 2v2 dùng 4 màu đầu. 15 hoặc 20 điểm • 7 phút.','Join alternately A, B. 2v2 uses first two pairs. 15 or 20 kills • 7 min.')+'</small>')
+ modal('<h2>'+T('Tạo phòng','Host match')+'</h2>'+(coopOk?'<h3>🤝 '+T('Cùng săn drone','Co-op drone hunt')+'</h3><div class=row><button id=c2 class=primary>'+T('2 người','2 players')+'</button><button id=c3>3</button><button id=c4>4</button></div><p>'+T('Cả đội đánh chung từng đợt, boss có máu chung. Ai gục thì đồng đội hạ 3 drone để cứu. Chương ','Clear each wave together, bosses share one health bar. Teammates down 3 drones to revive you. Chapter ')+chapter+'</p><h3>⚔️ '+T('Đấu nhau','Versus')+'</h3>':'')+'<div class=row><button id=p2>1v1</button><button id=p4>2v2</button><button id=p6>3v3</button></div><p>'+T('Đấu đội cần áo trơn đúng màu. Chỉ để một đối thủ trong khung hình. Hệ thống ước lượng theo màu áo, ánh sáng có thể gây nhầm.','Teams require solid shirts. Keep one player in frame. Lighting affects shirt detection.')+'</p><p>A · '+[0,2,4].map(teamName).join(' / ')+'<br>B · '+[1,3,5].map(teamName).join(' / ')+'</p><small>'+T('Vào lần lượt A, B. 2v2 dùng 4 màu đầu. 15 hoặc 20 điểm • 7 phút.','Join alternately A, B. 2v2 uses first two pairs. 15 or 20 kills • 7 min.')+'</small>')
  for(const n of [2,4,6])$('p'+n).onclick=()=>{size=n;duel(false)}
+ if(coopOk)for(const n of [2,3,4])$('c'+n).onclick=()=>coopEnter('new',n)
 }
 import {makeWave,locate,selectTarget,threat,warningMs,dodgeStrike,resolveStrike,damage,drawShip} from './swarm.mjs?v=c8'
 let strikeEffect=null
@@ -224,7 +225,7 @@ function modal(html){cancelDemo();$('panel').hidden=false;box.innerHTML=html+'<b
 // Back to the home screen even if part of the clean-up fails (it must never leave the player stuck).
 function leave(){try{stop()}catch(e){console.warn('stop',e)}$('game').hidden=$('panel').hidden=true;$('home').hidden=false;try{home()}catch(e){console.warn('home',e)}}
 function sound(f){try{openAudio();if(muted||!ac||f===420)return;let q=ac.createOscillator(),v=ac.createGain();q.connect(v).connect(ac.destination);q.frequency.value=f;q.frequency.exponentialRampToValueAtTime(65,ac.currentTime+.15);v.gain.value=.11;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);q.start();q.stop(ac.currentTime+.2)}catch{}}
-function stop(){$('game').hidden=$('panel').hidden=true;$('home').hidden=false;try{music.stop();vfx.clear()}catch{};cv.style.transform='';tracker=null;try{reel?.finish()}catch{};reel=null;if(ac)ac.clip=null;try{home()}catch(e){console.warn('home',e)};cancelDemo();detach();pauseAt=0;control='touch';window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());video.srcObject=null;try{model?.close()}catch{};model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
+function stop(){clearInterval(coopTimer);coop=null;$('mates').hidden=true;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;try{music.stop();vfx.clear()}catch{};cv.style.transform='';tracker=null;try{reel?.finish()}catch{};reel=null;if(ac)ac.clip=null;try{home()}catch(e){console.warn('home',e)};cancelDemo();detach();pauseAt=0;control='touch';window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());video.srcObject=null;try{model?.close()}catch{};model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
 $('exit').onclick=()=>{
  release()
  popupHelp($('notice').textContent+' · '+$('foe').textContent+'<br>'+guns[me.g][0]+' · '+$('info').textContent+(online?'<br>'+T('Trận vẫn tiếp tục','Match remains live'):''))
@@ -308,9 +309,9 @@ async function duel(join){expand();
  let pending=false;loop=setInterval(async()=>{if(!pending){pending=true;await request('poll');pending=false}},420)
  }catch{if(epoch===id){stop();modal(T('Không mở được camera hoặc mô hình AI. Cho phép camera, kiểm tra mạng và mở bằng Safari hoặc Chrome.','Camera or AI unavailable. Allow camera access, check your network and open in Safari or Chrome.'))}}
 }
-$('join').onclick=(e,pre='')=>{modal('<input inputmode="numeric" maxlength="6" placeholder="000000" value="'+pre+'"><button class="primary" id="go">'+T('Vào phòng','Join room')+'</button>');$('go').onclick=()=>{code=box.querySelector('input').value.trim();if(/^\d{6}$/.test(code))duel(true);else box.querySelector('input').style.borderColor='coral'}}
+$('join').onclick=(e,pre='')=>{modal('<input inputmode="numeric" maxlength="6" placeholder="000000" value="'+pre+'"><button class="primary" id="go">'+T('Vào phòng','Join room')+'</button>');$('go').onclick=()=>{code=box.querySelector('input').value.trim();if(/^\d{6}$/.test(code))coopOk?coopEnter('join',0,code):duel(true);else box.querySelector('input').style.borderColor='coral'}}
 $('create').onclick=host
-$('guide').onclick=()=>modal('<h2>'+T('Điều khiển','Controls')+'</h2><p>'+T('Cầm dọc hoặc ngang. Có thể xoay máy giữa trận. Chạm bia để tập bắn. Cho phép chuyển động, xoay thử rồi săn drone theo mũi tên vàng. Bắn lõi sáng gây sát thương gấp đôi. Drone đỏ sắp bắn, nghiêng máy hoặc chạm NÉ. Đứng tại chỗ, tránh cầu thang và xe cộ.','Play upright or sideways. Rotate at any time. Tap targets to practice. Allow motion, test your turn and follow the amber arrow. Hit the glowing core for double damage. Tilt or tap DODGE when a drone turns red. Stay still away from stairs and traffic.')+'</p><p>'+T('Giữ BẮN với VOLT 24. Chạm ⇄ để chuyển, bấm NẠP để nạp đạn. Chạm vật phẩm hoặc ngắm 0,7 giây. Thùng súng thay khẩu đang cầm. Khi đấu mạng, chạm trực tiếp vào vật phẩm.','Hold FIRE with VOLT 24. Tap ⇄ to switch, tap LOAD to reload. Tap a crate or aim at it for 0.7s. A new gun replaces the active one. In multiplayer, tap the item.')+'</p><p>'+T('Đấu 1v1 bằng mã 6 số. AI ước lượng vùng trúng. Trúng đầu mất 100 máu.','Join a duel with six digits. AI estimates hit zones. Headshots deal 100.')+'</p><p><b>📌 '+T('Ghi đối thủ','Mark opponent')+'</b><br>'+T('Khi đông người, ngắm vào đối thủ rồi bấm 📌 một lần để game nhớ quần áo người đó. Tâm ngắm sẽ hiện ĐỐI THỦ (đỏ) hoặc KHÔNG PHẢI ĐỐI THỦ (xám, bắn không tính). Nhiều đối thủ thì ngắm từng người và bấm thêm. Giữ 📌 1 giây để xoá. Nên mặc áo khác màu nhau.','With other people around, aim at your opponent and tap 📌 once so the game remembers their clothes. The crosshair shows OPPONENT (red) or NOT A TARGET (grey, shots don\'t count). Tap again for each opponent. Hold 📌 for 1s to clear. Wear different coloured tops.')+'</p>')
+$('guide').onclick=()=>modal('<h2>'+T('Điều khiển','Controls')+'</h2><p>'+T('Cầm dọc hoặc ngang. Có thể xoay máy giữa trận. Chạm bia để tập bắn. Cho phép chuyển động, xoay thử rồi săn drone theo mũi tên vàng. Bắn lõi sáng gây sát thương gấp đôi. Drone đỏ sắp bắn, nghiêng máy hoặc chạm NÉ. Đứng tại chỗ, tránh cầu thang và xe cộ.','Play upright or sideways. Rotate at any time. Tap targets to practice. Allow motion, test your turn and follow the amber arrow. Hit the glowing core for double damage. Tilt or tap DODGE when a drone turns red. Stay still away from stairs and traffic.')+'</p><p>'+T('Giữ BẮN với VOLT 24. Chạm ⇄ để chuyển, bấm NẠP để nạp đạn. Chạm vật phẩm hoặc ngắm 0,7 giây. Thùng súng thay khẩu đang cầm. Khi đấu mạng, chạm trực tiếp vào vật phẩm.','Hold FIRE with VOLT 24. Tap ⇄ to switch, tap LOAD to reload. Tap a crate or aim at it for 0.7s. A new gun replaces the active one. In multiplayer, tap the item.')+'</p><p>'+T('Đấu 1v1 bằng mã 6 số. AI ước lượng vùng trúng. Trúng đầu mất 100 máu.','Join a duel with six digits. AI estimates hit zones. Headshots deal 100.')+'</p><p><b>🤝 '+T('Cùng săn drone','Co-op hunt')+'</b><br>'+T('Tạo phòng → Cùng săn drone (2–4 người), gửi mã cho bạn. Cả đội qua từng đợt cùng nhau, boss có máu chung nên càng đông bắn càng nhanh. Ai gục thì đồng đội hạ 3 drone để cứu.','Host → Co-op hunt (2–4 players) and share the code. The team clears each wave together and bosses share one health bar. If you go down, teammates revive you with 3 kills.')+'</p><p><b>🎬 Clip</b><br>'+T('Bật “Quay clip khoảnh khắc” trước trận: game tự giữ đoạn ~12 giây hay nhất để bạn lưu hoặc đăng TikTok, Zalo.','Turn on the clip option before a hunt: the game keeps your best ~12 seconds to save or post.')+'</p><p><b>📌 '+T('Ghi đối thủ','Mark opponent')+'</b><br>'+T('Khi đông người, ngắm vào đối thủ rồi bấm 📌 một lần để game nhớ quần áo người đó. Tâm ngắm sẽ hiện ĐỐI THỦ (đỏ) hoặc KHÔNG PHẢI ĐỐI THỦ (xám, bắn không tính). Nhiều đối thủ thì ngắm từng người và bấm thêm. Giữ 📌 1 giây để xoá. Nên mặc áo khác màu nhau.','With other people around, aim at your opponent and tap 📌 once so the game remembers their clothes. The crosshair shows OPPONENT (red) or NOT A TARGET (grey, shots don\'t count). Tap again for each opponent. Hold 📌 for 1s to clear. Wear different coloured tops.')+'</p>')
 const icon=path=>'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
 const fireIcon=icon('M5 22L17 10L22 15L10 27ZM19 8Q23 3 29 3Q29 9 24 13ZM4 25L7 28M3 16L11 8M16 29L24 21')
 const reloadIcon=icon('M26 12A11 11 0 1 0 26 21M26 4V12H18M14 13L16 10L18 13V21H14Z')
@@ -396,7 +397,7 @@ if(window.PHOTON_STATIC){
  $('create').parentElement.hidden=true
  fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"a":"ping"}'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j?.ok)return
-  window.PHOTON_STATIC=0;serverOn=true;$('create').parentElement.hidden=false;home()
+  window.PHOTON_STATIC=0;serverOn=true;coopOk=!!j.coop;$('create').parentElement.hidden=false;home()
  }).catch(()=>{})
 }
 let rotatingUntil=0
@@ -501,7 +502,7 @@ async function probe(camera,which='pose'){
  window.addEventListener('devicemotion',track)
  calibrate(camera,permission,which)
 }
-$('drone').onclick=()=>{chapter=Math.min(chapter,unlocked());campaign=true;horde=recording=false;modal('<h2>'+T('Săn 360°','360° hunt')+'</h2><div class=row><button class=primary id=waves>'+T('Drone ×10','Drone ×10')+'</button><button id=zombies>Zombie</button><button id=quick>'+T('Nhanh • 90 giây','Sprint • 90s')+'</button></div><div class=chapters>'+CH.map((c,i)=>'<button id=ch'+(i+1)+(i+1===chapter?' class=primary':'')+(i+1>unlocked()?' disabled':'')+'>'+(i+1>unlocked()?'🔒 ':'')+T('Chương ','Ch. ')+(i+1)+'<small>'+T(c.vi,c.en)+'</small></button>').join('')+'</div><p>'+T('Đứng ở chỗ trống. Ngắm đầu Zombie hoặc lõi Drone để nhân đôi sát thương. Khi báo đỏ, bấm NÉ. Quay lưng vẫn trúng đòn.','Stay in a clear spot. Aim at heads or drone cores for double damage. Tap DODGE on red. Turning away does not stop attacks.')+'</p>'+(supported()?'<label><input type=checkbox id=capture> '+T('Lưu pha hay nhất • tối đa 10 giây, gồm hình camera, chỉ trên máy','Best clip • up to 10s, includes camera, on device only')+'</label>':'')+'<button class=primary id=ar>'+T('Camera + xoay 360°','Camera + 360°')+'</button><div class=row><button id=virtual>'+T('360° không camera','360° without camera')+'</button><button id=sim>'+T('Tập bằng tay','Touch practice')+'</button></div>'+(ios()&&!installed()?'<p>'+installHelp()+'</p>':''))
+$('drone').onclick=()=>{chapter=Math.min(chapter,unlocked());campaign=true;horde=false;recording=supported()&&localStorage.photonClip!=='0';modal('<h2>'+T('Săn 360°','360° hunt')+'</h2><div class=row><button class=primary id=waves>'+T('Drone ×10','Drone ×10')+'</button><button id=zombies>Zombie</button><button id=quick>'+T('Nhanh • 90 giây','Sprint • 90s')+'</button></div><div class=chapters>'+CH.map((c,i)=>'<button id=ch'+(i+1)+(i+1===chapter?' class=primary':'')+(i+1>unlocked()?' disabled':'')+'>'+(i+1>unlocked()?'🔒 ':'')+T('Chương ','Ch. ')+(i+1)+'<small>'+T(c.vi,c.en)+'</small></button>').join('')+'</div><p>'+T('Đứng ở chỗ trống. Ngắm đầu Zombie hoặc lõi Drone để nhân đôi sát thương. Khi báo đỏ, bấm NÉ. Quay lưng vẫn trúng đòn.','Stay in a clear spot. Aim at heads or drone cores for double damage. Tap DODGE on red. Turning away does not stop attacks.')+'</p>'+(supported()?'<label><input type=checkbox id=capture'+(recording?' checked':'')+'> '+T('Quay clip khoảnh khắc hay nhất (lưu trên máy, chia sẻ được)','Save my best moment as a clip (on device, shareable)')+'</label>':'')+'<button class=primary id=ar>'+T('Camera + xoay 360°','Camera + 360°')+'</button><div class=row><button id=virtual>'+T('360° không camera','360° without camera')+'</button><button id=sim>'+T('Tập bằng tay','Touch practice')+'</button></div>'+(ios()&&!installed()?'<p>'+installHelp()+'</p>':''))
 }
 box.addEventListener('click',e=>{
  const chb=e.target.closest?.('[id^=ch]')
@@ -510,7 +511,7 @@ box.addEventListener('click',e=>{
  campaign=e.target.id!=='quick';horde=e.target.id==='zombies';$('zombies').classList.toggle('primary',horde)
  $('waves').classList.toggle('primary',campaign&&!horde);$('quick').classList.toggle('primary',!campaign)
  }
- if($('capture'))recording=$('capture').checked
+ if($('capture')){recording=$('capture').checked;localStorage.photonClip=recording?'1':'0'}
  if(['sim','ar','virtual'].includes(e.target.id))lastPlay=e.target.id
  if(e.target.id==='again')e.target.id=lastPlay||'sim'
  if(e.target.id==='sim')chooseControl('touch')
@@ -544,7 +545,7 @@ function begin(){
  $('fire').innerHTML=fireIcon+T('BẮN','FIRE')
  $('exit').ariaLabel=T(online?'Menu':'Tạm dừng',online?'Menu':'Pause');$('full').ariaLabel=T('Toàn màn hình','Full screen')
  $('dodge').hidden=mode!=='drone'
- $('mark').hidden=!online;markLabel()
+ $('mark').hidden=!online;markLabel();$('game').classList.toggle('coop',!!coop)
  setZoom(1);resize()
  if(mode==='drone'&&recording){
  try{if(ac)ac.clip=ac.createMediaStreamDestination();reel=record(cv,video,ac?.clip)}catch{if(ac)ac.clip=null;recording=false;tell(T('Không thể quay','Cannot record'))}
@@ -635,7 +636,7 @@ async function action(a,z){
  if(mode==='drone'&&z!=='miss'){
  const loss=damage(bot,other.loss)
  // act clamps HP at zero, use the pre-shot value when applying armor.
- other.hp=Math.max(0,priorHP-loss)
+ other.hp=Math.max(0,priorHP-loss);if(coop&&bot.boss)coop.dmg+=Math.min(loss,priorHP)
  other.loss=loss;other.hit=z
  }
  if(z!=='miss')confirmHit(other)
@@ -660,7 +661,7 @@ async function action(a,z){
  if(fleet.length){bot=selectTarget(fleet);other=bot}
  else if(!campaign)spawn()
  else{
- award(5,15);held=false;intermission=Date.now()+1450
+ award(5,15);held=false;intermission=Date.now()+1450;if(coop)coop.cleared=wave
  tell(wave===10?T('ĐÃ HẠ BOSS','BOSS DOWN'):T('QUA ĐỢT ','WAVE CLEAR ')+wave+'  +6 HP')
  if(wave<10){me.hp=Math.min(100,me.hp+6);me.res=Math.min(72,me.res+8)}
  }
@@ -735,6 +736,7 @@ function spawn(){
  fleet=makeWave(wave,yaw,t,campaign?0:++sequence,campaign&&!horde?chapter:1)
  if(campaign&&!horde)for(const b of fleet)if(b.boss){b.vi=CH[chapter-1].boss;b.en=CH[chapter-1].bossEn}
  bot=fleet[0];other=bot;attacker=null;intermission=0;lootAt=0
+ if(coop)for(const b of fleet)if(b.boss){coop.bossLife=b.life;b.life=b.hp=b.life*Math.max(1,coop.active||1)}
  if(horde)for(const b of fleet){
  b.vi=b.boss?'Chúa dung nham':b.kind==='G'?'Quỷ đá':'Xác sống'
  b.en=b.boss?'Magma lord':b.kind==='G'?'Golem':'Zombie'
@@ -751,6 +753,95 @@ function explode(x,y,big=false){
  vfx.boom(x,y,big?2:1,big?'#ff6a3d':'#7ff6ff');vfx.vibrate(big?[60,40,90]:35)
  for(let i=0;i<32;i++)parts.push({x,y,v:Math.random()*6-3,u:Math.random()*6-3,b:Date.now()})
 
+}
+// ---------- Co-op drone hunt (Làm Chơi room server, kind 'coop') ----------
+// Each phone fights its own drones; the server shares the team's wave, the boss health pool and rescues.
+async function coopCall(a,extra={}){
+ const res=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'coop',a,key,code,...extra}),signal:timeout(6000)})
+ return res.json()
+}
+function coopName(){return profile.name||(coop?.index!=null?T('Người chơi ','Player ')+(coop.index+1):'')}
+async function coopEnter(a,n,joinCode){
+ expand();clearInterval(coopTimer);const id=++epoch
+ key=crypto.randomUUID();code=joinCode||'';coop={dmg:0,cleared:0,saved:0,active:1,wave:1,ps:[],fails:0}
+ modal(T('Đang vào phòng…','Joining room…'))
+ let s
+ try{s=await coopCall(a,{size:n,chapter:unlocked(),r:{name:coopName()}})}catch{s={error:'net'}}
+ if(id!==epoch)return
+ if(s.error==='duel'||(a==='join'&&!s.error&&!s.coop)){coop=null;return duel(true)}
+ if(s.error||!s.coop){coop=null;return modal(s.error==='started'?T('Phòng đã bắt đầu chơi.','This room already started.'):s.error==='net'?T('Mất kết nối. Hãy thử lại.','Connection lost. Please retry.'):T('Phòng đầy, sai mã hoặc hết hạn.','Room full, invalid or expired.'))}
+ code=s.code;coop.index=s.index;coop.size=s.size;coop.count=s.count;coop.ps=s.ps;coop.chapter=s.chapter;coopLobby();coopApply(s)
+ coopTimer=setInterval(coopSync,1000)
+}
+function coopLobby(){
+ if(!coop)return
+ modal('<h2>🤝 '+T('Cùng săn drone','Co-op hunt')+'</h2><strong>'+code+'</strong><p id=cseats></p><input id=cname maxlength=18 placeholder="'+T('Tên của bạn','Your name')+'" value="'+(profile.name||'').replace(/["<>&]/g,'')+'"><button class=primary id=invite>'+T('📨 Mời bạn vào phòng','📨 Invite a friend')+'</button><small id=invited></small>'+(coop.index===0?'<button id=cgo disabled>▶ '+T('Bắt đầu','Start')+'</button>':'<p>'+T('Đợi chủ phòng bấm Bắt đầu…','Waiting for the host to start…')+'</p>'))
+ $('invite').onclick=async()=>{
+  const link=location.origin+'/?room='+code,text=T('Vào săn drone cùng mình! Mã phòng ','Hunt drones with me! Room code ')+code
+  try{if(navigator.share){await navigator.share({title:'Bắn Ánh Sáng',text,url:link});return}}catch(e){if(e?.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+' • '+link);$('invited').textContent=T('Đã chép link, dán vào Zalo/Messenger để gửi bạn','Link copied, paste it to your friend')}
+  catch{$('invited').textContent=link}
+ }
+ $('cname').onchange=()=>{const v=$('cname').value.trim().slice(0,18);if(v){profile.name=v;save()}}
+ if($('cgo'))$('cgo').onclick=()=>coopCall('go').then(coopApply).catch(()=>{})
+ coopSeats()
+}
+function coopSeats(){
+ if(!$('cseats')||!coop)return
+ $('cseats').innerHTML='<span class=seats>'+Array.from({length:coop.size},(_,i)=>'<i class="'+(i<coop.count?'in':'')+'"></i>').join('')+'</span> '+coop.count+'/'+coop.size+'<br>'+coop.ps.map(p=>p.name).join(' · ')+'<br><small>'+T('Chương ','Chapter ')+coop.chapter+' · '+T(CH[coop.chapter-1].vi,CH[coop.chapter-1].en)+'</small>'
+ if($('cgo'))$('cgo').disabled=coop.count<2
+}
+function coopApply(s){
+ if(!coop||!s?.coop)return
+ const was=coop.start
+ Object.assign(coop,{index:s.index,size:s.size,count:s.count,start:s.start,chapter:s.chapter,ps:s.ps,done:s.done,wave:s.wave})
+ coop.active=Math.max(1,s.ps.filter(p=>p.on).length)
+ if(!was&&s.start){
+  // Everyone picks how to aim, then the hunt begins (wave 1 starts right away on each phone).
+  chapter=s.chapter;campaign=true;horde=false;recording=false
+  modal('<h2>'+T('Vào trận!','Let\'s go!')+'</h2><p>'+s.ps.map(p=>p.name).join(' · ')+'</p>'+(profile.name?'':'<input id=cname maxlength=18 placeholder="'+T('Tên của bạn (không bắt buộc)','Your name (optional)')+'">')+(supported()?'<label><input type=checkbox id=capture'+(localStorage.photonClip!=='0'?' checked':'')+'> '+T('Quay clip khoảnh khắc hay nhất','Save my best moment as a clip')+'</label>':'')+'<button class=primary id=ar>'+T('Camera + xoay 360°','Camera + 360°')+'</button><div class=row><button id=virtual>'+T('360° không camera','360° without camera')+'</button><button id=sim>'+T('Tập bằng tay','Touch practice')+'</button></div>')
+  recording=!!$('capture')?.checked
+  if($('cname'))$('cname').onchange=()=>{const v=$('cname').value.trim().slice(0,18);if(v){profile.name=v;save()}}
+ }
+ if(!active)coopSeats()
+ if(active&&mode==='drone'){
+  const mine=s.ps[s.index]
+  if(!me.hp&&mine&&mine.saved>coop.saved){coop.saved=mine.saved;me.hp=50;tell(T('ĐỒNG ĐỘI ĐÃ CỨU BẠN!','A TEAMMATE REVIVED YOU!'));vfx.vibrate([30,30,60])}
+  const boss=fleet.find(b=>b.boss)
+  if(boss&&s.bossWave===wave&&s.bossMax){
+   boss.life=s.bossMax;boss.hp=Math.max(0,Math.min(boss.hp,s.boss-coop.dmg))
+   if(!boss.hp)coopBossDown(boss)
+  }
+ }
+}
+// The shared boss fell to a teammate's shot: finish it here too.
+function coopBossDown(b){
+ explode(b.x||w/2,b.y||h/3,true);score+=600;award(20,50);reel?.mark(15)
+ fleet=fleet.filter(x=>x!==b);if(attacker===b)attacker=null
+ if(fleet.length){bot=selectTarget(fleet);other=bot}
+ else{award(5,15);held=false;intermission=Date.now()+1450;coop.cleared=wave;tell(T('CẢ ĐỘI HẠ BOSS!','TEAM DOWNED THE BOSS!'))}
+}
+async function coopSync(){
+ if(!coop||coop.busy)return
+ coop.busy=true
+ const playing=active&&mode==='drone',sent=coop.dmg,boss=playing&&fleet.find(b=>b.boss)
+ try{
+  const s=await coopCall('poll',playing?{r:{name:coopName(),score,kills:stats.kills,cleared:coop.cleared,hp:me.hp,saved:coop.saved},dmg:sent,bossWave:boss?wave:0,bossLife:boss?coop.bossLife:0}:{r:{name:coopName()}})
+  if(!coop)return
+  if(s.error){if(s.error!=='busy'){stop();modal(T('Phòng đã đóng hoặc hết hạn.','The room closed or expired.'))}return}
+  coop.dmg-=sent;coop.fails=0;coopApply(s);if(active)coopMates()
+ }catch{if(coop&&++coop.fails>8){stop();modal(T('Mất kết nối. Hãy thử lại.','Connection lost. Please retry.'))}}
+ finally{if(coop)coop.busy=false}
+}
+function coopMates(){
+ const el=$('mates');if(!coop||!el)return
+ el.hidden=false
+ const total=coop.ps.reduce((t,p)=>t+p.score,0)
+ el.innerHTML='<b>🤝 '+total+'</b>'+coop.ps.map((p,i)=>i===coop.index?'':'<span class="'+(p.down?'down':p.on?'':'off')+'">'+p.name+' '+(p.down?'💀':'❤'+p.hp)+' · '+p.score+'</span>').join('')
+}
+function coopResult(){
+ const ps=[...coop.ps].map((p,i)=>({...p,me:i===coop.index})).sort((a,b)=>b.score-a.score),total=ps.reduce((t,p)=>t+p.score,0)
+ return '<div class=teamres><p>🤝 '+T('Điểm cả đội ','Team score ')+'<b>'+total+'</b>'+(coop.done==='won'?' · '+T('Cả đội qua 10 đợt!','Team cleared all 10 waves!'):'')+'</p>'+ps.map((p,i)=>'<p'+(p.me?' class=me':'')+'>'+(i+1)+'. '+p.name+' — '+p.score+' · '+T('hạ ','kills ')+p.kills+'</p>').join('')+'</div>'
 }
 // ---------- Weekly ranking (Làm Chơi server: /api/scores) ----------
 var lastPlay='',serverOn=false
@@ -806,7 +897,7 @@ function nextGoal(){
  return '<p class=goal>'+(left>0?T('Còn ','Need ')+left+' 🪙 '+T('nữa để mua ','more for ')+guns[g][0]:'✅ '+T('Đủ xu mua ','You can buy ')+guns[g][0]+T(' trong Kho súng!',' in the Armory!'))+'</p>'
 }
 function finish(){
- const pending=reel?.finish();reel=null
+ const pending=reel?.finish();reel=null;const teamBox=coop?coopResult():''
  // Daily missions and chapter progress.
  progress('kills',stats.kills);progress('head',stats.head);progress('boss',stats.boss||0);progress('rounds',1)
  if(campaign&&!horde)progress('wave',victory?10:wave-1,true)
@@ -819,12 +910,12 @@ function finish(){
   unlockedNow='<p>'+T('Thưởng chương ','Chapter bonus ')+'+'+bonus+' 🪙'+(unlockedNow?'<br><b>'+unlockedNow+'</b>':'')+'</p>'
  }
  const record=horde?'hordeBest':campaign?'photonCampaignBest':'droneBest';const best=Math.max(score,Number(localStorage[record])||0);localStorage[record]=best;stop()
- modal('<h2>'+(victory?T('CHIẾN THẮNG • 10/10','VICTORY • 10/10'):campaign?T('Dừng ở đợt ','Reached wave ')+wave+'/10':T('Kết thúc','Round over'))+'</h2>'+(campaign&&!horde?'<small>'+T('Chương ','Chapter ')+chapter+' · '+T(CH[chapter-1].vi,CH[chapter-1].en)+'</small>':'')+'<strong>'+score+'</strong>'+unlockedNow+nextGoal()+'<p>'+T('Hạ ','Kills ')+stats.kills+' · '+T('Trúng lõi ','Core hits ')+stats.head+' · '+T('Chính xác ','Accuracy ')+Math.round(100*stats.hits/Math.max(1,stats.shots))+'% ('+stats.hits+'/'+stats.shots+')</p><p>'+T('Kỷ lục trên máy','Device best')+' • '+best+'</p><div>+'+earn+' 🪙　+'+xp+' XP　·　LV '+level()+'</div><div id=rank></div><div id=clip></div><div class=row><button id=again class=primary>'+T('🔁 Chơi lại','🔁 Play again')+'</button><button id=shareScore>'+T('📤 Chia sẻ','📤 Share')+'</button></div><button id=shopAfter>'+T('Kho súng','Armory')+'</button><button id=board2>'+T('🏆 Xếp hạng tuần','🏆 Weekly ranking')+'</button>')
+ modal('<h2>'+(victory?T('CHIẾN THẮNG • 10/10','VICTORY • 10/10'):campaign?T('Dừng ở đợt ','Reached wave ')+wave+'/10':T('Kết thúc','Round over'))+'</h2>'+(campaign&&!horde?'<small>'+T('Chương ','Chapter ')+chapter+' · '+T(CH[chapter-1].vi,CH[chapter-1].en)+'</small>':'')+'<strong>'+score+'</strong>'+teamBox+unlockedNow+nextGoal()+'<p>'+T('Hạ ','Kills ')+stats.kills+' · '+T('Trúng lõi ','Core hits ')+stats.head+' · '+T('Chính xác ','Accuracy ')+Math.round(100*stats.hits/Math.max(1,stats.shots))+'% ('+stats.hits+'/'+stats.shots+')</p><p>'+T('Kỷ lục trên máy','Device best')+' • '+best+'</p><div>+'+earn+' 🪙　+'+xp+' XP　·　LV '+level()+'</div><div id=rank></div><div id=clip></div><div class=row><button id=again class=primary>'+T('🔁 Chơi lại','🔁 Play again')+'</button><button id=shareScore>'+T('📤 Chia sẻ','📤 Share')+'</button></div><button id=shopAfter>'+T('Kho súng','Armory')+'</button><button id=board2>'+T('🏆 Xếp hạng tuần','🏆 Weekly ranking')+'</button>')
  $('shopAfter').onclick=shop
  $('board2').onclick=()=>board(lbMode)
  const lbMode=horde?'horde':campaign?'drone':'quick',shot={score,wave,victory,chapter,kills:stats.kills,mode:lbMode}
  $('shareScore').onclick=()=>shareCard(shot)
- submitScore(score,lbMode)
+ if(!teamBox)submitScore(score,lbMode)
  const el=$('clip');pending?.then(blob=>present(blob,el,T))
  recording=false
 }
@@ -1040,8 +1131,11 @@ function frame(){
  if(pauseAt){raf=requestAnimationFrame(frame);return}
  let d=Date.now(),t=now()
  if(mode==='drone'){
- if(d>=expiry||!me.hp)return finish()
- if(intermission&&d>=intermission){
+ if(coop?.done){victory=coop.done==='won';return finish()}
+ if(d>=expiry||!me.hp&&!coop)return finish()
+ if(coop&&!me.hp&&d-(coop.told||0)>600){coop.told=d;tell(T('BẠN ĐÃ GỤC • đồng đội hạ 3 drone để cứu','YOU ARE DOWN • teammates need 3 kills'))}
+ if(coop&&intermission&&d>=intermission&&coop.wave<=wave&&d-(coop.told||0)>600){coop.told=d;const ps=coop.ps||[];tell(T('Đợi đồng đội… ','Waiting for team… ')+ps.filter(p=>p.wave>=wave||p.down).length+'/'+ps.filter(p=>p.on).length)}
+ if(intermission&&d>=intermission&&!(coop&&coop.wave<=wave)){
  if(wave===10){victory=true;return finish()}
  wave++;spawn()
  }

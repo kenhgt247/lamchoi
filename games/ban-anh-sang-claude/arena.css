@@ -243,3 +243,20 @@ html,body{overscroll-behavior:none}
 #mark{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);z-index:5;padding:8px 14px;border-radius:99px;border:1px solid #ff8a8a88;background:#1a0b10cc;color:#ffd6d6;font:800 13px Arial;touch-action:none;user-select:none;-webkit-user-select:none}
 #mark:active{background:#5a1420dd}
 @media(orientation:landscape){#mark{top:auto;bottom:calc(env(safe-area-inset-bottom) + 14px)}}
+
+/* 1.8 co-op: teammates strip */
+#mates{position:absolute;z-index:4;pointer-events:none;left:50%;transform:translateX(-50%);top:calc(max(3px,env(safe-area-inset-top)) + 26px);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:92vw;font:700 12px Arial;color:#dff}
+#mates b,#mates span{background:#04121dcc;border:1px solid #57e8ff55;border-radius:12px;padding:2px 8px;white-space:nowrap}
+#mates b{color:#ffd34d;border-color:#ffd34d66}
+#mates .down{color:#ff8b8b;border-color:#ff5a5a88}
+#mates .off{opacity:.45}
+.teamres{margin:6px 0;padding:6px 10px;border:1px solid #57e8ff44;border-radius:12px;background:#04121d88}
+.teamres p{margin:3px 0}
+.teamres .me{color:#ffd34d;font-weight:800}
+#panel h3{margin:10px 0 4px;font-size:15px}
+/* 1.9 clip */
+#clip .cliptitle{margin:8px 0 4px;font-weight:800;color:#ffd34d}
+#clip .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#clip a.btn{display:inline-block;padding:10px 14px;border:1px solid #66eeff66;border-radius:12px}
+#game.coop #hint{margin-top:26px}
+#panel #cname{width:100%;box-sizing:border-box;margin:4px 0}

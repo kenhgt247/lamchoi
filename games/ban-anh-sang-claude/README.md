@@ -35,3 +35,14 @@ Chạy hoàn toàn tĩnh (không cần server): đăng lên Làm Chơi bằng c�
 - 📌 Ghi đối thủ: trong trận online, ngắm vào đối thủ và bấm 📌 một lần. Sau đó chỉ người đó mới tính trúng; tâm ngắm hiện ĐỐI THỦ / KHÔNG PHẢI ĐỐI THỦ. Giữ nút để xoá. Không bấm thì chơi như cũ.
 - Hai người trong khung hình: chọn người gần tâm ngắm nhất.
 - 1.6.1: nút Quay lại luôn về màn hình chính; nút tạo phòng đấu lại.
+
+## 1.8 – Cùng săn drone
+- Tạo phòng → 🤝 Cùng săn drone (2/3/4 người). Đủ người tự bắt đầu, hoặc chủ phòng bấm Bắt đầu khi có từ 2 người.
+- Mỗi máy bắn drone của mình; cả đội sang đợt mới cùng lúc (người xong trước đợi tối đa 25 giây).
+- Boss có máu chung = máu boss × số người, ai bắn cũng trừ vào.
+- Gục thì đồng đội hạ 3 drone để cứu (hồi 50 máu). Cả đội gục là thua.
+- Thanh đồng đội trên màn hình, bảng điểm cả đội khi kết thúc. Cần máy chủ Làm Chơi có src/lib/coop.js (nhánh san-chung).
+
+## 1.9 – Clip khoảnh khắc
+- Tùy chọn quay clip được nhớ và bật sẵn. Hai bộ ghi lệch nhau 6 giây, giữ đoạn 12 giây có nhiều pha hạ drone/boss nhất.
+- Clip có dòng "Chơi miễn phí • photon.lamchoi.app"; nút Chia sẻ kèm link, nút Lưu video.
