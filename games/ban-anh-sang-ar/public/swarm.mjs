@@ -1,4 +1,4 @@
-import {wrap,project,patrol} from './aim.mjs?v=30'
+import {wrap,project,patrol} from './aim.mjs?v=120'
 // Wave plans are deterministic so a player can learn the flanking patterns.
 const plans=['S','SS','SA','SGA','B','ASA','GSG','AASG','AGAG','X']
 const types={
@@ -29,7 +29,7 @@ export function locate(b,t,yaw,pitch,w,h,zoom){
  const lift=Math.sin(age*(b.boss?.66:.89)+b.phase)*.75+Math.sin(age*.49+b.phase)*.25
  const e=Math.max(2,Math.min(18,b.height+lift*(b.boss?4:b.kind==='A'?7:b.height<=5?3:5)))
  const {x,y,delta,behind}=project(a,e,yaw,pitch,w,h,zoom)
- const scale=Math.min(h/430,w/830)*b.size*(1+surge*(b.kind==='A'?.8:b.boss?.21:.36))*Math.min(zoom,b.boss?1.32:2)
+ const scale=Math.min(h/430,w/(h>w?535:830))*b.size*(1+surge*(b.kind==='A'?.8:b.boss?.21:.36))*Math.min(zoom,b.boss?1.32:2)
  const outside=behind||x<w*.18||x>w*.8||y<h*.24||y>h*.70
  const dx=(w/2-x)/scale,dy=(h/2-y)/scale
  const bank=b.sign*Math.cos(phase)*.18
