@@ -10,7 +10,7 @@ header,.row,#rack,#hud,#belt{display:flex;align-items:center;justify-content:spa
 header{grid-column:span 2;border-bottom:1px solid #fff2;letter-spacing:2px;color:var(--c)}
 header b{font:900 italic 16px Arial}header small{margin-left:auto;color:#aac4d9}
 header button,#rack button{padding:6px 14px;min-height:32px}
-section,aside,article,#rotate{display:flex;flex-direction:column;justify-content:center;text-align:center;align-items:center}
+section,aside,article{display:flex;flex-direction:column;justify-content:center;text-align:center;align-items:center}
 section{min-height:0}
 h1{font:1000 italic min(5.4vw,9dvh)/1 Arial;letter-spacing:-1.8px;margin:0}
 em{color:var(--c)}
@@ -25,15 +25,10 @@ aside>*,.row>*{width:100%}
 aside button{padding:clamp(8px,3dvh,20px) 4px;font-size:clamp(12px,1.7vw,18px)}
 .primary{background:linear-gradient(110deg,#ffe583,#ffa932);color:#171302;box-shadow:0 5px 26px #ffbb4422;border:none;font-weight:900;font-size:clamp(16px,2.1vw,23px)}
 #guide{background:transparent;border:0;padding:2px;color:var(--c);min-height:24px}
-#panel,#game,video,canvas,#rotate{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;touch-action:none}
+#panel,#game,video,canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;touch-action:none}
 #panel{display:grid;place-items:center;background:#020811de;z-index:6}
 article{border:1px solid #41586e;border-radius:16px;background:#101d30;padding:18px;width:min(90%,520px);max-height:95dvh;overflow:auto;justify-content:flex-start;gap:10px}
 article button{width:100%}h2{margin:0}article strong{font-size:36px;letter-spacing:6px;color:var(--c)}
-#rotate{display:none;background:radial-gradient(circle at center,#12344d,#040d17);gap:10px;z-index:10;font-size:22px}
-#rotate div{font-size:90px;color:var(--c);animation:turn 2s infinite}
-@keyframes turn{50%,90%{rotate:90deg}}
-@media(orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
-@media(orientation:portrait) and (pointer:fine){main{display:flex;flex-direction:column;justify-content:center}section{height:45vh}header{padding-bottom:10px}}
 #game{isolation:isolate;overflow:hidden;background:black;touch-action:none}
 #game:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 15vh #00111c99;z-index:-1}
 video{z-index:-3}canvas{z-index:-2}
@@ -65,7 +60,6 @@ i{display:block;height:5px;margin-top:4px;background:#fff2}i span{display:block;
 #belt small{position:absolute;top:4px;right:4px;color:#ccc}
 @media(max-height:350px){aside{gap:4px}aside button{min-height:34px}#hint{top:20%}#reload{right:calc(var(--in) + 1.48 * var(--r))}}
 #dodge{left:calc(var(--in) + 2vw);bottom:calc(27% + var(--r));font-size:12px;color:var(--sun)}
-@media(orientation:portrait) and (hover:none){#rotate{display:flex}}
 @media(max-width:700px) and (orientation:landscape){#belt button{width:16vw}#belt small{top:auto;bottom:3px;right:3px}#belt strong{bottom:14px}#belt{left:47%}#loot{max-width:21vw}#info{bottom:calc(var(--floor) + var(--r) + 1px)}}
 #notice:disabled{opacity:1;pointer-events:none;border:0}
 #hud #notice:enabled{color:#ffda6e;border:1px solid #ffcd5e99;font-size:clamp(11px,1.5vw,15px);padding:5px 9px}
@@ -165,3 +159,41 @@ html,body{overscroll-behavior:none}
 #panel article>*{flex-shrink:0}
 @media(max-height:440px){aside{gap:6px}aside button{padding:6px 3px;min-height:36px}#note{margin:2px}}
 #game.duel #hint{top:max(37px,10%)}
+@media (orientation:portrait) {
+ main{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(8px,2dvh,22px);padding:max(10px,env(safe-area-inset-top)) 5vw var(--floor);background:radial-gradient(ellipse at 45% 32%,#224862,transparent 49%),linear-gradient(160deg,#09192b,#040c17)}
+ main>*{flex-shrink:0;width:min(100%,520px)}
+ header{gap:6px;letter-spacing:.4px;padding-bottom:9px}
+ header b{font-size:clamp(11px,3.6vw,16px)}
+ header small{font-size:clamp(8px,2.3vw,12px);white-space:nowrap}
+ header button{min-height:36px;padding:6px 9px;font-size:12px}
+ section{height:clamp(210px,42dvh,440px)}
+ h1{font-size:min(9.6vw,53px);letter-spacing:-1.4px}
+ #art{height:57%}
+ #rack{width:92%}
+ #stats,#note{font-size:12px;margin:4px 0}
+ aside{gap:clamp(7px,1.3dvh,15px)}
+ aside button{font-size:15px;padding:clamp(10px,1.7dvh,18px) 2px;min-height:44px}
+ #drone{font-size:19px}
+ article{max-height:calc(98dvh - env(safe-area-inset-top) - var(--floor));padding:14px;gap:9px}
+ article p{font-size:13px}article .row{gap:6px}article .row button{padding:11px 4px;font-size:13px}
+ #game{--r:clamp(56px,16.5vw,76px);--side:4vw;--edge:5vw;--top:max(10px,env(safe-area-inset-top));--thumb:calc(var(--floor) + 5dvh)}
+ #hud button,#game.duel #loot{top:var(--top)}
+ #game #you,#game #ammo{top:calc(var(--top) + 58px);width:48px;line-height:1.25;text-shadow:0 1px 3px #000}
+ #game #you i,#game #ammo i{height:clamp(60px,12dvh,110px);width:5px}
+ #game.hunt #flight,#game.duel #notice{top:calc(var(--top) + 10px);max-width:64vw;font-size:11px;line-height:16px;text-align:center;white-space:normal}
+ #game #hint,#game.hunt #hint,#game.duel #hint{top:calc(var(--top) + 58px);max-width:64vw;white-space:normal;line-height:1.4;font-size:12px}
+ #game #bang,#game.hunt #bang{top:24%;font-size:clamp(14px,4vw,20px)}
+ #game #zoom,#game #fire{bottom:var(--thumb)}
+ #game #reload,#game #swap,#game #dodge{bottom:calc(var(--thumb) + var(--r) + 16px)}
+ #game #fire:before{border:1.5px solid #ffe3a4;background:#6b411d45}
+ #game .round{font-size:10px}
+ #bench{height:min(23dvh,54vw)}
+}
+@media (orientation:portrait) {
+ #game .round:before{background:#07131b66}
+ #game #fire:before{background:#64371873;box-shadow:0 0 0 2px #23150559}
+ #game #reload:disabled{opacity:.54}
+ #game #reload:not(:disabled):before{border-color:#ffe3a4}
+ #game #dodge:before{background:#ac3008ac}
+ #game #zoom.on:before{background:#156982aa}
+}
