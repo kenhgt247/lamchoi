@@ -5,7 +5,7 @@
 // View space: camera at the origin looking down -z, metres. Weapon space: muzzle towards -z, up +y.
 import * as THREE from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
-import {muzzle as flashAt} from './fx.mjs?v=c11'
+import {muzzle as flashAt} from './fx.mjs?v=c29'
 
 // Per gun: file, hip placement (view space, metres / radians), right-hand grip (weapon space).
 // grip.pos = wrist, grip.fingers = direction of the straight fingers, grip.thumb = thumb side.
@@ -180,8 +180,8 @@ export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
  const p=1-sat(load),dip=load>0?smooth(p/.2)-smooth((p-.75)/.25):0
  const b=Math.sin(time*.0021),c=Math.sin(time*.0013)
  const O=h>w?FP.portrait:FP.landscape
- holder.position.set(O.move[0]+G.pos[0]+c*.0015-sx*.05,O.move[1]+G.pos[1]+b*.002-dip*.13-sw*.25-sy*.05,O.move[2]+G.pos[2]+kick*.035)
- holder.rotation.set(G.pitch+kick*.07+dip*.12-sw*.6+b*.004-sy,G.yaw-sx-dip*.2,G.roll+dip*.8+c*.006,'YXZ')
+ holder.position.set(O.move[0]+G.pos[0]+c*.0015-sx*.05,O.move[1]+G.pos[1]+b*.002-dip*.04-sw*.25-sy*.05,O.move[2]+G.pos[2]+kick*.035)
+ holder.rotation.set(G.pitch+kick*.07+dip*.1-sw*.6+b*.004-sy,G.yaw-sx-dip*.08,G.roll+dip*.38+c*.006,'YXZ')
  holder.updateMatrixWorld(true)
  const toW=v=>holder.localToWorld(v.clone()),o=toW(new THREE.Vector3())
  const dir=v=>toW(V(v)).sub(o)
@@ -194,7 +194,14 @@ export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
  if(G.left){
   // Viewmodel cheat used by every FPS: the support arm's shoulder slides forward so the hand
   // can reach the handguard without stretching (the shoulder itself is never on screen).
-  const T=toW(V(G.left.pos));slide(bones.UpperArmL,T,G.left.reach||.88)
+  let T=toW(V(G.left.pos))
+  if(load>0){
+   const M=V(G.mag||[0,-0.03,-0.05]),D=M.clone().add(new THREE.Vector3(-0.015,-0.1,0.02)),H=V(G.left.pos)
+   const k=p<.18?smooth(p/.18):p<.62?1:1-smooth((p-.62)/.38)       // hand at the magazine
+   const pull=p<.18?0:p<.38?smooth((p-.18)/.2):p<.5?1:1-smooth((p-.5)/.14) // magazine out and back in
+   T=toW(H.clone().lerp(M.clone().lerp(D,pull),k))
+  }
+  slide(bones.UpperArmL,T,G.left.reach||.88)
   reach('L',G.left,T,dir(G.left.fingers),dir(G.left.thumb))
  }
  else bones.UpperArmL.scale.setScalar(1e-4)

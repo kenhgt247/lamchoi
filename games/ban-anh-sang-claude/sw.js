@@ -1,5 +1,5 @@
 // Offline cache for Bắn Ánh Sáng. Bump VERSION when files change.
-const VERSION='bas-c28'
+const VERSION='bas-c29'
 const CORE=['/','/aim.mjs','/arena.css','/duel.mjs','/feedback.mjs','/field.mjs','/fpv.mjs','/fx.mjs','/gun.mjs','/highlight.mjs','/icons/apple-touch-icon.png','/icons/favicon-32.png','/icons/icon-192.png','/icons/icon-512.png','/icons/icon.svg','/manifest.webmanifest','/models/arms_military.glb','/models/pistol.glb','/models/rifle_ak.glb','/models/rifle_m4.glb','/models/rpg.glb','/models/shotgun.glb','/models/smg.glb','/models/sniper.glb','/music.mjs','/recordings.mjs','/render.mjs','/rig.mjs','/rules.mjs','/swarm.mjs','/teams.mjs','/terrain.mjs','/turn.mjs','/vendor/BufferGeometryUtils.js','/vendor/GLTFLoader.js','/vendor/three.core.min.js','/vendor/three.module.min.js']
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))})
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))})

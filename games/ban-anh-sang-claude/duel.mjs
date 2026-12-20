@@ -1,6 +1,6 @@
 import {requestSensor,cameraTurn} from './turn.mjs?v=120'
 let samples=0,tracker=null
-import {preview,resetRack,drawLoot,monster,corpse,incoming,impact} from './field.mjs?v=c24'
+import {preview,resetRack,drawLoot,monster,corpse,incoming,impact} from './field.mjs?v=c29'
 import {walker,floorPoint,supplySite,roof} from './terrain.mjs?v=c24'
 let siteIndex=0
 import {model as meshOf,equip} from './rig.mjs?v=162'
@@ -136,7 +136,7 @@ function confirmHit(target){
  stats.hits++
  if(target.hit==='head'||target.hit==='core')stats.head++
  if(!target.hp)stats.kills++
- feel.struck(Date.now(),ax,ay,target.loss,!target.hp,target.hit==='head'||target.hit==='core');vfx.sparks(ax,ay,target.hit==='head'||target.hit==='core'?'#ffe27a':'#ffffff',target.hit==='head'||target.hit==='core'?14:7)
+ feel.struck(Date.now(),ax,ay,target.loss,!target.hp,target.hit==='head'||target.hit==='core');vfx.ring(ax,ay,!target.hp);vfx.sparks(ax,ay,target.hit==='head'||target.hit==='core'?'#ffe27a':'#ffffff',target.hit==='head'||target.hit==='core'?14:7)
  if(!target.hp&&mode==='drone')cue(horde?'death':'blast',0,(target.delta||0)/60)
  else cue(target.hp?'hit':'kill')
 }
@@ -145,9 +145,9 @@ import {weapon} from './gun.mjs'
 const $=id=>document.getElementById(id),video=document.querySelector('video'),cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),box=document.querySelector('article')
 let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=false,me,other,code='',key,rev=-1,start=0,offset=0,pose=null,seen=0,model,stream,loop,busy=false,fx=0,hurt=0,msg=0,w,h,ax,ay,score=0,ac,epoch=0,failures=0
 import {viewModel} from './rig.mjs?v=162'
-import * as vfx from './fx.mjs?v=c11'
+import * as vfx from './fx.mjs?v=c29'
 import * as music from './music.mjs?v=c1'
-import {draw as realGun,ready as realReady,load as realLoad,showcase,onReady} from './fpv.mjs?v=c28'
+import {draw as realGun,ready as realReady,load as realLoad,showcase,onReady} from './fpv.mjs?v=c29'
 realLoad()
 import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
@@ -321,7 +321,7 @@ let nextPing=0,verticalTrim=0
 const showControls=$('guide').onclick
 $('guide').onclick=()=>{
  showControls()
- box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.2</small>')
+ box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.3</small>')
  const button=document.createElement('button')
  const label=T('♫ Nghe thử trận đấu','♫ Preview battle audio')
  button.textContent=label
@@ -1026,6 +1026,17 @@ drawCorpses()
  const alert=b===attacker&&left<=warningMs&&!b.avoided
  if(horde)monster(ctx,b,t,alert)
  else drawShip(ctx,b,t,alert)
+ {// Red marker above every target; orange lock ring on the one under the crosshair.
+  const top=horde?b.topY-22:y-58*scale,s=Math.max(5,Math.min(10,8*scale+3))
+  ctx.fillStyle=alert?'#ff2a10':'#ff3d2e';ctx.strokeStyle='#2a0500';ctx.lineWidth=1.5
+  ctx.beginPath();ctx.moveTo(x-s,top-s*1.2);ctx.lineTo(x+s,top-s*1.2);ctx.lineTo(x,top);ctx.closePath();ctx.fill();ctx.stroke()
+  if(b===bot&&b.aimed){
+   const r=horde?b.tall*.14:Math.max(18,34*scale),cy=horde?b.topY+b.tall*(b.giant?.14:.12):y,spin=(Date.now()%26390)/420
+   ctx.save();ctx.strokeStyle='#ffa53d';ctx.shadowColor='#ff8a1e';ctx.shadowBlur=10;ctx.lineWidth=2.5
+   for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(x,cy,r,spin+i*2.094,spin+i*2.094+1.3);ctx.stroke()}
+   ctx.lineWidth=1.2;ctx.globalAlpha=.6;ctx.beginPath();ctx.arc(x,cy,r*1.25,-spin,-spin+5.6);ctx.stroke();ctx.restore()
+  }
+ }
  if(!b.boss&&b.hp<b.life){
  const top=horde?b.topY-8:y-40*scale
  line([x-26,top],[x+26,top],5,'#061325')
@@ -1134,7 +1145,7 @@ function hud(t){
  const status=info+'  ·  '+label+'  ·  '+score
  if($('flight').textContent!==status){
  $('flight').textContent=status
- $('flight').style.backgroundImage=bot.boss&&!intermission?'linear-gradient(90deg,'+bot.color+' 0 '+(100*bot.hp/bot.life)+'%,transparent 0)':'none'
+ $('flight').classList.toggle('boss',!!bot.boss&&!intermission);$('flight').style.backgroundImage=bot.boss&&!intermission?'linear-gradient(90deg,'+bot.color+' 0 '+(100*bot.hp/bot.life)+'%,transparent 0)':'none'
  }
  }
  if(mode!=='drone')$('hint').textContent=!team&&t-start<4500?T('Giữ BẮN với VOLT 24 • Chạm ⇄ để đổi','Hold FIRE with VOLT 24 • Tap ⇄ to swap'):''
@@ -1176,6 +1187,12 @@ function frame(){
  if(zoom===1||load)origin=fps(ctx,w,h,me.g,f,Math.sin(load*Math.PI),sw,d)
  else ring(w/2,h/2,h*.38,'#081421cc',7)}
  feel.effects(ctx,w,h,d,origin,zoom)
+ // Laser sight: a thin green beam from the muzzle to the aim point, brighter near the gun.
+ if(zoom===1&&!load&&!sw&&origin&&mode!=='range'){
+  const [mx,my]=origin,lg=ctx.createLinearGradient(mx,my,ax,ay);lg.addColorStop(0,'rgba(120,255,140,.85)');lg.addColorStop(1,'rgba(120,255,140,.12)')
+  ctx.save();ctx.lineCap='round';ctx.shadowColor='#5dff7a';ctx.shadowBlur=8;ctx.strokeStyle=lg;ctx.lineWidth=2.2
+  ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(ax,ay);ctx.stroke();ctx.shadowBlur=12;ctx.fillStyle='#9dffb0';ctx.beginPath();ctx.arc(ax,ay,2.2,0,7);ctx.fill();ctx.restore()
+ }
  let c=(mode==='drone'?bot.aimed:zone()!=='miss')?'#70ffaf':'#fff'
  if(online&&foes.length&&pose&&performance.now()-seen<500){c=foe?(zone()!=='miss'?'#ff5a5a':'#ffb0b0'):'#8b98a8'
   ctx.font='900 13px Arial';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#000b';const tx=foe?T('ĐỐI THỦ','OPPONENT'):T('KHÔNG PHẢI ĐỐI THỦ','NOT A TARGET')

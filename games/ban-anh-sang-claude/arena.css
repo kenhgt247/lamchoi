@@ -260,3 +260,4 @@ html,body{overscroll-behavior:none}
 #clip a.btn{display:inline-block;padding:10px 14px;border:1px solid #66eeff66;border-radius:12px}
 #game.coop #hint{margin-top:26px}
 #panel #cname{width:100%;box-sizing:border-box;margin:4px 0}
+.hunt #flight.boss{background-size:100% 5px;border:1px solid #ff5a4a88;padding-bottom:6px;color:#ffd9d2;font-weight:800}

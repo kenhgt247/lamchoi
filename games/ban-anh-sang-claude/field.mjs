@@ -75,7 +75,7 @@ export function monster(c,b,t,alert){
  }
  // Glowing eyes, brighter when lunging.
  if(!c.fall&&rise>.9&&!b.behind){
-  const ey=topY+tall*(giant?.1:.085),ex=x+(b.lunge>.075?0:tall*.004),gap=tall*(giant?.03:.022),r=Math.max(1.2,tall*.008)
+  const ey=topY+tall*(giant?.1:.085),ex=x-tall*(b.lunge>.075?.012:.016),gap=tall*(giant?.03:.022),r=Math.max(1.2,tall*.008)
   c.shadowColor='#ff2a10';c.shadowBlur=10+b.lunge*30;c.fillStyle=b.lunge>.075||alert?'#ff3b1a':'#ffb347'
   c.globalAlpha=.85;for(const s of [-1,1]){c.beginPath();c.arc(ex+s*gap,ey,r,0,7);c.fill()}
  }

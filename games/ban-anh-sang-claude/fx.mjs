@@ -27,6 +27,8 @@ export function sparks(x,y,color='#fff3b0',n=8){
 }
 export function flash(color,strength){flashAt=performance.now();flashColor=color;flash.s=strength}
 export function shake(power,ms=260){shakeAt=performance.now()+ms;shakePower=Math.max(shakePower*(shakeAt>performance.now()?1:0),power);shake.ms=ms}
+// Orange lock-on burst where a shot lands (two rings, like a hit marker).
+export function ring(x,y,big=false){const t=performance.now();waves.push({x,y,t,life:big?380:260,r:big?70:42,c:'#ffa53d'},{x,y,t:t+50,life:big?320:220,r:big?44:26,c:'#fff1c2'})}
 export function vibrate(pattern){try{navigator.vibrate?.(pattern)}catch{}}
 export function clear(){parts.length=waves.length=0;shakePower=0}
 
