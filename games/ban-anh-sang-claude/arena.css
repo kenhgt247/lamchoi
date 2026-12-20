@@ -238,3 +238,8 @@ html,body{overscroll-behavior:none}
 .seats{display:inline-flex;gap:5px;vertical-align:middle}
 .seats i{width:14px;height:14px;border-radius:50%;border:2px solid #5febff;display:inline-block}
 .seats i.in{background:#5febff;box-shadow:0 0 8px #5febff}
+
+/* 📌 mark-opponent pill, top centre under the HUD */
+#mark{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);z-index:5;padding:8px 14px;border-radius:99px;border:1px solid #ff8a8a88;background:#1a0b10cc;color:#ffd6d6;font:800 13px Arial;touch-action:none;user-select:none;-webkit-user-select:none}
+#mark:active{background:#5a1420dd}
+@media(orientation:landscape){#mark{top:auto;bottom:calc(env(safe-area-inset-bottom) + 14px)}}

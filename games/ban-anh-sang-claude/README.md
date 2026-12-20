@@ -30,3 +30,8 @@ Chạy hoàn toàn tĩnh (không cần server): đăng lên Làm Chơi bằng c�
 - Phòng online: chấm tròn cho từng chỗ, hiện số người đã vào và "sắp bắt đầu".
 - Chuỗi đăng nhập: 20, 30 … 100 xu, nghỉ một ngày thì tính lại.
 - Sửa lỗi "Mất kết nối" trên iPhone đời cũ (iOS dưới 16).
+
+## 1.7
+- 📌 Ghi đối thủ: trong trận online, ngắm vào đối thủ và bấm 📌 một lần. Sau đó chỉ người đó mới tính trúng; tâm ngắm hiện ĐỐI THỦ / KHÔNG PHẢI ĐỐI THỦ. Giữ nút để xoá. Không bấm thì chơi như cũ.
+- Hai người trong khung hình: chọn người gần tâm ngắm nhất.
+- 1.6.1: nút Quay lại luôn về màn hình chính; nút tạo phòng đấu lại.

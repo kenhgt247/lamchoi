@@ -4,10 +4,10 @@ import {preview,resetRack,drawLoot,monster,incoming,impact} from './field.mjs?v=
 import {walker,floorPoint,supplySite,roof} from './terrain.mjs?v=130'
 let siteIndex=0
 import {model as meshOf,equip} from './rig.mjs?v=162'
-import {colors,shirt} from './teams.mjs'
+import {outfit,alike,colors,shirt} from './teams.mjs'
 import {supported,record,present} from './highlight.mjs?v=120'
 let profile={coins:0,xp:0,kit:{},owned:{}},earn=0,xp=0,horde=false,recording=false,reel=null
-let size=2,team=null,target=-1,ground=null,pickup=null
+let foes=[],foe=false,look=null,lookAt=0,size=2,team=null,target=-1,ground=null,pickup=null
 try{Object.assign(profile,JSON.parse(localStorage.photon10||'{}'))}catch{}
 // Welcome gift and a small daily reward so new players can try the armory soon.
 function gifts(){
@@ -282,7 +282,7 @@ async function request(a,z){
 }
 async function duel(join){expand();
  let id=++epoch
- team=null;target=-1;mode="duel";online=true;me=player();other=player();key=crypto.randomUUID();sound(420)
+ team=null;target=-1;foes=[];foe=false;look=null;mode="duel";online=true;me=player();other=player();key=crypto.randomUUID();sound(420)
  modal(T('Đang mở camera và tải AI…','Opening camera and loading AI…'))
  try{
  let st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:720}},audio:false})
@@ -544,6 +544,7 @@ function begin(){
  $('fire').innerHTML=fireIcon+T('BẮN','FIRE')
  $('exit').ariaLabel=T(online?'Menu':'Tạm dừng',online?'Menu':'Pause');$('full').ariaLabel=T('Toàn màn hình','Full screen')
  $('dodge').hidden=mode!=='drone'
+ $('mark').hidden=!online;markLabel()
  setZoom(1);resize()
  if(mode==='drone'&&recording){
  try{if(ac)ac.clip=ac.createMediaStreamDestination();reel=record(cv,video,ac?.clip)}catch{if(ac)ac.clip=null;recording=false;tell(T('Không thể quay','Cannot record'))}
@@ -587,6 +588,18 @@ $('fire').onpointermove=e=>{
 for(let n of ['pointerup','pointercancel','lostpointercapture'])$('fire').addEventListener(n,()=>held=false)
 $('reload').onclick=()=>action('load')
 $('swap').onclick=()=>action('swap')
+// 📌 Save the person in the crosshair as an opponent. Hold to forget everyone saved.
+function markLabel(){$('mark').innerHTML='📌 '+(foes.length?T('Đối thủ','Opponents')+' · '+foes.length:T('Ghi đối thủ','Mark opponent'))}
+let markHold=0
+$('mark').onpointerdown=()=>{markHold=setTimeout(()=>{markHold=0;foes=[];markLabel();tell(T('Đã xoá, ai cũng là mục tiêu','Cleared: anyone is a target'))},700)}
+$('mark').onpointerup=$('mark').onpointercancel=()=>{if(markHold){clearTimeout(markHold);markHold=0;mark()}}
+$('mark').onclick=e=>{if(e.detail===0)mark()}
+function mark(){
+ if(!look||performance.now()-lookAt>600){tell(T('Hướng tâm ngắm vào đối thủ','Aim at your opponent'));return}
+ if(foes.some(f=>alike(f,look)>=.8)){tell(T('Người này đã được ghi','Already saved'));return}
+ if(foes.length>=5)foes.shift()
+ foes.push(look);foe=true;markLabel();vfx.vibrate(20);tell(T('✓ Đã ghi đối thủ ','✓ Opponent saved ')+foes.length)
+}
 let drop='gun',crate=null
 $('loot').onclick=()=>action('loot',drop)
 cv.onpointerdown=e=>{
@@ -660,8 +673,9 @@ async function action(a,z){
 }
 function dist(x,y,a,b){let u=b[0]-a[0],v=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*u+(y-a[1])*v)/(u*u+v*v||1)));return Math.hypot(x-a[0]-u*t,y-a[1]-v*t)}
 function zone(){
- if(team&&(target<0||target%2===team.index%2))return 'miss'
+ if(team&&!foes.length&&(target<0||target%2===team.index%2))return 'miss'
  if(!pose||online&&performance.now()-seen>500)return 'miss'
+ if(online&&foes.length&&!foe)return 'miss'
  let {head,r,lines}=pose
  if(head&&Math.hypot(ax-head[0],ay-head[1])<=r)return 'head'
  for(let [a,b,d,z] of lines)if(dist(ax,ay,a,b)<=d)return z
@@ -670,17 +684,22 @@ function zone(){
 function detect(){
  if(video.readyState<2||performance.now()-seen<85)return
  seen=performance.now()
- let all=model.detectForVideo(video,seen).landmarks;pose=null;target=-1
- if(all.length!==1)return
+ let all=model.detectForVideo(video,seen).landmarks;pose=null;target=-1;foe=false
+ if(!all.length)return
  let k=zoom*Math.max(w/video.videoWidth,h/video.videoHeight),W=k*video.videoWidth,H=k*video.videoHeight
- let p=all[0].map(a=>a.visibility>.55?[a.x*W+(w-W)/2,a.y*H+(h-H)/2]:null)
- if(!p[11]||!p[12])return
+ // Two people in view: use the one nearest the crosshair.
+ let pick=all.map(q=>q.map(a=>a.visibility>.55?[a.x*W+(w-W)/2,a.y*H+(h-H)/2]:null)).map((p,i)=>[p,all[i]]).filter(([p])=>p[11]&&p[12])
+ if(!pick.length)return
+ const near=([p])=>Math.hypot((p[11][0]+p[12][0])/2-ax,Math.max(0,Math.min((p[11][1]+p[12][1])/2,p[24]?.[1]??h)-ay))
+ pick.sort((u,v)=>near(u)-near(v))
+ let [p,raw]=pick[0]
+ if(online){look=outfit(video,raw);lookAt=performance.now();foe=!!look&&foes.some(f=>alike(f,look)>=.58)}
  let mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],s=Math.max(16,Math.hypot(p[11][0]-p[12][0],p[11][1]-p[12][1])),shoulder=mid(p[11],p[12])
  let lines=[]
  for(let i of [11,12,13,14,23,24,25,26])if(p[i]&&p[i+2])lines.push([p[i],p[i+2],s*(i<20?.14:.19),i<20?'arm':'leg'])
  if(p[23]&&p[24])lines.push([mid(shoulder,mid(shoulder,mid(p[23],p[24]))),mid(p[23],p[24]),s*.42,'body'])
  else lines.push([shoulder,[shoulder[0],shoulder[1]+s*.45],s*.34,'body'])
- if(team)target=shirt(video,all[0],team.size)
+ if(team)target=shirt(video,raw,team.size)
  pose={head:p[0],r:s*.26,lines}
 }
 function line(a,b,d,c){ctx.lineCap='round';ctx.lineWidth=d;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
@@ -1050,6 +1069,9 @@ function frame(){
  else ring(w/2,h/2,h*.38,'#081421cc',7)}
  feel.effects(ctx,w,h,d,origin,zoom)
  let c=(mode==='drone'?bot.aimed:zone()!=='miss')?'#70ffaf':'#fff'
+ if(online&&foes.length&&pose&&performance.now()-seen<500){c=foe?(zone()!=='miss'?'#ff5a5a':'#ffb0b0'):'#8b98a8'
+  ctx.font='900 13px Arial';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#000b';const tx=foe?T('ĐỐI THỦ','OPPONENT'):T('KHÔNG PHẢI ĐỐI THỦ','NOT A TARGET')
+  ctx.strokeText(tx,ax,ay-30);ctx.fillStyle=c;ctx.fillText(tx,ax,ay-30);ctx.textAlign='start'}
  if(zoom===2&&!load){ring(ax,ay,3,'#081421cc',3);ring(ax,ay,2,c)}else{
  ring(ax,ay,13,'#00111a99',4);ring(ax,ay,13,c);ring(ax,ay,2,c)
  for(let i=0;i<4;i++){let a=Math.cos(i*1.571),b=Math.sin(i*1.571);line([ax+a*8,ay+b*8],[ax+a*20,ay+b*20],2,c)}}
