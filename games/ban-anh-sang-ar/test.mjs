@@ -240,3 +240,21 @@ import {index as bank14,encoded as mp314} from './public/recordings.mjs'
  audio14.stopSounds()
  assert.ok(nodes.every(n=>n.stopped))
 }
+
+// Both sleeve cuffs stay connected to the hands and the centre of the optic stays clear.
+import {positions as pose15,raster as raster15} from './public/rig.mjs'
+equip({})
+for(let g=0;g<3;g++){
+ const mesh=model(g)
+ assert.ok(mesh.every(Number.isFinite))
+ for(const load of [0,.25,.5,.75,1]){
+  const m=pose15(g,0,load,0,100,0)
+  const wrist=t=>[0,1,2].map(i=>m[t+i+12]-7*m[t+i]-6*m[t+i+4]-17*m[t+i+8])
+  assert.ok(wrist(48).every((v,i)=>Math.abs(v-wrist(64)[i])<1e-5))
+ }
+ for(const aspect of [.46,1.6]){
+  const {W,H,top,pixels}=raster15(mesh,pose15(g,0,0,0,100,1),1,400,aspect,aspect<1)
+  assert.equal(pixels[((H/2-top)*W+W/2)*4+3],0)
+  assert.ok(pixels.some(v=>v===255))
+ }
+}
