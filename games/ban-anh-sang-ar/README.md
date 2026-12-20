@@ -1,3 +1,10 @@
+## Photon 10
+Open /duel in landscape. VI/EN. Run node test.mjs with Node 22.13+.
+- Solo and Zombie save per-device gear, XP and coins. Drag the armory model. Tap a pickup or aim for 700 ms. Drops use orientation, not room depth. PvP ignores purchased stats.
+- Up to 6 players. Join in order red (A), blue (B), yellow (A), green (B), pink (A), cyan (B). Solid shirts and one visible player at a time. Pose and color estimates run locally and may be wrong. The server trusts client reports, enforces teams, timing and HP. Use with consenting friends.
+- Opt-in solo highlight keeps the highest scoring segment (up to 10 seconds) locally, including camera when enabled, no microphone. Share or download manually on supported browsers.
+
+## Earlier setup notes
 # Bắn Ánh Sáng / Photon Duel
 
 Game laser 1v1 trên điện thoại. Chuyển VI / EN ở góc phải. Thử súng trong phòng tập hoặc tạo phòng rồi gửi mã cho một người chơi khác. Đứng ở chỗ trống và chỉ để đối thủ đồng ý tham gia xuất hiện trên camera.
