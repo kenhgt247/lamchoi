@@ -64,7 +64,7 @@ export function synth(cue,g,rate){
  else if(cue==='hurt')pulse(0,.31,200,49,.4,.23)
  return samples
 }
-export function play(ac,cue,g=0,pan=0){
+export function play(ac,cue,g=0,pan=0,silenced=false,fast=false){
  if(!ac)return
  try{
  const id=cue==='shot'?'shot'+g+(takes[g]++%2):cue==='reload'?'reload'+g:cue
@@ -82,7 +82,9 @@ export function play(ac,cue,g=0,pan=0){
  source.onended=()=>playing.delete(source)
  const gain=ac.createGain()
  gain.gain.value=cue==='hit'?.32:cue==='kill'?.55:1
- source.connect(gain)
+ if(fast&&cue==='reload')source.playbackRate.value=1.25
+ if(silenced&&cue==='shot'){const filter=ac.createBiquadFilter();filter.frequency.value=1900;gain.gain.value=.56;source.connect(filter).connect(gain)}else source.connect(gain)
+ if(ac.clip)gain.connect(ac.clip)
  if(pan&&ac.createStereoPanner){
  const p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));gain.connect(p).connect(ac.destination)
  }else gain.connect(ac.destination)
