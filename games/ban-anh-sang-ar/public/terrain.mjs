@@ -1,3 +1,4 @@
+import {rush} from './swarm.mjs?v=130'
 import {focalWidth,project,wrap} from './aim.mjs?v=120'
 // Approximate a flat plane with the camera at standing height. No depth sensor.
 const eye=1.45, deg=180/Math.PI
@@ -7,11 +8,12 @@ export function walker(b,t,yaw,pitch,w,h,z){
  const age=Math.max(0,(t-b.born)/1000)
  const giant=b.boss||b.kind==='G'
  const height=b.boss?2.48:giant?1.99:1.78
- const emergence=clamp(age/1.15),rise=emergence**2*(3-2*emergence)
- const elapsed=Math.max(0,age-1.15)
- const travel=clamp(elapsed/(b.kind==='A'?3.5:giant?6:5))
- const step=elapsed*(b.kind==='A'?6:4.5)
- const distance=(b.boss?8:6.8)-(b.boss?4.15:3.8)*travel
+ const emergence=clamp(age/.68),rise=emergence**2*(3-2*emergence)
+ const elapsed=Math.max(0,age-.68)
+ const travel=clamp(elapsed/(b.kind==='A'?1.08:giant?1.65:1.45))
+ const step=elapsed*(b.kind==='A'?10:8)
+ const lunge=rush(b,t)
+ const distance=(b.boss?8:6.8)-(b.boss?4.8:4.35)*travel-lunge*(b.boss?1.1:.98)
  const foot=floorPoint(b.base,distance,yaw,pitch,w,h,z)
  const top=project(b.base,Math.atan2(height-eye,distance)*deg,yaw,pitch,w,h,z)
  const behind=foot.behind||top.behind
@@ -23,7 +25,7 @@ export function walker(b,t,yaw,pitch,w,h,z){
  (dy<.19?Math.hypot(dx,dy-head)<(giant?.12:.09):Math.abs(dx)<(giant?.265:dy<.56?.155:.121))
  const core=aimed&&Math.hypot(dx,dy-head)<.081
  const center=y+tall*Math.min(rise*.5,.33)
- Object.assign(b,{giant,step,travel,rise,foot,topY:y,tall,distance,x,y:center,behind,
+ Object.assign(b,{lunge,giant,step,travel,rise,foot,topY:y,tall,distance,x,y:center,behind,
  delta:foot.delta,scale:tall/152,aimed,core,exposed:true,
  progress:b.boss?(b.hp<=b.life/3?3:b.hp<=b.life*2/3?2:1):1,
  outside:behind||x<w*.13||x>w*.87||center<h*.12||center>h*.85})
