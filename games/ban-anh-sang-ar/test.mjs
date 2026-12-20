@@ -208,3 +208,35 @@ assert.ok(rush(charger,charger.attack-50)>.75)
 charger.hp=0
 assert.equal(resolveStrike(charger,victim,charger.attack),null)
 console.log('Dodge, interrupted strike, sensor loss and ram passed')
+
+// Exercise decoded audio routing, alternating samples and engine cleanup.
+import * as audio14 from './public/feedback.mjs'
+import {index as bank14,encoded as mp314} from './public/recordings.mjs'
+{
+ assert.ok(atob(mp314).length>300000)
+ const nodes=[],param=()=>({setTargetAtTime(v){assert.ok(Number.isFinite(v));this.value=v}})
+ const node=()=>({context:ac,connect(dest){return dest},disconnect(){},gain:param(),pan:param(),playbackRate:param(),threshold:{},knee:{},ratio:{},attack:{},release:{}})
+ const buffer=length=>({length,getChannelData:()=>new Float32Array(length)})
+ const ac={currentTime:0,state:'running',destination:{},createBuffer:(_,n)=>buffer(n),createGain:node,createStereoPanner:node,createDynamicsCompressor:node,
+ decodeAudioData:async()=>({...buffer(48000*30),sampleRate:48000}),
+ createBufferSource(){const n={...node(),start(){nodes.push(this)},stop(){this.stopped=true}};return n}}
+ assert.ok(await audio14.prepare(ac))
+ for(const id of ['step','groan','claw','snarl','death','earth','blast','crash','bolt','ram','burst']){
+  const n=nodes.length
+  audio14.play(ac,id,0,.5)
+  assert.equal(nodes[n].buffer.length,Math.round(bank14[id][1]*48000))
+  if(bank14[id+'2']){
+   audio14.play(ac,id)
+   assert.notEqual(nodes[n].buffer,nodes[n+1].buffer)
+  }
+ }
+ audio14.engine(ac,0,.2,0)
+ const motor=nodes.at(-1)
+ assert.ok(motor.loop)
+ ac.currentTime+=.1
+ audio14.engine(ac,1,1,1)
+ assert.equal(motor,nodes.at(-1))
+ assert.ok(motor.playbackRate.value>1)
+ audio14.stopSounds()
+ assert.ok(nodes.every(n=>n.stopped))
+}
