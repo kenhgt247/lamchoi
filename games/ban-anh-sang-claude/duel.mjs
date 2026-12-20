@@ -147,7 +147,7 @@ let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=fa
 import {viewModel} from './rig.mjs?v=162'
 import * as vfx from './fx.mjs?v=c29'
 import * as music from './music.mjs?v=c1'
-import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady} from './fpv.mjs?v=c38'
+import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming} from './fpv.mjs?v=c40'
 realLoad()
 import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
@@ -320,7 +320,7 @@ let nextPing=0,verticalTrim=0
 const showControls=$('guide').onclick
 $('guide').onclick=()=>{
  showControls()
- box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.6.2.1</small>')
+ box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.7.1</small>')
  const button=document.createElement('button')
  const label=T('♫ Nghe thử trận đấu','♫ Preview battle audio')
  button.textContent=label
@@ -731,6 +731,15 @@ function range(){
  }
  line(pt(-.26,-1.65),pt(.26,-1.65),s*.12,'#ff8050')
  ring(x,y,s*.27,'#56f6ff',3);ring(x,y,s*.12,'white')
+}
+// Sniper scope: black surround, round lens with a thin crosshair and a little recoil wobble.
+function scopeView(kick){
+ const r=Math.min(w,h)*.46,x=w/2+kick*6,y=h/2+kick*10
+ ctx.save();ctx.fillStyle='#000';ctx.beginPath();ctx.rect(0,0,w,h);ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,Math.PI*2,true);ctx.fill('evenodd')
+ const g=ctx.createRadialGradient(x,y,r*.75,x,y,r);g.addColorStop(0,'#0000');g.addColorStop(1,'#000c');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()
+ ctx.strokeStyle='#000';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);ctx.stroke()
+ ctx.lineWidth=4;for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(x+s*r,y);ctx.lineTo(x+s*r*.35,y);ctx.moveTo(x,y+s*r);ctx.lineTo(x,y+s*r*.35);ctx.stroke()}
+ ctx.fillStyle='#ff3b1a';ctx.beginPath();ctx.arc(x,y,1.8,0,7);ctx.fill();ctx.restore()
 }
 let lastGrowl=0,lastFoot=0,corpses=[],lightAt=0,lightCtx
 // Camera picture in a dark room: measure it every 1.5 s and lift brightness so targets stand out.
@@ -1197,7 +1206,10 @@ function frameBody(){
  const f=feel.recoil(me.g,d-fx)*(!online&&profile.kit.grip?.65:1),load=Math.max(0,(me.r-t)/(me.duration||950)),sw=Math.max(0,1-(d-swapAt)/350)
  const [swayX,swayY]=feel.inertia(d,yaw,pitch,zoom)
  // Real 3D guns once loaded; aiming down sights shows only the sight ring.
- let origin=realReady()?(zoom>1&&!load&&!sw?null:realGun(ctx,w,h,me.g,f,load,sw,d,zoom,ax,ay,swayX,swayY)):viewModel(ctx,w,h,me.g,f,load,sw,d,zoom,ax,ay,swayX,swayY)
+ // Real 3D guns: at the hip, or raised to the eye when aiming (the gun's own sight is the reticle).
+ const aim=realReady()?aiming():{ads:0},scoped=zoom>1&&aim.kind==='scope'&&aim.ads>.92
+ let origin=realReady()?(scoped?[w/2,h/2]:realGun(ctx,w,h,me.g,f*(zoom>1?.6:1),load,sw,d,zoom,ax,ay,swayX,swayY)):viewModel(ctx,w,h,me.g,f,load,sw,d,zoom,ax,ay,swayX,swayY)
+ if(scoped)scopeView(f)
  if(!origin){origin=[w*.55,h*.67]
  if(zoom===1||load)origin=fps(ctx,w,h,me.g,f,Math.sin(load*Math.PI),sw,d)
  else ring(w/2,h/2,h*.38,'#081421cc',7)}
@@ -1212,7 +1224,8 @@ function frameBody(){
  if(online&&foes.length&&pose&&performance.now()-seen<500){c=foe?(zone()!=='miss'?'#ff5a5a':'#ffb0b0'):'#8b98a8'
   ctx.font='900 13px Arial';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#000b';const tx=foe?T('ĐỐI THỦ','OPPONENT'):T('KHÔNG PHẢI ĐỐI THỦ','NOT A TARGET')
   ctx.strokeText(tx,ax,ay-30);ctx.fillStyle=c;ctx.fillText(tx,ax,ay-30);ctx.textAlign='start'}
- if(zoom===2&&!load){ring(ax,ay,3,'#081421cc',3);ring(ax,ay,2,c)}else{
+ if(realReady()&&aim.ads>.85&&!load){if(aim.kind==='dot'){ctx.save();ctx.shadowColor='#ff2a10';ctx.shadowBlur=8;ctx.fillStyle='#ff3b1a';ctx.beginPath();ctx.arc(ax,ay,2.6,0,7);ctx.fill();ctx.restore()}else if(aim.kind!=='scope'){ctx.fillStyle=c;ctx.globalAlpha=.7;ctx.fillRect(ax-1,ay-1,2,2);ctx.globalAlpha=1}}
+ else if(zoom>1&&!load){ring(ax,ay,3,'#081421cc',3);ring(ax,ay,2,c)}else{
  const bl=Math.max(0,1-(Date.now()-fx)/240)*9;ring(ax,ay,13+bl,'#00111a99',4);ring(ax,ay,13+bl,c);ring(ax,ay,2,c)
  for(let i=0;i<4;i++){let a=Math.cos(i*1.571),b=Math.sin(i*1.571);line([ax+a*(8+bl),ay+b*(8+bl)],[ax+a*(20+bl),ay+b*(20+bl)],2,c)}}
  if(load){ctx.beginPath();ctx.arc(ax,ay,27,-Math.PI/2,Math.PI*(1.5-2*load));ctx.strokeStyle='#ffcb44';ctx.lineWidth=4;ctx.stroke()}

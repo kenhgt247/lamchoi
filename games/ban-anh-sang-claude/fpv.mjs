@@ -20,19 +20,19 @@ export const FP={
  pole:[0.9,-1,0.5],               // elbow direction
  tint:[0.86,0.88,0.95],              // cool night grade
  guns:[
-  {file:'rifle_ak',left:{pos:[-0.035,0.02,-0.26],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.56],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
+  {file:'rifle_ak',sight:{rear:[0,0.147,-0.14],front:[0,0.158,-0.49],relief:0.1,kind:'iron'},left:{pos:[-0.035,0.02,-0.26],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.56],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.035,0.1],fingers:[0,-0.35,-0.94],thumb:[0,0.94,-0.35]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'smg',left:{pos:[-0.035,0.02,-0.2],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.44],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
+  {file:'smg',sight:{rear:[0,0.225,-0.07],front:[0,0.225,-0.19],relief:0.16,kind:'dot'},left:{pos:[-0.035,0.02,-0.2],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.44],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.058,0.09],fingers:[0,-0.5,-0.87],thumb:[0,0.87,-0.5]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'sniper',left:{pos:[-0.035,0.02,-0.24],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.75],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
+  {file:'sniper',sight:{rear:[0,0.133,-0.03],front:[0,0.133,-0.25],relief:0.09,kind:'scope'},left:{pos:[-0.035,0.02,-0.24],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.75],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.04,0.1],fingers:[0,-0.4,-0.92],thumb:[0,0.92,-0.4]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'pistol',muzzle:[0,0.072,-0.17],pos:[0.08,-0.1,-0.26],yaw:0.18,pitch:0.08,roll:-0.05,
+  {file:'pistol',sight:{rear:[0,0.079,0.04],front:[0,0.083,-0.15],relief:0.2,kind:'iron'},muzzle:[0,0.072,-0.17],pos:[0.08,-0.1,-0.26],yaw:0.18,pitch:0.08,roll:-0.05,
    grip:{pos:[0.022,0.006,0.055],fingers:[0,-0.45,-0.89],thumb:[0,0.89,-0.45]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'shotgun',left:{pos:[-0.035,0.02,-0.27],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.104,-0.64],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
+  {file:'shotgun',sight:{rear:[0,0.123,-0.02],front:[0,0.126,-0.6],relief:0.14,kind:'iron'},left:{pos:[-0.035,0.02,-0.27],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.104,-0.64],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.075,0.1],fingers:[0,-0.4,-0.92],thumb:[0,0.92,-0.4]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'rifle_m4',left:{pos:[-0.035,0.02,-0.21],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.51],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
+  {file:'rifle_m4',sight:{rear:[0,0.158,0.11],front:[0,0.167,-0.33],relief:0.08,kind:'iron'},left:{pos:[-0.035,0.02,-0.21],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.51],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.022,0.12],fingers:[0,-0.35,-0.94],thumb:[0,0.94,-0.35]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'rpg',left:{pos:[-0.045,0.0,-0.15],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.35],pos:[0.12,-0.15,-0.4],yaw:0.25,pitch:0.05,roll:-0.05,
+  {file:'rpg',sight:{rear:[-0.0095,0.158,0.12],front:[-0.0095,0.162,-0.17],relief:0.1,kind:'iron'},left:{pos:[-0.045,0.0,-0.15],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.35],pos:[0.12,-0.15,-0.4],yaw:0.25,pitch:0.05,roll:-0.05,
    grip:{pos:[0.022,0.035,0.05],fingers:[0,-0.3,-0.95],thumb:[0,0.95,-0.3]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
  ]
 }
@@ -168,6 +168,10 @@ function slide(U,T,k){
  if(gap.length()<=max)return
  U.parent.updateMatrixWorld(true);U.position.copy(U.parent.worldToLocal(S.add(gap.setLength(gap.length()-max))));U.updateMatrixWorld(true)
 }
+// Aim down sights: 0 = hip, 1 = looking through the gun's own sight (eased over ~0.18 s).
+let ads=0,adsTime=0
+export function aiming(){return {ads,kind:adsKind}}
+let adsKind='iron'
 const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
 // Same signature as rig.viewModel. Returns the muzzle point on screen, or null when not ready.
 export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
@@ -194,8 +198,21 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy){
  // barrel, the laser and the crosshair line up. G.yaw/G.pitch only fine-tune when FP.converge is 0.
  let yawA=G.yaw,pitchA=G.pitch
  if(FP.converge){const P=holder.position,dx=-P.x,dy=-(P.y+G.muzzle[1]),dz=-FP.converge-P.z;yawA=Math.atan2(-dx,-dz);pitchA=Math.atan2(dy,Math.hypot(dx,dz))}
- holder.rotation.set(pitchA+kick*.07+dip*.1-sw*.6+b*.004-sy,yawA-sx-dip*.08,G.roll+dip*.38+c*.006,'YXZ')
- holder.scale.setScalar(O.size||1)
+ let rx=pitchA+kick*.07+dip*.1-sw*.6+b*.004-sy,ry=yawA-sx-dip*.08,rz=G.roll+dip*.38+c*.006,size=O.size||1
+ // Aiming down sights: the rear sight sits on the line of sight `relief` metres from the eye and
+ // the sight line is levelled, so the front sight / red dot / scope lands on the crosshair.
+ const dt=Math.min(100,Math.max(0,time-(adsTime||time)));adsTime=time
+ const want=zoom>1&&!load&&!sw&&G.sight?1:0;ads+=(want-ads)*Math.min(1,dt/70);if(Math.abs(want-ads)<.002)ads=want
+ adsKind=G.sight?.kind||'iron'
+ if(ads>0&&G.sight){
+  const S=G.sight,e=Math.atan2(S.front[1]-S.rear[1],S.rear[2]-S.front[2]),k=smooth(ads)
+  const R=V(S.rear).applyEuler(new THREE.Euler(-e,0,0,'YXZ'))
+  const ax_=-R.x+sx*.01,ay_=-R.y+b*.0006-dip*.02-sy*.01,az_=-S.relief*(h>w?1.7:1)-R.z+kick*.018
+  holder.position.lerp(new THREE.Vector3(ax_,ay_,az_),k)
+  rx+=(-e+kick*.025-sy*.2-rx)*k;ry+=(-sx*.2-ry)*k;rz+=(0-rz)*k;size+=(1-size)*k
+ }
+ holder.rotation.set(rx,ry,rz,'YXZ')
+ holder.scale.setScalar(size)
  holder.updateMatrixWorld(true)
  const toW=v=>holder.localToWorld(v.clone()),o=toW(new THREE.Vector3())
  const dir=v=>toW(V(v)).sub(o)
