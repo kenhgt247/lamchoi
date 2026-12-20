@@ -9,6 +9,13 @@ import {supported,record,present} from './highlight.mjs?v=120'
 let profile={coins:0,xp:0,kit:{},owned:{}},earn=0,xp=0,horde=false,recording=false,reel=null
 let size=2,team=null,target=-1,ground=null,pickup=null
 try{Object.assign(profile,JSON.parse(localStorage.photon10||'{}'))}catch{}
+// Welcome gift and a small daily reward so new players can try the armory soon.
+function gifts(){
+ const d=new Date().toISOString().slice(0,10),msg=[]
+ if(!profile.welcome){profile.welcome=1;profile.coins+=150;msg.push(T('🎁 Quà chào mừng +150 🪙','🎁 Welcome gift +150 🪙'))}
+ if(profile.login!==d){const first=!profile.login;profile.login=d;if(!first){profile.coins+=25;msg.push(T('📅 Thưởng đăng nhập hôm nay +25 🪙','📅 Daily login +25 🪙'))}}
+ if(msg.length){save();setTimeout(()=>{const n=document.createElement('div');n.className='giftnote';n.textContent=msg.join('  •  ');document.body.append(n);setTimeout(()=>n.remove(),4200)},600)}
+}
 function save(){try{localStorage.photon10=JSON.stringify(profile)}catch{tell(T('Không lưu được','Save failed'))}}
 function award(c,x){
  earn+=c;xp+=x;profile.coins+=c;profile.xp+=x;save()
@@ -132,7 +139,7 @@ import {weapon} from './gun.mjs'
 const $=id=>document.getElementById(id),video=document.querySelector('video'),cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),box=document.querySelector('article')
 let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=false,me,other,code='',key,rev=-1,start=0,offset=0,pose=null,seen=0,model,stream,loop,busy=false,fx=0,hurt=0,msg=0,w,h,ax,ay,score=0,ac,epoch=0,failures=0
 import {viewModel} from './rig.mjs?v=162'
-import * as vfx from './fx.mjs?v=c1'
+import * as vfx from './fx.mjs?v=c11'
 import * as music from './music.mjs?v=c1'
 import {draw as realGun,ready as realReady,load as realLoad,showcase,onReady} from './fpv.mjs?v=c1'
 realLoad()
@@ -165,7 +172,7 @@ function home(){
  $('stats').textContent=T(n+' viên  •  Tay chân '+l+'  •  Thân '+b+'  •  Đầu 100',n+' rounds  •  Limbs '+l+'  •  Torso '+b+'  •  Head 100')
  for(let [id,v,e] of [['drone','◈   Săn 360°','◈   Hunt 360°'],['solo','◎   Tập bắn ngay','◎   Shooting range'],['create','＋ Tạo phòng','＋ Host duel'],['join','Vào phòng →','Join duel →'],['guide','Cách chơi','How to play'],window.PHOTON_STATIC?['note','Bản thử nghiệm: chơi đơn (Săn 360°, Tập bắn). Đấu online sẽ có sau.','Test build: single player (360° hunt, range). Online duels come later.']:['note','Đấu mạng cần camera. Chỉ chơi ở nơi trống, với người đồng ý tham gia.','Multiplayer requires a camera. Play in a clear space with a consenting partner.'],['getapp','⬇ Cài app','⬇ Get app'],['reload','Nạp đạn','Reload'],['fire','BẮN','FIRE']])$(id).textContent=T(v,e)
 }
-home()
+home();gifts();home()
 $('name').onclick=async()=>{
  cancelDemo()
  const token=demo,g=sel
@@ -529,6 +536,7 @@ function begin(){
  try{if(ac)ac.clip=ac.createMediaStreamDestination();reel=record(cv,video,ac?.clip)}catch{if(ac)ac.clip=null;recording=false;tell(T('Không thể quay','Cannot record'))}
  }
  vfx.clear();if(!muted&&!online){openAudio();music.start(ac,null)}
+ if(!online&&!profile.tips){profile.tips=1;save();const tips=[T('Kéo màn hình để xoay, đưa drone vào tâm ngắm','Drag to turn, put the drone in the crosshair'),T('Bấm BẮN • nhắm vào lõi sáng để x2 sát thương','Tap FIRE • aim at the glowing core for 2× damage'),T('Thấy cảnh báo đỏ thì bấm NÉ','Red warning? Tap DODGE')];tips.forEach((m,i)=>setTimeout(()=>{if(active)tell(m),msg=Date.now()+2600},300+i*3000))}
  expiry=campaign?Infinity:Date.now()+90000;if(mode==="drone")spawn();lastFrame=Date.now();frame()
 }
 function resize(){
@@ -611,7 +619,7 @@ async function action(a,z){
  if(mult>1&&!other.hp)tell('×'+mult)
  if(!other.hp){
  score+=(bot.boss?600:100)*mult
- award(bot.boss?20:3,bot.boss?50:10)
+ award(bot.boss?20:3,bot.boss?50:10);vfx.text(bot.x,bot.y-30,'+'+(bot.boss?20:3)+' 🪙','#ffd34d')
  reel?.mark((bot.boss?15:3)+(bot.core?2:0))
  if(now()>=me.d){
  const kind=bot.boss?'mod':me.hp<55?'heal':['ammo','gun','ion','mod'][stats.kills%4]
@@ -712,6 +720,13 @@ function explode(x,y,big=false){
  for(let i=0;i<32;i++)parts.push({x,y,v:Math.random()*6-3,u:Math.random()*6-3,b:Date.now()})
 
 }
+// Results screen: show what the coins are for next.
+function nextGoal(){
+ const want=guns.map((g,i)=>[i,price[i]||0]).filter(([i,c])=>!has(i)&&c).sort((a,b)=>a[1]-b[1])[0]
+ if(!want)return ''
+ const [g,c]=want,left=c-profile.coins
+ return '<p class=goal>'+(left>0?T('Còn ','Need ')+left+' 🪙 '+T('nữa để mua ','more for ')+guns[g][0]:'✅ '+T('Đủ xu mua ','You can buy ')+guns[g][0]+T(' trong Kho súng!',' in the Armory!'))+'</p>'
+}
 function finish(){
  const pending=reel?.finish();reel=null
  // Daily missions and chapter progress.
@@ -726,7 +741,7 @@ function finish(){
   unlockedNow='<p>'+T('Thưởng chương ','Chapter bonus ')+'+'+bonus+' 🪙'+(unlockedNow?'<br><b>'+unlockedNow+'</b>':'')+'</p>'
  }
  const record=horde?'hordeBest':campaign?'photonCampaignBest':'droneBest';const best=Math.max(score,Number(localStorage[record])||0);localStorage[record]=best;stop()
- modal('<h2>'+(victory?T('CHIẾN THẮNG • 10/10','VICTORY • 10/10'):campaign?T('Dừng ở đợt ','Reached wave ')+wave+'/10':T('Kết thúc','Round over'))+'</h2>'+(campaign&&!horde?'<small>'+T('Chương ','Chapter ')+chapter+' · '+T(CH[chapter-1].vi,CH[chapter-1].en)+'</small>':'')+'<strong>'+score+'</strong>'+unlockedNow+'<p>'+T('Hạ ','Kills ')+stats.kills+' · '+T('Trúng lõi ','Core hits ')+stats.head+' · '+T('Chính xác ','Accuracy ')+Math.round(100*stats.hits/Math.max(1,stats.shots))+'% ('+stats.hits+'/'+stats.shots+')</p><p>'+T('Kỷ lục trên máy','Device best')+' • '+best+'</p><div>+'+earn+' 🪙　+'+xp+' XP　·　LV '+level()+'</div><div id=clip></div><button id=shopAfter>'+T('Kho súng','Armory')+'</button><button id="ar" class="primary">360° AR</button><button id="sim">'+T('Tập bằng tay','Touch practice')+'</button>')
+ modal('<h2>'+(victory?T('CHIẾN THẮNG • 10/10','VICTORY • 10/10'):campaign?T('Dừng ở đợt ','Reached wave ')+wave+'/10':T('Kết thúc','Round over'))+'</h2>'+(campaign&&!horde?'<small>'+T('Chương ','Chapter ')+chapter+' · '+T(CH[chapter-1].vi,CH[chapter-1].en)+'</small>':'')+'<strong>'+score+'</strong>'+unlockedNow+nextGoal()+'<p>'+T('Hạ ','Kills ')+stats.kills+' · '+T('Trúng lõi ','Core hits ')+stats.head+' · '+T('Chính xác ','Accuracy ')+Math.round(100*stats.hits/Math.max(1,stats.shots))+'% ('+stats.hits+'/'+stats.shots+')</p><p>'+T('Kỷ lục trên máy','Device best')+' • '+best+'</p><div>+'+earn+' 🪙　+'+xp+' XP　·　LV '+level()+'</div><div id=clip></div><button id=shopAfter>'+T('Kho súng','Armory')+'</button><button id="ar" class="primary">360° AR</button><button id="sim">'+T('Tập bằng tay','Touch practice')+'</button>')
  $('shopAfter').onclick=shop
  const el=$('clip');pending?.then(blob=>present(blob,el,T))
  recording=false
@@ -740,6 +755,14 @@ function ping(delta){
  gain.gain.setValueAtTime(.001,at);gain.gain.linearRampToValueAtTime(.045,at+.015)
  gain.gain.exponentialRampToValueAtTime(.001,at+.16)
  osc.connect(gain).connect(pan).connect(ac.destination);osc.start();osc.stop(at+.18)
+}
+// Touch aiming on a phone is hard: when a drone is close to the crosshair, gently pull the view onto it.
+function assist(){
+ if(control!=='touch'||!bot||bot.behind||profile.assist===false)return
+ const dx=bot.x-w/2,dy=bot.y-h/2,d=Math.hypot(dx,dy),r=Math.min(w,h)*.22
+ if(d<3||d>r)return
+ const f=focalWidth(w,h)*.67*zoom,k=.09*(1-d/r*.5)
+ yaw=angle(yaw+Math.atan(dx/f)*180/Math.PI*k);pitch=Math.max(-75,Math.min(75,pitch+Math.atan(-dy/f)*180/Math.PI*k))
 }
 function drones(t){
  if(control==='camera'&&performance.now()>=rotatingUntil){
@@ -771,6 +794,7 @@ function drones(t){
  }
  for(const b of fleet)(horde?walker:locate)(b,t,yaw,pitch,w,h,zoom)
  bot=selectTarget(fleet);other=bot
+ assist()
  const missing=control==='gyro'&&performance.now()-lastSample>2000
  attacker=threat(fleet,attacker,t,missing,horde)
  let left=attacker?attacker.attack-t:Infinity

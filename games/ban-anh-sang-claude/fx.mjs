@@ -18,6 +18,8 @@ export function boom(x,y,size=1,color='#7ff6ff'){
  flash(size>1?'#ffd9a0':'#ffffff',size>1?.45:.22)
  shake(size>1?14:7,size>1?520:260)
 }
+// Floating text (coins, combo) that rises and fades.
+export function text(x,y,str,color='#fff'){parts.push({k:'text',x,y,t:performance.now(),life:900,s:str,c:color})}
 export function sparks(x,y,color='#fff3b0',n=8){
  const t=performance.now()
  for(let i=0;i<n;i++){const a=rnd(0,6.283),v=rnd(.1,.35)
@@ -40,7 +42,7 @@ export function draw(c,w,h){
  const t=performance.now()
  c.save()
  for(let i=parts.length;i--;)if(t-parts[i].t>parts[i].life)parts.splice(i,1)
- for(const kind of ['smoke','chunk','fire','spark'])for(const p of parts){
+ for(const kind of ['smoke','chunk','fire','spark','text'])for(const p of parts){
   if(p.k!==kind)continue
   const age=t-p.t
   if(age<0)continue
@@ -58,6 +60,9 @@ export function draw(c,w,h){
    const x=p.x+p.vx*age,y=p.y+p.vy*age+.0006*age*age
    c.globalAlpha=1-u*u;c.save();c.translate(x,y);c.rotate(p.r+p.vr*age)
    c.fillStyle='#2b3038';c.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);c.fillStyle='#ffb25a';c.fillRect(-p.s/2,-p.s/2,p.s*.4,p.s*.25);c.restore()
+  }else if(p.k==='text'){
+   c.globalAlpha=1-u*u;c.fillStyle=p.c;c.font='800 '+Math.round(Math.min(w,h)*.05)+'px system-ui,sans-serif';c.textAlign='center'
+   c.shadowColor='#000';c.shadowBlur=6;c.fillText(p.s,p.x,p.y-u*60);c.shadowBlur=0
   }else if(p.k==='fire'){
    const r=p.r*(.45+Math.sqrt(u)*.9)
    const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r)

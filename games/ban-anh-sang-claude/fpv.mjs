@@ -3,7 +3,7 @@
 // View space: camera at the origin looking down -z, metres. Weapon space: muzzle towards -z, up +y.
 import * as THREE from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
-import {muzzle as flashAt} from './fx.mjs?v=c1'
+import {muzzle as flashAt} from './fx.mjs?v=c11'
 
 // Per gun: file, hip placement (view space, metres / radians), right-hand grip (weapon space).
 // grip.pos = wrist, grip.fingers = direction of the straight fingers, grip.thumb = thumb side.

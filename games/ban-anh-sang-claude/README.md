@@ -17,3 +17,9 @@ Chạy hoàn toàn tĩnh (không cần server): đăng lên Làm Chơi bằng c�
 - Thêm M4A1 (260 xu, liên thanh) và RPG-7 (420 xu, nổ to). Tổng 7 súng thật.
 - Nâng cấp từng súng: Sát thương, Băng đạn, Tốc độ bắn, mỗi loại 5 sao (chỉ áp dụng khi chơi đơn).
 - Phòng online: nút "Mời bạn vào phòng" gửi link có sẵn mã phòng (photon.lamchoi.app/?room=123456).
+
+## Bản 1.5 (trải nghiệm người chơi)
+- Hỗ trợ ngắm khi chơi bằng tay: drone gần tâm thì góc nhìn tự kéo nhẹ vào drone.
+- Quà chào mừng 150 xu, thưởng đăng nhập mỗi ngày 25 xu.
+- Hiện "+3 🪙" bay lên khi hạ drone; màn kết quả cho biết còn bao nhiêu xu để mua súng tiếp theo.
+- Lần chơi đầu có 3 lời nhắc: kéo để ngắm, bắn vào lõi, bấm NÉ khi báo đỏ.

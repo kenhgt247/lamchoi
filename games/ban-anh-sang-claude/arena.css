@@ -223,3 +223,7 @@ html,body{overscroll-behavior:none}
 .mission.done{border-color:#ffd34d88}
 
 #game #swap img{width:calc(var(--r)*.74);height:auto;object-fit:contain;filter:brightness(1.8) drop-shadow(0 2px 3px #000a)}
+
+.giftnote{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;background:linear-gradient(90deg,#ffe27a,#ffb347);color:#2a1600;font-weight:800;padding:10px 16px;border-radius:999px;box-shadow:0 6px 20px #0008;font-size:14px;white-space:nowrap;animation:giftin .4s ease-out}
+@keyframes giftin{from{transform:translate(-50%,-30px);opacity:0}}
+.goal{color:#ffd34d;font-weight:700;margin:4px 0}
