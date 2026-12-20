@@ -349,7 +349,7 @@ const axes=[[1,0,0],[0,1,0],[0,0,1]]
 // flatter gun so it sits in the bottom-right corner and leaves the buttons clear.
 export const VIEW={
  landscape:{x:12.5,y:-13.4,z:-49,yaw:.205,pitch:.123,roll:.045,breathe:1},
- portrait:{x:20,y:-22,z:-64,yaw:.46,pitch:.27,roll:.2,breathe:1}
+ portrait:{x:12,y:-17,z:-40,yaw:.3,pitch:.2,roll:.08,breathe:1,tuck:1}
 }
 export function positions(g,kick,load,sw,time,ads,sx=0,sy=0,portrait=false){
  const V=portrait?VIEW.portrait:VIEW.landscape,hip=1-ads,b=V.breathe
@@ -371,9 +371,11 @@ export function positions(g,kick,load,sw,time,ads,sx=0,sy=0,portrait=false){
  const shift=[hand*1.7+reach,-hand*6-drop*24,hand*15+drop*5]
  const wrist=[-5.6,-7,-16],arm=.72*lift-.2*drop
  const pivot=add(shift,sub(turn(wrist,0,0,-.2*drop),turn(wrist,0,0,arm)))
+ // tuck: hide the support hand below the frame while idle; it rises in for reloads.
+ const tuck=(V.tuck||0)*hip*(1-smooth(lift/.35)),away=[-20*tuck,-120*tuck,-30*tuck]
  return [...matrix(0,0,0),...matrix(0,0,slide),
  ...matrix(reach,-drop*24,drop*5,-.2*drop),
- ...matrix(...shift,-.2*drop),...matrix(...pivot,arm)]
+ ...matrix(...add(shift,away),-.2*drop),...matrix(...add(pivot,away),arm)]
 }
 function makeRig(){
  const surface=document.createElement('canvas')
