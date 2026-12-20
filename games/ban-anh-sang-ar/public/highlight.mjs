@@ -2,7 +2,8 @@
 export const supported=()=>!!(window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream)
 export function record(canvas,video,audio){
  const mix=document.createElement('canvas')
- mix.width=854;mix.height=Math.round(427*canvas.height/canvas.width)*2
+ const scale=854/Math.max(canvas.width,canvas.height)
+ mix.width=2*Math.round(canvas.width*scale/2);mix.height=2*Math.round(canvas.height*scale/2)
  const c=mix.getContext('2d'),W=mix.width,H=mix.height
  const out=mix.captureStream(24)
  if(audio)out.addTrack(audio.stream.getAudioTracks()[0])
@@ -25,12 +26,15 @@ export function record(canvas,video,audio){
  frame(t,z,score){
  if(t-last<40||done)return
  last=t
+ c.fillStyle='#07131f';c.fillRect(0,0,W,H)
+ const scale=Math.min(W/canvas.width,H/canvas.height),vw=canvas.width*scale,vh=canvas.height*scale
+ c.save();c.translate((W-vw)/2,(H-vh)/2);c.beginPath();c.rect(0,0,vw,vh);c.clip()
  if(video.readyState>=2&&video.videoWidth){
- const f=z*Math.max(W/video.videoWidth,H/video.videoHeight)
+ const f=z*Math.max(vw/video.videoWidth,vh/video.videoHeight)
  const w=f*video.videoWidth,h=f*video.videoHeight
- c.drawImage(video,(W-w)/2,(H-h)/2,w,h)
- }else{c.fillStyle='#07131f';c.fillRect(0,0,W,H)}
- c.drawImage(canvas,0,0,W,H)
+ c.drawImage(video,(vw-w)/2,(vh-h)/2,w,h)
+ }
+ c.drawImage(canvas,0,0,vw,vh);c.restore()
  c.fillStyle='#061222dc';c.fillRect(12,12,308,41)
  c.fillStyle='#fff';c.font='bold 16px Arial';c.fillText('PHOTON   /   BẮN ÁNH SÁNG     '+score,22,31)
  c.font='11px Arial';c.fillStyle='#82eeff';c.fillText(location.host,22,46)
