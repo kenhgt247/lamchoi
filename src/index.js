@@ -21,6 +21,7 @@ import { VIET_GAMES } from './data/seed-viet.js';
 import { THETHAO_GAMES } from './data/seed-thethao.js';
 import { seedRefreshPending } from './lib/seedrefresh.js';
 import { handleApi } from './api.js';
+import { playRoom, pruneRooms } from './lib/rooms.js';
 import { handleForumApi } from './forum-api.js';
 import { handleOnBaiPage, handleOnBaiApi, onbaiHomeSection } from './onbai.js';
 import * as F from './data/forum.js';
@@ -264,6 +265,7 @@ export default {
     ctx.waitUntil(pruneEvents(env).catch(() => {}));
     ctx.waitUntil(R.prunePlaysSeen(env).catch(() => {}));
     ctx.waitUntil(pruneBig(env).catch(() => {}));
+    ctx.waitUntil(pruneRooms(env).catch(() => {}));
   },
 
   async fetch(request, env, ctx) {
@@ -278,7 +280,10 @@ export default {
     if (host === appDomain || host === 'www.' + appDomain) return redirect(siteUrl, 301);
     if (host === 'ads.' + appDomain) return adSlotPage(env, request);
     if (host.endsWith('.' + appDomain)) {
-      return serveSite(request, env, host.slice(0, -(appDomain.length + 1)));
+      const slug = host.slice(0, -(appDomain.length + 1));
+      // Phòng chơi online cho game (Bắn Ánh Sáng): POST /api/room trên chính tên miền của game
+      if (url.pathname === '/api/room' && request.method === 'POST') return playRoom(request, env, slug);
+      return serveSite(request, env, slug);
     }
 
     // 2) www.lamchoi.com → lamchoi.com
