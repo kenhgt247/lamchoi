@@ -6,7 +6,7 @@ export function direction({alpha,beta,gamma}){
  const x=-Math.cos(a)*Math.sin(g)-Math.sin(a)*Math.sin(b)*Math.cos(g)
  const y=-Math.sin(a)*Math.sin(g)+Math.cos(a)*Math.sin(b)*Math.cos(g)
  if(Math.hypot(x,y)<.12)return null
- return {heading:Math.atan2(x,y)/rad,el:Math.asin(-Math.cos(b)*Math.cos(g))/rad,roll:Math.sin(b)}
+ return {heading:Math.atan2(x,y)/rad,el:Math.asin(-Math.cos(b)*Math.cos(g))/rad,roll:Math.sin(b),side:-Math.cos(b)*Math.sin(g)}
 }
 export function gyroStep(rate,degrees,dt){
  if(!rate||![rate.beta,rate.gamma].every(Number.isFinite)||dt<=0||dt>.15)return null
@@ -32,11 +32,12 @@ export function locationAt(bot,time){
  const amplitude=bot.index===0?3:bot.index%4===3?18:11
  return {a:wrap(bot.base+bot.sign*amplitude*Math.sin(t*.68)),b:bot.height+Math.sin(t*1.21)*1.7}
 }
+export const focalWidth=(w,h)=>Math.max(w,h*.92)
 export function project(a,b,yaw,pitch,w,h,zoom){
  const delta=wrap(a-yaw),d=delta*rad,e=b*rad,p=pitch*rad
  const side=Math.sin(d)*Math.cos(e),front=Math.cos(d)*Math.cos(e)
  const depth=front*Math.cos(p)+Math.sin(e)*Math.sin(p)
  const up=Math.sin(e)*Math.cos(p)-front*Math.sin(p)
- const f=w*.67*zoom
+ const f=focalWidth(w,h)*.67*zoom
  return {delta,behind:depth<=.05,x:w/2+f*side/Math.max(.05,depth),y:h/2-f*up/Math.max(.05,depth)}
 }
