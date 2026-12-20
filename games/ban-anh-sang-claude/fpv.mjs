@@ -15,6 +15,7 @@ export const FP={
  // framing), so each orientation moves the gun and the shoulder (metres, view space).
  portrait:{move:[0.04,-0.13,-0.08],shoulder:[0.03,-0.15,-0.06]},
  landscape:{move:[0.1,-0.05,-0.26],shoulder:[0.09,-0.05,-0.2]},
+ converge:6,                       // metres: where the barrel crosses the line of sight
  pole:[0.9,-1,0.5],               // elbow direction
  tint:[0.86,0.88,0.95],              // cool night grade
  guns:[
@@ -181,7 +182,11 @@ export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
  const b=Math.sin(time*.0021),c=Math.sin(time*.0013)
  const O=h>w?FP.portrait:FP.landscape
  holder.position.set(O.move[0]+G.pos[0]+c*.0015-sx*.05,O.move[1]+G.pos[1]+b*.002-dip*.04-sw*.25-sy*.05,O.move[2]+G.pos[2]+kick*.035)
- holder.rotation.set(G.pitch+kick*.07+dip*.1-sw*.6+b*.004-sy,G.yaw-sx-dip*.08,G.roll+dip*.38+c*.006,'YXZ')
+ // The barrel points at a spot on the line of sight (FP.converge metres ahead), so on screen the
+ // barrel, the laser and the crosshair line up. G.yaw/G.pitch only fine-tune when FP.converge is 0.
+ let yawA=G.yaw,pitchA=G.pitch
+ if(FP.converge){const P=holder.position,dx=-P.x,dy=-(P.y+G.muzzle[1]),dz=-FP.converge-P.z;yawA=Math.atan2(-dx,-dz);pitchA=Math.atan2(dy,Math.hypot(dx,dz))}
+ holder.rotation.set(pitchA+kick*.07+dip*.1-sw*.6+b*.004-sy,yawA-sx-dip*.08,G.roll+dip*.38+c*.006,'YXZ')
  holder.updateMatrixWorld(true)
  const toW=v=>holder.localToWorld(v.clone()),o=toW(new THREE.Vector3())
  const dir=v=>toW(V(v)).sub(o)
