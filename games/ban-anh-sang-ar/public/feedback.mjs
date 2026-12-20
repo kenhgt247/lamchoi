@@ -1,5 +1,5 @@
 // Decode once per session. A short sync pulse outside all clips measures decoder padding.
-import {encoded,index} from './recordings.mjs?v=62'
+import {encoded,index} from './recordings.mjs?v=140'
 let clips=null,loading=null
 const takes=[0,0,0],playing=new Set()
 export function prepare(ac){
@@ -12,7 +12,7 @@ export function prepare(ac){
  const pad=pulse<0?0:Math.max(0,pulse-Math.round(sr*.020))
  const ready={}
  for(const [id,[offset,len]] of Object.entries(index)){
- const n=Math.round(sr*len),start=Math.max(0,pad+Math.round(sr*offset)-Math.round(sr*.002))
+ const n=Math.round(sr*len),start=Math.max(0,pad+Math.round(sr*offset)-(id==='rotor'?0:Math.round(sr*.002)))
  const b=ac.createBuffer(1,n,sr)
  b.getChannelData(0).set(x.subarray(start,start+n))
  ready[id]=b
@@ -22,7 +22,57 @@ export function prepare(ac){
  })().catch(()=>{loading=null;return false})
  return loading
 }
+let motor,bus,recordTo
+const variants=new Set(['step','groan','snarl','claw','blast'])
+const alternate={}
+function master(ac){
+ if(bus?.context!==ac){
+  bus=ac.createDynamicsCompressor()
+  bus.threshold.value=-10
+  bus.knee.value=9
+  bus.ratio.value=8
+  bus.attack.value=.003
+  bus.release.value=.16
+  bus.connect(ac.destination)
+  recordTo=null
+ }
+ if(recordTo!==ac.clip){
+  if(recordTo)bus.disconnect(recordTo)
+  recordTo=ac.clip
+  if(recordTo)bus.connect(recordTo)
+ }
+ return bus
+}
+export function stopEngine(){
+ if(!motor)return
+ const {source,volume}=motor
+ motor=null
+ const now=source.context.currentTime
+ volume.gain.setTargetAtTime(0,now,.018)
+ source.stop(now+.1)
+}
+export function engine(ac,side,near,dive){
+ if(!ac||!clips?.rotor||ac.state!=='running')return
+ const now=ac.currentTime
+ if(!motor){
+  const source=ac.createBufferSource(),volume=ac.createGain(),pan=ac.createStereoPanner?.()
+  source.buffer=clips.rotor
+  source.loop=true
+  volume.gain.value=0
+  source.connect(volume)
+  if(pan)volume.connect(pan).connect(master(ac))
+  else volume.connect(master(ac))
+  source.start()
+  motor={source,volume,pan,next:0}
+ }
+ if(now<motor.next)return
+ motor.next=now+.045
+ motor.pan?.pan.setTargetAtTime(Math.max(-.85,Math.min(.85,side)),now,.085)
+ motor.source.playbackRate.setTargetAtTime(.89+.19*near+.37*dive,now,.09)
+ motor.volume.gain.setTargetAtTime(.07+.11*near+.09*dive,now,.07)
+}
 export function stopSounds(){
+ stopEngine()
  for(const s of playing)try{s.stop()}catch{}
  playing.clear()
 }
@@ -79,8 +129,13 @@ export function synth(cue,g,rate){
 export function play(ac,cue,g=0,pan=0,silenced=false,fast=false){
  if(!ac)return
  try{
- const id=cue==='shot'?'shot'+g+(takes[g]++%2):cue==='reload'?'reload'+g:cue
+ const suffix=variants.has(cue)&&(alternate[cue]=!alternate[cue])===false?'2':''
+ const id=cue==='shot'?'shot'+g+(takes[g]++%2):cue==='reload'?'reload'+g:cue+suffix
  const recording=clips?.[id]
+ if(!recording){
+  if(['step','earth','groan'].includes(cue))return
+  cue=({blast:'crash',burst:'hurt',death:'kill'})[cue]||cue
+ }
  const key=cue==='shot'?cue+g:cue
  if(!recording&&!sounds.has(key)){
  const data=synth(cue,g,ac.sampleRate)
@@ -89,17 +144,17 @@ export function play(ac,cue,g=0,pan=0,silenced=false,fast=false){
  }
  const source=ac.createBufferSource()
  source.buffer=recording||sounds.get(key)
- source.playbackRate.value=cue==='shot'? .988+Math.random()*.024:1
+ source.playbackRate.value=cue==='shot'? .988+Math.random()*.024:variants.has(cue)?.94+Math.random()*.12:1
  playing.add(source)
  source.onended=()=>playing.delete(source)
  const gain=ac.createGain()
- gain.gain.value=cue==='hit'?.32:cue==='kill'?.55:1
+ gain.gain.value=cue==='shot'?[.91,.63,.98][g]:({hit:.32,kill:.55,step:.4,earth:.52,groan:.64,death:.84,blast:.86,burst:.76,reload:.76})[cue]??1
  if(fast&&cue==='reload')source.playbackRate.value=1.25
- if(silenced&&cue==='shot'){const filter=ac.createBiquadFilter();filter.frequency.value=1900;gain.gain.value=.56;source.connect(filter).connect(gain)}else source.connect(gain)
- if(ac.clip)gain.connect(ac.clip)
+ if(silenced&&cue==='shot'){const filter=ac.createBiquadFilter();filter.frequency.value=1900;gain.gain.value*=.56;source.connect(filter).connect(gain)}else source.connect(gain)
+ const out=master(ac)
  if(pan&&ac.createStereoPanner){
- const p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));gain.connect(p).connect(ac.destination)
- }else gain.connect(ac.destination)
+ const p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));gain.connect(p).connect(out)
+ }else gain.connect(out)
  if(ac.state==='suspended')ac.resume().catch(()=>{})
  source.start()
  }catch{}
