@@ -77,3 +77,31 @@ for(let i=0;i<8;i++){
  assert.ok(!v.behind&&Math.abs(v.x-422)<.01&&Math.abs(v.y-195)<.01)
 }
 console.log('720° left/right, both landscape grips, rear visibility and radar intercepts passed')
+for(const size of [4,6]){
+ const ids=Array.from({length:size+1},()=>crypto.randomUUID())
+ async function playTeam(i,a,target,z='head'){return (await play({json:async()=>({key:ids[i],a,z,code,size,target})},db)).json()}
+ code=(await playTeam(0,'new')).code
+ for(let j=1;j<size;j++)assert.equal((await playTeam(j,'join')).index,j)
+ assert.equal((await playTeam(size,'join')).error,'full')
+ t+=4000
+ assert.equal((await playTeam(0,'fire',2)).other.hp,100)
+ t+=400
+ assert.deepEqual((await playTeam(0,'fire',3)).points,[1,0])
+ assert.equal((await playTeam(3,'poll')).me.hp,0)
+ t+=5100
+ assert.equal((await playTeam(3,'poll')).me.hp,100)
+ t+=420000
+ assert.equal((await playTeam(0,'poll')).done,true)
+}
+console.log('Teams 4/6 passed')
+import {identify} from './public/teams.mjs'
+for(const [id,pixel] of [[0,[200,0,5]],[1,[10,30,200]],[2,[222,218,10]],[3,[20,188,10]],[4,[230,10,155]],[5,[10,220,220]],[-1,[110,110,110]]]){
+ assert.equal(identify([...pixel,255],6),id)
+}
+import {model,equip} from './public/rig.mjs'
+equip({grip:true,scope:true,mag:true,skin:1,silencer:true})
+for(let g=0;g<3;g++)assert.ok(model(g,true).every(Number.isFinite))
+const unit={...player(),extra:4,duration:760,n:0}
+act(unit,player(),'load',null,1100)
+assert.equal(unit.n,16);assert.equal(unit.r,1860)
+console.log('Shirts, armory and upgraded reload passed')
