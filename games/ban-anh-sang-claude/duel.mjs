@@ -354,7 +354,14 @@ if(getapp){
  }
 }
 // Static hosting (Làm Chơi project page): no room server, so online duels are hidden.
-if(window.PHOTON_STATIC)$('create').parentElement.hidden=true
+// Online rooms need the Làm Chơi room server (POST /api/room). Hidden until it answers.
+if(window.PHOTON_STATIC){
+ $('create').parentElement.hidden=true
+ fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"a":"ping"}'}).then(r=>r.ok?r.json():null).then(j=>{
+  if(!j?.ok)return
+  window.PHOTON_STATIC=0;$('create').parentElement.hidden=false;home()
+ }).catch(()=>{})
+}
 let rotatingUntil=0
 const bank=d=>innerHeight>innerWidth?d.side:d.roll
 function motion(e){
