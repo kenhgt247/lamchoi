@@ -8,10 +8,18 @@ function turn([x,y,z],a,b,c){
  let h=v*cos(a)-z*sin(a),d=v*sin(a)+z*cos(a)
  return [u*cos(b)+d*sin(b),h,d*cos(b)-u*sin(b)]
 }
-export function model(g){
+let kit={}
+export function equip(next){
+ if(JSON.stringify(next)===JSON.stringify(kit))return
+ kit={...next}
+ render?.reset?.()
+ cache.clear()
+ meshes.length=0
+}
+export function model(g,display=false){
  let buf=[],part=0
  const steel=0x343f4a, black=0x161c24,edge=0x657585,rubber=0x222832,
- paint=[0xa4b6c6,0xc7a673,0x505873][g], trim=[0x527384,0x846344,0x987555][g],
+ paint=[0,0xf5bb44,0x406148,0x21cfec][kit.skin]||[0xa4b6c6,0xc7a673,0x505873][g], trim=[0x527384,0x846344,0x987555][g],
  light=[0x4cfaff,0xffad37,0xbe8aff][g],cloth=0x313944
  function vertex(p,n,col,mat){
  buf.push(...p,...n,(col>>16)/255,((col>>8)&255)/255,(col&255)/255,mat,part)
@@ -94,7 +102,7 @@ export function model(g){
  for(let x of [-2,2])box(x,3.48,15.4,.54,.36,.24,light,.06,2)
  part=0
  box(0,4.3,-1,5.7,1.3,7.1,black,.3)
- if(g===2){
+ if(g===2||kit.scope){
  for(let i=0;i<6;i++)ring(-11+i*.19,16.5-i*.16,3.65-i*.15,i===0?trim:black)
  for(let z of [-10,-9,1,2,3,4,5])ring(z,.56,3.83,steel)
  for(let k=0;k<3;k++)tube([0,8,5.51+k*.1],[0,8,5.61+k*.1],3.84-k*.43,3.41-k*.43,k===1?trim:black,0,40,false)
@@ -121,16 +129,34 @@ export function model(g){
  box(0,3.85,11.45,3.9,.76,3.76,trim,.3)
  box(0,4.22,11.55,3.28,.15,2.83,black,.07)
  for(let i=-1;i<=1;i++)box(i*.73,4.32,11.6,.32,.11,1.8,light,.04,2)
+ if(kit.silencer){
+ cyl(front-17,12,2.1,black)
+ for(let j=0;j<7;j++)cyl(front-16+j*1.6,.6,2.18,j===5?trim:steel)
+ }
+ if(kit.grip)box(0,-8,-23,3.3,11,4,black,.5)
+ box(0,-9,9,4.4,11,5,black,.6)
+ if(display&&g!==0){
+ box(0,-1,25,4,5,12,steel,.4)
+ box(0,-2,32,5.6,9,7,paint,.8)
+ box(0,-3,36,5.7,11,1,rubber,.3)
+ }
+ if(!display){
  // Rear firing glove
  pad([-2,-8,8],[3.6,5.4,5.3],black)
  for(let i=0;i<3;i++)pad([-3.2,-5.8-i*1.65,6],[1.52,1.05,3.7],rubber)
  tube([-1,-11,9],[3,-29,22],4.1,6.6,cloth,1)
+ }
  // Energy cell
  part=2
  box(0,-10,-4,4.6,13,6.65,steel,.64)
  for(let i=0;i<5;i++)box(0,-7-i*1.8,-4,4.95,.54,6.9,black,.22)
  box(0,-16.4,-4,5.27,1.35,7.36,trim,.34)
  box(-2.5,-10,-4,.18,7,1,light,.08,2)
+ if(kit.mag){
+ box(0,-19,-4,5.2,5.4,7,steel,.45)
+ box(0,-21,-4,5.4,1.3,7.3,paint,.23)
+ }
+ if(display)return new Float32Array(buf)
  // Left support arm, cuff, palm, four bent fingers, thumb and protective seams
  part=4
  const wrist=[-7,-7,-18],elbow=[-35,-34,11]
@@ -258,7 +284,7 @@ function makeRig(){
  const layout=[['aP',3,0],['aN',3,3],['aC',3,6],['aM',1,9],['aPart',1,10]].map(([key,size,start])=>[gl.getAttribLocation(program,key),size,4*start])
  const models=[]
  let ads=0,last=0
- return (ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0)=>{
+ const draw=(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0)=>{
  if(gl.isContextLost())return null
  const scale=Math.min(devicePixelRatio||1,980/w,600/h)
  const W=Math.round(w*scale),H=Math.round(h*scale)
@@ -290,6 +316,8 @@ function makeRig(){
  }
  return [x,y]
  }
+ draw.reset=()=>{for(const obj of models)if(obj)gl.deleteBuffer(obj.vbo);models.length=0}
+ return draw
 }
 let render
 export function viewModel(...args){
