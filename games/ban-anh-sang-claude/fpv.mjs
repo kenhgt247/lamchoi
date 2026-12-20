@@ -133,6 +133,7 @@ const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
 // Same signature as rig.viewModel. Returns the muzzle point on screen, or null when not ready.
 export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
  if(state!=='ready'){if(state==='idle')load();return null}
+ if(!(w>1&&h>1))return null
  const G=FP.guns[g]||FP.guns[0],gun=guns[g]||guns[0]
  const scale=Math.min(devicePixelRatio||1,1240/w,1160/h)
  const W=Math.round(w*scale),H=Math.round(h*scale)
@@ -175,6 +176,7 @@ export function onReady(f){if(state==='ready')f();else{listeners.push(f);load()}
 const _ready=()=>{for(const f of listeners.splice(0))try{f()}catch{}}
 export function showcase(ctx,w,h,g,angle){
  if(state!=='ready')return false
+ if(!(w>1&&h>1))return true
  const gun=guns[g]||guns[0],box=gun.box,size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3())
  const W=Math.round(w*Math.min(2,devicePixelRatio||1)),H=Math.round(h*Math.min(2,devicePixelRatio||1))
  if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
