@@ -220,9 +220,11 @@ function realArt(){
   tick()
  })
 }
-function modal(html){cancelDemo();$('panel').hidden=false;box.innerHTML=html+'<button id="back">'+T('Quay lại','Back')+'</button>';$('back').onclick=stop}
+function modal(html){cancelDemo();$('panel').hidden=false;box.innerHTML=html+'<button id="back">'+T('Quay lại','Back')+'</button>';$('back').onclick=leave}
+// Back to the home screen even if part of the clean-up fails (it must never leave the player stuck).
+function leave(){try{stop()}catch(e){console.warn('stop',e)}$('game').hidden=$('panel').hidden=true;$('home').hidden=false;try{home()}catch(e){console.warn('home',e)}}
 function sound(f){try{openAudio();if(muted||!ac||f===420)return;let q=ac.createOscillator(),v=ac.createGain();q.connect(v).connect(ac.destination);q.frequency.value=f;q.frequency.exponentialRampToValueAtTime(65,ac.currentTime+.15);v.gain.value=.11;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);q.start();q.stop(ac.currentTime+.2)}catch{}}
-function stop(){music.stop();vfx.clear();cv.style.transform='';tracker=null;reel?.finish();reel=null;if(ac)ac.clip=null;home();cancelDemo();detach();pauseAt=0;control='touch';window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());video.srcObject=null;model?.close();model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
+function stop(){$('game').hidden=$('panel').hidden=true;$('home').hidden=false;try{music.stop();vfx.clear()}catch{};cv.style.transform='';tracker=null;try{reel?.finish()}catch{};reel=null;if(ac)ac.clip=null;try{home()}catch(e){console.warn('home',e)};cancelDemo();detach();pauseAt=0;control='touch';window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());video.srcObject=null;try{model?.close()}catch{};model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
 $('exit').onclick=()=>{
  release()
  popupHelp($('notice').textContent+' · '+$('foe').textContent+'<br>'+guns[me.g][0]+' · '+$('info').textContent+(online?'<br>'+T('Trận vẫn tiếp tục','Match remains live'):''))
@@ -253,7 +255,7 @@ $('exit').onclick=()=>{
  quit.textContent=T('Thoát trận','Leave match');quit.onclick=mode==='drone'&&reel?finish:stop;box.append(quit)
 }
 function tell(s){$('bang').textContent=s;msg=Date.now()+740}
-function end(){let win=!!me.hp;stop();modal('<h2>'+T(win?'CHIẾN THẮNG':'THUA TRẬN',win?'VICTORY':'DEFEAT')+'</h2><p>'+me.hp+' HP  /  '+other.hp+' HP</p>')}
+function end(){let win=!!me.hp;stop();modal('<h2>'+T(win?'CHIẾN THẮNG':'THUA TRẬN',win?'VICTORY':'DEFEAT')+'</h2><p>'+me.hp+' HP  /  '+other.hp+' HP</p><button id=rematch class=primary>'+T('🔁 Tạo phòng đấu lại','🔁 New rematch room')+'</button>');$('rematch').onclick=()=>{size=2;duel(false)}}
 const now=()=>Date.now()+offset
 // AbortSignal.timeout is missing on older iPhones (iOS < 16): build the same signal by hand.
 function timeout(ms){if(AbortSignal.timeout)return AbortSignal.timeout(ms);const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}
