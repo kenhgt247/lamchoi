@@ -264,3 +264,7 @@ html,body{overscroll-behavior:none}
 
 #lb li.empty{display:block;text-align:center;line-height:1.4;padding:16px}
 #stall{display:block;color:#ff9b9b;font-size:11px;opacity:.8;margin-top:4px}
+/* 2.7.3: panels must scroll on phones even when the finger starts on a button or the clip; Back always visible */
+#panel article button,#panel article input,#panel article a,#panel article video,#panel article canvas,#panel article img{touch-action:pan-y}
+#panel article{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#panel #back{position:sticky;bottom:-18px;z-index:3;background:#16273d;border-color:#5febff88;box-shadow:0 -10px 16px #101d30;margin-top:4px}
