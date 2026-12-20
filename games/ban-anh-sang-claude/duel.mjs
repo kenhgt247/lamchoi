@@ -87,7 +87,7 @@ function host(){
  for(const n of [2,4,6])$('p'+n).onclick=()=>{size=n;duel(false)}
  if(coopOk)for(const n of [2,3,4])$('c'+n).onclick=()=>coopEnter('new',n)
 }
-import {makeWave,locate,selectTarget,threat,warningMs,dodgeStrike,resolveStrike,damage,drawShip} from './swarm.mjs?v=c8'
+import {makeWave,locate,selectTarget,threat,warningMs,dodgeStrike,resolveStrike,damage,drawShip} from './swarm.mjs?v=c22'
 let strikeEffect=null
 // Campaign chapters (unlock the next by clearing wave 10) and daily missions.
 const CH=[
@@ -321,7 +321,7 @@ let nextPing=0,verticalTrim=0
 const showControls=$('guide').onclick
 $('guide').onclick=()=>{
  showControls()
- box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v1.9.2</small>')
+ box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v1.9.3</small>')
  const button=document.createElement('button')
  const label=T('♫ Nghe thử trận đấu','♫ Preview battle audio')
  button.textContent=label
@@ -552,7 +552,7 @@ function begin(){
  try{if(ac)ac.clip=ac.createMediaStreamDestination();reel=record(cv,video,ac?.clip)}catch{if(ac)ac.clip=null;recording=false;tell(T('Không thể quay','Cannot record'))}
  }
  vfx.clear();if(!muted&&!online){openAudio();music.start(ac,null)}
- if(!online&&!profile.tips){profile.tips=1;save();const tips=[T('Kéo màn hình để xoay, đưa drone vào tâm ngắm','Drag to turn, put the drone in the crosshair'),T('Bấm BẮN • nhắm vào lõi sáng để x2 sát thương','Tap FIRE • aim at the glowing core for 2× damage'),T('Thấy cảnh báo đỏ thì bấm NÉ','Red warning? Tap DODGE')];tips.forEach((m,i)=>setTimeout(()=>{if(active)tell(m),msg=Date.now()+2600},300+i*3000))}
+ {const tk=horde?'tipsZ':'tips';if(!online&&mode==='drone'&&!profile[tk]){profile[tk]=1;save();const tips=horde?[T('Kéo màn hình để xoay, đưa zombie vào tâm ngắm','Drag to turn, put the zombie in the crosshair'),T('Bấm BẮN • nhắm vào đầu để x2 sát thương','Tap FIRE • aim at the head for 2× damage'),T('Zombie vồ tới (báo đỏ) thì bấm NÉ','Red warning? Tap DODGE')]:[T('Kéo màn hình để xoay, đưa drone vào tâm ngắm','Drag to turn, put the drone in the crosshair'),T('Bấm BẮN • nhắm vào lõi sáng để x2 sát thương','Tap FIRE • aim at the glowing core for 2× damage'),T('Thấy cảnh báo đỏ thì bấm NÉ','Red warning? Tap DODGE')];tips.forEach((m,i)=>setTimeout(()=>{if(active)tell(m),msg=Date.now()+2600},300+i*3000))}}
  expiry=campaign?Infinity:Date.now()+90000;if(mode==="drone")spawn();lastFrame=Date.now();frame()
 }
 function resize(){
@@ -741,7 +741,7 @@ function spawn(){
  if(horde)for(const b of fleet){
  b.vi=b.boss?'Chúa dung nham':b.kind==='G'?'Quỷ đá':'Xác sống'
  b.en=b.boss?'Magma lord':b.kind==='G'?'Golem':'Zombie'
- b.period=b.boss?1940:1800
+ b.period=b.boss?1940:wave<=2?2700:wave<=4?2200:1800;b.calm=wave<=2?7000:wave<=4?4000:2450 // early zombies give the player time
  }
  if(campaign){
  tell(T('ĐỢT ','WAVE ')+wave+' / 10  ·  '+(en?bot.en:bot.vi))
@@ -911,7 +911,7 @@ function finish(){
   unlockedNow='<p>'+T('Thưởng chương ','Chapter bonus ')+'+'+bonus+' 🪙'+(unlockedNow?'<br><b>'+unlockedNow+'</b>':'')+'</p>'
  }
  const record=horde?'hordeBest':campaign?'photonCampaignBest':'droneBest';const best=Math.max(score,Number(localStorage[record])||0);localStorage[record]=best;stop()
- modal('<h2>'+(victory?T('CHIẾN THẮNG • 10/10','VICTORY • 10/10'):campaign?T('Dừng ở đợt ','Reached wave ')+wave+'/10':T('Kết thúc','Round over'))+'</h2>'+(campaign&&!horde?'<small>'+T('Chương ','Chapter ')+chapter+' · '+T(CH[chapter-1].vi,CH[chapter-1].en)+'</small>':'')+'<strong>'+score+'</strong>'+teamBox+unlockedNow+nextGoal()+'<p>'+T('Hạ ','Kills ')+stats.kills+' · '+T('Trúng lõi ','Core hits ')+stats.head+' · '+T('Chính xác ','Accuracy ')+Math.round(100*stats.hits/Math.max(1,stats.shots))+'% ('+stats.hits+'/'+stats.shots+')</p><p>'+T('Kỷ lục trên máy','Device best')+' • '+best+'</p><div>+'+earn+' 🪙　+'+xp+' XP　·　LV '+level()+'</div><div id=rank></div><div id=clip></div><div class=row><button id=again class=primary>'+T('🔁 Chơi lại','🔁 Play again')+'</button><button id=shareScore>'+T('📤 Chia sẻ','📤 Share')+'</button></div><button id=shopAfter>'+T('Kho súng','Armory')+'</button><button id=board2>'+T('🏆 Xếp hạng tuần','🏆 Weekly ranking')+'</button>')
+ modal('<h2>'+(victory?T('CHIẾN THẮNG • 10/10','VICTORY • 10/10'):campaign?T('Dừng ở đợt ','Reached wave ')+wave+'/10':T('Kết thúc','Round over'))+'</h2>'+(campaign&&!horde?'<small>'+T('Chương ','Chapter ')+chapter+' · '+T(CH[chapter-1].vi,CH[chapter-1].en)+'</small>':'')+'<strong>'+score+'</strong>'+teamBox+unlockedNow+nextGoal()+'<p>'+T('Hạ ','Kills ')+stats.kills+' · '+(horde?T('Trúng đầu ','Headshots '):T('Trúng lõi ','Core hits '))+stats.head+' · '+T('Chính xác ','Accuracy ')+Math.round(100*stats.hits/Math.max(1,stats.shots))+'% ('+stats.hits+'/'+stats.shots+')</p><p>'+T('Kỷ lục trên máy','Device best')+' • '+best+'</p><div>+'+earn+' 🪙　+'+xp+' XP　·　LV '+level()+'</div><div id=rank></div><div id=clip></div><div class=row><button id=again class=primary>'+T('🔁 Chơi lại','🔁 Play again')+'</button><button id=shareScore>'+T('📤 Chia sẻ','📤 Share')+'</button></div><button id=shopAfter>'+T('Kho súng','Armory')+'</button><button id=board2>'+T('🏆 Xếp hạng tuần','🏆 Weekly ranking')+'</button>')
  $('shopAfter').onclick=shop
  $('board2').onclick=()=>board(lbMode)
  const lbMode=horde?'horde':campaign?'drone':'quick',shot={score,wave,victory,chapter,kills:stats.kills,mode:lbMode}

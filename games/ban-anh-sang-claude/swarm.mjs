@@ -72,7 +72,7 @@ export function threat(fleet,current,t,missing,horde=false){
  b.strike=horde?'claw':(count+(b.kind==='A'?1:0))%2?'ram':'bolt'
  const delay=Math.max(1460,b.period-(b.progress-1)*150-(fleet.length-1)*85)
  // First strike of a drone comes after a calm moment so the player can find it and shoot first.
- b.attack=Math.max(t+(!count&&!horde?Math.max(3000,Math.min(b.period,4200)):delay),horde?b.born+2450:0)
+ b.attack=Math.max(t+(!count?Math.max(3000,Math.min(b.period,4200)):delay),horde?b.born+(b.calm||2450):0)
  b.warned=b.launched=b.avoided=false
  b.turns=count+1
  return b
