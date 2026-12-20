@@ -147,7 +147,7 @@ let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=fa
 import {viewModel} from './rig.mjs?v=162'
 import * as vfx from './fx.mjs?v=c11'
 import * as music from './music.mjs?v=c1'
-import {draw as realGun,ready as realReady,load as realLoad,showcase,onReady} from './fpv.mjs?v=c1'
+import {draw as realGun,ready as realReady,load as realLoad,showcase,onReady} from './fpv.mjs?v=c27'
 realLoad()
 import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
@@ -321,7 +321,7 @@ let nextPing=0,verticalTrim=0
 const showControls=$('guide').onclick
 $('guide').onclick=()=>{
  showControls()
- box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.0</small>')
+ box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.1</small>')
  const button=document.createElement('button')
  const label=T('♫ Nghe thử trận đấu','♫ Preview battle audio')
  button.textContent=label

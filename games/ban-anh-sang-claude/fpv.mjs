@@ -1,4 +1,6 @@
-// Realistic first-person view model: photo-textured guns and a gloved, skinned right arm.
+// Realistic first-person view model: photo-textured guns held two-handed by gloved, skinned arms
+// (pistol one-handed). Placement modelled on mobile FPS (Critical Ops / CS): gun low right, angled
+// towards the crosshair, support hand under the handguard.
 // Models: see models/CREDITS.md. Falls back to the procedural rig (rig.mjs) until loaded or on error.
 // View space: camera at the origin looking down -z, metres. Weapon space: muzzle towards -z, up +y.
 import * as THREE from './vendor/three.module.min.js'
@@ -11,24 +13,24 @@ export const FP={
  shoulder:[0.2,-0.26,0.18],       // right shoulder in view space (arm root follows the gun)
  // Screen shape: a tall phone sees much more above and below than a wide one (same horizontal
  // framing), so each orientation moves the gun and the shoulder (metres, view space).
- portrait:{move:[0.02,-0.08,0.05],shoulder:[0.02,-0.12,0]},
+ portrait:{move:[0.01,-0.11,0.03],shoulder:[0,-0.14,0.02]},
  landscape:{move:[0.09,-0.03,-0.2],shoulder:[0.08,-0.03,-0.15]},
  pole:[0.9,-1,0.5],               // elbow direction
  tint:[0.86,0.88,0.95],              // cool night grade
  guns:[
-  {file:'rifle_ak',leftOff:{pos:[-0.045,0.03,-0.2],fingers:[0.9,0.3,-0.3],thumb:[-0.2,0.3,-0.93],curl:[45,50,55,60],thumbCurl:[5,10,10],thumbFold:0},muzzle:[0,0.1,-0.56],pos:[0.08,-0.17,-0.37],yaw:0.1,pitch:0.09,roll:-0.25,
+  {file:'rifle_ak',left:{pos:[-0.035,0.02,-0.26],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.56],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.035,0.1],fingers:[0,-0.35,-0.94],thumb:[0,0.94,-0.35]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'smg',muzzle:[0,0.1,-0.44],pos:[0.09,-0.19,-0.45],yaw:0.12,pitch:0.1,roll:-0.2,
+  {file:'smg',left:{pos:[-0.035,0.02,-0.2],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.44],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.058,0.09],fingers:[0,-0.5,-0.87],thumb:[0,0.87,-0.5]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'sniper',muzzle:[0,0.1,-0.75],pos:[0.08,-0.19,-0.4],yaw:0.1,pitch:0.08,roll:-0.3,
+  {file:'sniper',left:{pos:[-0.035,0.02,-0.24],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.75],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.04,0.1],fingers:[0,-0.4,-0.92],thumb:[0,0.92,-0.4]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'pistol',muzzle:[0,0.072,-0.17],pos:[0.07,-0.12,-0.3],yaw:0.1,pitch:0.05,roll:-0.1,
-   grip:{pos:[0.022,0.02,0.06],fingers:[0,-0.45,-0.89],thumb:[0,0.89,-0.45]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'shotgun',muzzle:[0,0.104,-0.64],pos:[0.08,-0.2,-0.4],yaw:0.1,pitch:0.08,roll:-0.25,
+  {file:'pistol',muzzle:[0,0.072,-0.17],pos:[0.08,-0.1,-0.26],yaw:0.18,pitch:0.08,roll:-0.05,
+   grip:{pos:[0.022,0.006,0.055],fingers:[0,-0.45,-0.89],thumb:[0,0.89,-0.45]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
+  {file:'shotgun',left:{pos:[-0.035,0.02,-0.27],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.104,-0.64],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.075,0.1],fingers:[0,-0.4,-0.92],thumb:[0,0.92,-0.4]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'rifle_m4',muzzle:[0,0.1,-0.51],pos:[0.08,-0.17,-0.37],yaw:0.1,pitch:0.09,roll:-0.25,
+  {file:'rifle_m4',left:{pos:[-0.035,0.02,-0.21],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.51],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.022,0.12],fingers:[0,-0.35,-0.94],thumb:[0,0.94,-0.35]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'rpg',muzzle:[0,0.1,-0.35],pos:[0.1,-0.15,-0.42],yaw:0.08,pitch:0.06,roll:-0.15,
+  {file:'rpg',left:{pos:[-0.045,0.0,-0.15],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.35],pos:[0.12,-0.15,-0.4],yaw:0.25,pitch:0.05,roll:-0.05,
    grip:{pos:[0.022,0.035,0.05],fingers:[0,-0.3,-0.95],thumb:[0,0.95,-0.3]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
  ]
 }
@@ -66,6 +68,7 @@ function setup(a,gs){
  })
  arms=a.scene;scene.add(arms)
  arms.traverse(o=>{if(o.isBone)bones[o.name.replace('.','')]=o;if(o.isMesh){o.frustumCulled=false;grade(o.material)}})
+ blackGloves(arms)
  // Face the arms down -z (the model faces +z): its right arm then lies on +x.
  arms.rotation.y=Math.PI
  arms.updateMatrixWorld(true)
@@ -73,7 +76,29 @@ function setup(a,gs){
  bones.UpperArmL.scale.setScalar(1e-4)
  const S=wp(bones.UpperArmR),E=wp(bones.LowerArmR),W=wp(bones.WristR)
  bind={upper:S.distanceTo(E),lower:E.distanceTo(W)}
- for(const b of Object.values(bones))b.userData.rest=b.quaternion.clone()
+ for(const b of Object.values(bones)){b.userData.rest=b.quaternion.clone();b.userData.at=b.position.clone()}
+}
+// The model's gloves are grey-green cloth; repaint them as black tactical gloves (like most mobile
+// FPS), keeping the stitching and knuckle detail. Glove area of the texture: bottom band, both sides.
+function blackGloves(root){
+ root.traverse(o=>{
+  if(!o.isMesh||!o.material?.map?.image)return
+  try{
+   const map=o.material.map,img=map.image,W=img.width,H=img.height,cv=document.createElement('canvas')
+   cv.width=W;cv.height=H;const c=cv.getContext('2d');c.drawImage(img,0,0)
+   const y0=Math.floor(H*.7),d=c.getImageData(0,y0,W,H-y0),p=d.data
+   for(let i=0;i<p.length;i+=4){
+    const x=(i/4)%W/W,r=p[i],g=p[i+1],b=p[i+2]
+    if(x>.39&&x<.61)continue            // boot
+    if(r>g+20&&r>b+35)continue          // bare skin above the cuff
+    const l=(r*.3+g*.59+b*.11)/255,v=8+Math.pow(l,1.4)*85
+    p[i]=v;p[i+1]=v*1.02;p[i+2]=v*1.07
+   }
+   c.putImageData(d,0,y0)
+   const t=new THREE.CanvasTexture(cv);t.flipY=map.flipY;t.colorSpace=map.colorSpace;t.wrapS=map.wrapS;t.wrapT=map.wrapT;t.anisotropy=4
+   o.material.map=t;o.material.needsUpdate=true
+  }catch(e){console.warn('gloves',e)}
+ })
 }
 function grade(mat){
  for(const m of [mat].flat()){
@@ -101,7 +126,7 @@ function rotateWorld(b,q){
 }
 
 function place(hide,O){
- for(const b of Object.values(bones)){b.quaternion.copy(b.userData.rest);b.scale.setScalar(1)}
+ for(const b of Object.values(bones)){b.quaternion.copy(b.userData.rest);b.position.copy(b.userData.at);b.scale.setScalar(1)}
  arms.position.set(0,0,0);arms.updateMatrixWorld(true)
  const sh=wp(bones.UpperArmR),want=V(FP.shoulder).add(V(O.shoulder)).add(hide)
  arms.position.add(want.sub(sh));arms.updateMatrixWorld(true)
@@ -157,7 +182,13 @@ export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
  place(new THREE.Vector3(),O)
  const grip=toW(V(G.grip.pos))
  reach('R',G,grip,dir(G.grip.fingers),dir(G.grip.thumb))
- if(G.left){reach('L',G.left,toW(V(G.left.pos)),dir(G.left.fingers),dir(G.left.thumb))}
+ if(G.left){
+  // Viewmodel cheat used by every FPS: the support arm's shoulder slides forward so the hand
+  // can reach the handguard without stretching (the shoulder itself is never on screen).
+  const T=toW(V(G.left.pos)),U=bones.UpperArmL,SL=wp(U),gap=T.clone().sub(SL),max=(bind.upper+bind.lower)*(G.left.reach||.88)
+  if(gap.length()>max){const at=SL.add(gap.setLength(gap.length()-max));U.parent.updateMatrixWorld(true);U.position.copy(U.parent.worldToLocal(at));U.updateMatrixWorld(true)}
+  reach('L',G.left,T,dir(G.left.fingers),dir(G.left.thumb))
+ }
  else bones.UpperArmL.scale.setScalar(1e-4)
  if(FP.cam){camera.position.set(...FP.cam);camera.lookAt(grip)}else{camera.position.set(0,0,0);camera.rotation.set(0,0,0)}
  renderer.render(scene,camera)
