@@ -7,7 +7,7 @@ export const floorPoint=(a,d,yaw,pitch,w,h,z)=>project(a,-Math.atan2(eye,d)*deg,
 export function walker(b,t,yaw,pitch,w,h,z){
  const age=Math.max(0,(t-b.born)/1000)
  const giant=b.boss||b.kind==='G'
- const height=b.boss?2.48:giant?1.99:1.78
+ const height=(b.boss?2.48:giant?1.99:1.78)*(b.boss?1:b.sign<0?1.07:.96)
  const emergence=clamp(age/.68),rise=emergence**2*(3-2*emergence)
  const elapsed=Math.max(0,age-.68)
  // Lurching gait: surges forward on each step, then drags. Runners (A) stop, twitch, then burst.

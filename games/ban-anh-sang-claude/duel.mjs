@@ -1,7 +1,7 @@
 import {requestSensor,cameraTurn} from './turn.mjs?v=120'
 let samples=0,tracker=null
-import {preview,resetRack,drawLoot,monster,corpse,incoming,impact} from './field.mjs?v=c29'
-import {walker,floorPoint,supplySite,roof} from './terrain.mjs?v=c24'
+import {preview,resetRack,drawLoot,monster,corpse,incoming,impact} from './field.mjs?v=c31'
+import {walker,floorPoint,supplySite,roof} from './terrain.mjs?v=c31'
 let siteIndex=0
 import {model as meshOf,equip} from './rig.mjs?v=162'
 import {outfit,alike,colors,shirt} from './teams.mjs'
@@ -147,7 +147,7 @@ let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=fa
 import {viewModel} from './rig.mjs?v=162'
 import * as vfx from './fx.mjs?v=c29'
 import * as music from './music.mjs?v=c1'
-import {draw as realGun,ready as realReady,load as realLoad,showcase,onReady} from './fpv.mjs?v=c30'
+import {draw as realGun,ready as realReady,load as realLoad,showcase,onReady} from './fpv.mjs?v=c31'
 realLoad()
 import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
@@ -225,7 +225,7 @@ function modal(html){cancelDemo();$('panel').hidden=false;box.innerHTML=html+'<b
 // Back to the home screen even if part of the clean-up fails (it must never leave the player stuck).
 function leave(){try{stop()}catch(e){console.warn('stop',e)}$('game').hidden=$('panel').hidden=true;$('home').hidden=false;try{home()}catch(e){console.warn('home',e)}}
 function sound(f){try{openAudio();if(muted||!ac||f===420)return;let q=ac.createOscillator(),v=ac.createGain();q.connect(v).connect(ac.destination);q.frequency.value=f;q.frequency.exponentialRampToValueAtTime(65,ac.currentTime+.15);v.gain.value=.11;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);q.start();q.stop(ac.currentTime+.2)}catch{}}
-function stop(){clearInterval(coopTimer);coop=null;$('mates').hidden=true;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;try{music.stop();vfx.clear()}catch{};cv.style.transform='';tracker=null;try{reel?.finish()}catch{};reel=null;if(ac)ac.clip=null;try{home()}catch(e){console.warn('home',e)};cancelDemo();detach();pauseAt=0;control='touch';window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;try{model?.close()}catch{};model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
+function stop(){clearInterval(coopTimer);coop=null;$('mates').hidden=true;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;try{music.stop();vfx.clear()}catch{};cv.style.transform='';tracker=null;try{reel?.finish()}catch{};reel=null;if(ac)ac.clip=null;try{home()}catch(e){console.warn('home',e)};cancelDemo();detach();pauseAt=0;control='touch';window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.style.filter='';try{model?.close()}catch{};model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
 $('exit').onclick=()=>{
  release()
  popupHelp($('notice').textContent+' · '+$('foe').textContent+'<br>'+guns[me.g][0]+' · '+$('info').textContent+(online?'<br>'+T('Trận vẫn tiếp tục','Match remains live'):''))
@@ -321,7 +321,7 @@ let nextPing=0,verticalTrim=0
 const showControls=$('guide').onclick
 $('guide').onclick=()=>{
  showControls()
- box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.3.1.1</small>')
+ box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.4.1</small>')
  const button=document.createElement('button')
  const label=T('♫ Nghe thử trận đấu','♫ Preview battle audio')
  button.textContent=label
@@ -733,7 +733,19 @@ function range(){
  line(pt(-.26,-1.65),pt(.26,-1.65),s*.12,'#ff8050')
  ring(x,y,s*.27,'#56f6ff',3);ring(x,y,s*.12,'white')
 }
-let lastGrowl=0,lastFoot=0,corpses=[]
+let lastGrowl=0,lastFoot=0,corpses=[],lightAt=0,lightCtx
+// Camera picture in a dark room: measure it every 1.5 s and lift brightness so targets stand out.
+function autoLight(){
+ if(!video.srcObject||video.readyState<2||performance.now()-lightAt<1500)return
+ lightAt=performance.now()
+ try{
+  lightCtx??=document.createElement('canvas').getContext('2d',{willReadFrequently:true});lightCtx.canvas.width=16;lightCtx.canvas.height=9
+  lightCtx.drawImage(video,0,0,16,9);const p=lightCtx.getImageData(0,0,16,9).data;let s=0
+  for(let i=0;i<p.length;i+=4)s+=p[i]*.3+p[i+1]*.59+p[i+2]*.11
+  const avg=s/(p.length/4),k=avg<35?2:avg<60?1.6:avg<85?1.25:1
+  video.style.filter=k>1?'brightness('+k+') contrast(1.12) saturate(.9)':''
+ }catch{}
+}
 function drawCorpses(){
  if(!horde||!corpses.length)return
  const now2=Date.now(),f=focalWidth(w,h)*.67*zoom/57.3;corpses=corpses.filter(k=>now2-k.t<1200)
@@ -1168,7 +1180,7 @@ function frame(){
  ctx.clearRect(0,0,w,h)
  if(mode!=='range'){ax=w/2;ay=h/2}
  if(online){try{detect()}catch{stop();modal(T('AI bị gián đoạn. Hãy mở lại phòng.','AI stopped. Reopen the room.'));return}}
- else if(mode==='drone')drones(d)
+ else if(mode==='drone'){autoLight();drones(d)}
  else range()
  supplies(t)
  if(pickup){

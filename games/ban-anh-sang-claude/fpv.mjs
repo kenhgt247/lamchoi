@@ -14,7 +14,7 @@ export const FP={
  // Screen shape: a tall phone sees much more above and below than a wide one (same horizontal
  // framing), so each orientation moves the gun and the shoulder (metres, view space).
  portrait:{move:[0.04,-0.13,-0.08],shoulder:[0.03,-0.15,-0.06]},
- landscape:{move:[0.1,-0.05,-0.26],shoulder:[0.09,-0.05,-0.2]},
+ landscape:{move:[0.15,-0.09,-0.36],shoulder:[0.13,-0.09,-0.3]},
  converge:6,                       // metres: where the barrel crosses the line of sight
  pole:[0.9,-1,0.5],               // elbow direction
  tint:[0.86,0.88,0.95],              // cool night grade
