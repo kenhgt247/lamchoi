@@ -125,7 +125,7 @@ html,body{overscroll-behavior:none}
 #exit{left:var(--side)}
 #full,#game.duel #loot{right:var(--side);left:auto}
 #game.duel #loot{font-size:10px;width:76px;padding:0 2px;border-radius:22px}
-#notice,#foe,#info,#game:has(#dodge:not([hidden])) #swap{display:none}
+#notice,#foe,#info{display:none}
 #game.duel #notice{display:block;top:4%;left:50%;transform:translateX(-50%);font-size:11px}
 #you,#ammo{position:absolute;top:max(17%,56px);width:44px;text-align:center;font-size:13px;pointer-events:none}
 #you{left:var(--side)}
@@ -197,3 +197,6 @@ html,body{overscroll-behavior:none}
  #game #dodge:before{background:#ac3008ac}
  #game #zoom.on:before{background:#156982aa}
 }
+#game.hunt #hint.danger{color:#fff5eb;background:#9d1f0bec;border:1px solid #ff9475;font-weight:900;letter-spacing:.6px}
+#game #dodge{left:calc(var(--edge) + var(--r) + 17px);bottom:12%}
+@media(orientation:portrait){#game #dodge{left:calc(var(--edge) + var(--r) + 14px);bottom:var(--thumb)}}
