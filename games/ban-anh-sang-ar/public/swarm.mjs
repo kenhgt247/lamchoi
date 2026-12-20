@@ -2,11 +2,11 @@ import {wrap,project,patrol} from './aim.mjs?v=120'
 // Wave plans are deterministic so a player can learn the flanking patterns.
 const plans=['S','SS','SA','SGA','B','ASA','GSG','AASG','AGAG','X']
 const types={
- S:[38,7,4900,.92,1.12,9,'#45edff','Trinh sát','Scout'],
- A:[58,11,3850,1.06,.79,12,'#ff9343','Tấn công','Striker'],
- G:[85,14,5350,1.23,.49,6,'#93a6ff','Hộ vệ','Guard'],
- B:[310,16,4700,1.91,.58,8,'#ffcb56','BOSS • ATLAS','BOSS • ATLAS'],
- X:[520,19,4250,2.2,.67,10,'#ff60aa','BOSS • ECLIPSE','BOSS • ECLIPSE']
+ S:[38,12,1980,.92,1.12,9,'#45edff','Trinh sát','Scout'],
+ A:[58,15,1740,1.06,.79,12,'#ff9343','Tấn công','Striker'],
+ G:[85,18,2150,1.23,.49,6,'#93a6ff','Hộ vệ','Guard'],
+ B:[310,20,1940,1.91,.58,8,'#ffcb56','BOSS • ATLAS','BOSS • ATLAS'],
+ X:[520,22,1840,2.2,.67,10,'#ff60aa','BOSS • ECLIPSE','BOSS • ECLIPSE']
 }
 export function makeWave(level,yaw,now,quick=0){
  const plan=quick?'S':plans[level-1]
@@ -14,7 +14,7 @@ export function makeWave(level,yaw,now,quick=0){
  const [life,damage,period,size,speed,arc,color,vi,en]=types[kind]
  const base=quick?patrol(quick-1,yaw,now).base:wrap(yaw+[0,level===2?31:level%2?24:56,-87,161][i]*(level%2?1:-1))
  const hp=quick&&quick>8?65:life
- return {kind,life:hp,hp,damage,period,size,speed,arc:level===1&&i===0?3:arc,color,vi,en,
+ return {kind,life:hp,hp,damage,period,size,speed,arc:level===1&&i===0?6:arc,color,vi,en,
  boss:kind==='B'||kind==='X',base,born:now,sign:i%2?-1:1,phase:i*1.8,height:quick?[5,12,8,15,6][(quick-1)%5]:'BX'.includes(kind)?9:level===1?5:[8,14,5,11][i],
  attack:Infinity,visible:false,warned:false,hit:false,core:false,progress:1}
  })
@@ -22,14 +22,18 @@ export function makeWave(level,yaw,now,quick=0){
 export function locate(b,t,yaw,pitch,w,h,zoom){
  const age=(t-b.born)*.001
  b.progress=b.boss?(b.hp<=b.life/3?3:b.hp<=b.life*2/3?2:1):1
- const phase=age*b.speed+b.phase
+ const phase=age*b.speed*1.6+b.phase
  const surge=(.5-.5*Math.cos(phase*1.54))**2
  // Anchored to the horizon, independent of the player's current aim.
  const a=wrap(b.base+b.sign*b.arc*Math.sin(phase))
  const lift=Math.sin(age*(b.boss?.66:.89)+b.phase)*.75+Math.sin(age*.49+b.phase)*.25
  const e=Math.max(2,Math.min(18,b.height+lift*(b.boss?4:b.kind==='A'?7:b.height<=5?3:5)))
- const {x,y,delta,behind}=project(a,e,yaw,pitch,w,h,zoom)
- const scale=Math.min(h/430,w/(h>w?535:830))*b.size*(1+surge*(b.kind==='A'?.8:b.boss?.21:.36))*Math.min(zoom,b.boss?1.32:2)
+ let {x,y,delta,behind}=project(a,e,yaw,pitch,w,h,zoom)
+ const dive=rush(b,t)
+ if(dive&&!behind){
+ x+=(w/2-x)*dive*.86;y+=(h/2-y)*dive*.86
+ }
+ const scale=(1+dive*(b.boss?1.8:3.6))*Math.min(h/430,w/(h>w?535:830))*b.size*(1+surge*(b.kind==='A'?.8:b.boss?.21:.36))*Math.min(zoom,b.boss?1.32:2)
  const outside=behind||x<w*.18||x>w*.8||y<h*.24||y>h*.70
  const dx=(w/2-x)/scale,dy=(h/2-y)/scale
  const bank=b.sign*Math.cos(phase)*.18
@@ -46,17 +50,41 @@ export function selectTarget(fleet){
  const rank=b=>b.behind?200+Math.abs(b.delta):b.aimed?(b.core?-4:-2):b.outside?100+Math.abs(b.delta):Math.abs(b.delta)/3
  return fleet.reduce((a,b)=>rank(b)<rank(a)?b:a)
 }
-// A single telegraphed attack at a time. Losing sight cancels the countdown.
-export function threat(fleet,current,t,missing){
- if(missing||!current||current.outside||!fleet.includes(current)){
+// One committed strike at a time. Turning away does not reset its clock.
+export const warningMs=1050
+export function threat(fleet,current,t,missing,horde=false){
+ if(missing){
  if(current){current.attack=Infinity;current.warned=false}
- current=missing?null:fleet.find(b=>!b.outside)
+ return null
  }
- if(current&&!Number.isFinite(current.attack)){
- current.attack=t+current.period-(current.progress-1)*480
- current.warned=false
- }
- return current
+ if(current&&current.hp>0&&fleet.includes(current))return current
+ const b=fleet.find(v=>v.hp>0&&!v.outside&&!v.turns)||fleet.find(v=>v.hp>0)
+ if(!b)return null
+ const count=b.turns||0
+ b.strike=horde?'claw':(count+(b.kind==='A'?1:0))%2?'ram':'bolt'
+ const delay=Math.max(1460,b.period-(b.progress-1)*150-(fleet.length-1)*85)
+ b.attack=Math.max(t+(!count&&!horde?Math.min(delay,1680):delay),horde?b.born+2450:0)
+ b.warned=b.launched=b.avoided=false
+ b.turns=count+1
+ return b
+}
+export function dodgeStrike(b,t,cooldown){
+ if(!b?.hp||b.avoided||b.attack-t>warningMs||t>b.attack||t<cooldown)return false
+ b.avoided=true
+ return true
+}
+export function resolveStrike(b,me,t){
+ if(!b?.hp||!Number.isFinite(b.attack)||t<b.attack)return null
+ const loss=b.avoided?0:Math.min(me.hp,b.damage+(b.strike==='bolt'?0:5))
+ me.hp-=loss
+ b.attack=Infinity;b.recover=t
+ return {loss,kind:b.strike}
+}
+export function rush(b,t){
+ if(b.strike==='bolt')return 0
+ const left=b.attack-t
+ if(left>=0&&left<500)return (1-left/500)**2
+ return Math.max(0,1-(t-(b.recover??-1000))/340)**2
 }
 export function damage(b,loss){
  if(b.core)return loss*2
