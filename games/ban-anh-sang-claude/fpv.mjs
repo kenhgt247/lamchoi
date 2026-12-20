@@ -13,8 +13,9 @@ export const FP={
  shoulder:[0.2,-0.26,0.18],       // right shoulder in view space (arm root follows the gun)
  // Screen shape: a tall phone sees much more above and below than a wide one (same horizontal
  // framing), so each orientation moves the gun and the shoulder (metres, view space).
- portrait:{move:[0.07,-0.16,-0.08],shoulder:[0.05,-0.18,-0.06],size:.8},
+ portrait:{move:[0.02,-0.19,-0.28],shoulder:[0.01,-0.21,-0.22],size:.85},
  landscape:{move:[0.2,-0.12,-0.36],shoulder:[0.17,-0.12,-0.3],size:.72},
+ lensP:1.15,                       // portrait viewmodel lens (x screen width)
  converge:6,                       // metres: where the barrel crosses the line of sight
  pole:[0.9,-1,0.5],               // elbow direction
  tint:[0.86,0.88,0.95],              // cool night grade
@@ -174,7 +175,8 @@ export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
  const scale=Math.min(devicePixelRatio||1,1240/w,1160/h)
  const W=Math.round(w*scale),H=Math.round(h*scale)
  if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
- const f=Math.min(h*1.01,w*.78)
+ // Viewmodel lens: a tall phone gets a longer lens so arms are not stretched by a 100°+ vertical view.
+ const f=h>w?w*(FP.lensP||.78):Math.min(h*1.01,w*.78)
  camera.fov=2*Math.atan(h/2/f)*180/Math.PI;camera.aspect=w/h;camera.updateProjectionMatrix()
  guns.forEach(o=>o.obj.visible=o===gun)
  // Motion: breathe, recoil (kick 0..1), reload (load 1..0), swap (sw 0..1), aim sway.
