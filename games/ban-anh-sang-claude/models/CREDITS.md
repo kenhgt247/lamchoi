@@ -9,6 +9,8 @@ Các file .glb trong thư mục này lấy từ dự án mã nguồn mở mini-c
 | smg.glb | Kriss Vector, 3D Model Haven gun pack | Rajil Jose Macatangay | CC0 |
 | pistol.glb | [Service Pistol](https://polyhaven.com/a/service_pistol), bản báng gỗ | Mateusz Sadek (Poly Haven) | CC0 |
 | shotgun.glb | Mossberg 500, 3D Model Haven gun pack | Rajil Jose Macatangay | CC0 |
+| rifle_m4.glb | ["M4A1"](https://sketchfab.com/3d-models/m4a1-33107f38b23c45cc8103768c0e961cdf) | [TORI106](https://sketchfab.com/TORI106) | [CC-BY 4.0](http://creativecommons.org/licenses/by/4.0/) (đã thu nhỏ ảnh, xoay, gộp lưới) |
+| rpg.glb | ["RPG-7"](https://sketchfab.com/3d-models/rpg-7-01c0fa7bb9e0439cac27264b3119a3fd) | [Tactical_Gamer](https://sketchfab.com/Tactical_Beard) | [CC-BY 4.0](http://creativecommons.org/licenses/by/4.0/) (đã thu nhỏ ảnh, xoay, gộp lưới) |
 | sniper.glb | [Bolt Action Rifle 7.62](https://polyhaven.com/a/bolt_action_rifle_7_62) | Mateusz Sadek (Poly Haven) | CC0 |
 
 ## Microsoft Rocketbox: MIT License

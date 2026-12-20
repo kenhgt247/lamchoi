@@ -26,6 +26,10 @@ export const FP={
    grip:{pos:[0.022,0.02,0.06],fingers:[0,-0.45,-0.89],thumb:[0,0.89,-0.45]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
   {file:'shotgun',muzzle:[0,0.104,-0.64],pos:[0.08,-0.2,-0.4],yaw:0.1,pitch:0.08,roll:-0.25,
    grip:{pos:[0.022,0.075,0.1],fingers:[0,-0.4,-0.92],thumb:[0,0.92,-0.4]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
+  {file:'rifle_m4',muzzle:[0,0.1,-0.51],pos:[0.08,-0.17,-0.37],yaw:0.1,pitch:0.09,roll:-0.25,
+   grip:{pos:[0.022,0.022,0.12],fingers:[0,-0.35,-0.94],thumb:[0,0.94,-0.35]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
+  {file:'rpg',muzzle:[0,0.1,-0.35],pos:[0.1,-0.15,-0.42],yaw:0.08,pitch:0.06,roll:-0.15,
+   grip:{pos:[0.022,0.035,0.05],fingers:[0,-0.3,-0.95],thumb:[0,0.95,-0.3]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
  ]
 }
 

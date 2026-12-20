@@ -26,11 +26,11 @@ function shop(){
  ]
  const k=profile.kit
  equip(k);resetRack()
- const [,cap,delay,limb,body,auto]=guns[sel]
+ const up=(profile.up||={})[sel]||={},{cap,delay,limb,body}=gunStats(sel,up),auto=guns[sel][5]
  modal('<h2>'+T('KHO SÚNG','ARMORY')+'　·　LV '+level()+'　·　'+profile.coins+' 🪙</h2><canvas id=bench></canvas>'+
   '<div class=gunbar><button id=gprev>‹</button><b>'+guns[sel][0]+'</b><button id=gnext>›</button></div>'+
   '<small>'+T(cap+' viên • '+(auto?'Liên thanh':'Bắn từng phát')+' • Thân '+body+' • Tay chân '+limb,cap+' rounds • '+(auto?'Full auto':'Semi') +' • Torso '+body+' • Limbs '+limb)+'</small>'+
-  '<div id=gunact></div><h3>'+T('Phụ kiện','Accessories')+'</h3><div id=shop></div>')
+  '<div id=gunact></div>'+(has(sel)?'<h3>'+T('Nâng cấp súng này','Upgrade this gun')+'</h3><div id=upgrades></div>':'')+'<h3>'+T('Phụ kiện','Accessories')+'</h3><div id=shop></div>')
  const cv=$('bench'),g2=cv.getContext('2d'),t0=performance.now()
  let spin
  const turn=()=>{if(!cv.isConnected)return;const r=cv.getBoundingClientRect();if(cv.width!==Math.round(r.width*2)){cv.width=Math.round(r.width*2);cv.height=Math.round(r.height*2)}
@@ -48,6 +48,13 @@ function shop(){
   btn(T('✓ Súng chính','✓ Main gun'),()=>{},'owned').disabled=true
   const b=backup(sel)
   for(const g of owned())if(g!==sel)btn((g===b?'✓ ':'')+T('Súng phụ: ','Backup: ')+guns[g][0],()=>{profile.backup=g},g===b?'owned':'')
+ }
+ if(has(sel))for(const [id,vi,en] of UPGRADES){
+  const lv=up[id]||0,c=upgradeCost(sel,lv),b=document.createElement('button')
+  b.innerHTML=T(vi,en)+' <b>'+'★'.repeat(lv)+'☆'.repeat(5-lv)+'</b><br>'+(lv>=5?T('Tối đa','Max'):c+' 🪙')
+  b.disabled=lv>=5||profile.coins<c
+  b.onclick=()=>{if(lv>=5||profile.coins<c)return;profile.coins-=c;up[id]=lv+1;cancelAnimationFrame(spin);save();home();shop()}
+  $('upgrades').append(b)
  }
  for(const [id,c,v,e] of items){
  const b=document.createElement('button'),on=k[id],got=profile.owned[id]
@@ -120,7 +127,7 @@ function confirmHit(target){
  if(!target.hp&&mode==='drone')cue(horde?'death':'blast',0,(target.delta||0)/60)
  else cue(target.hp?'hit':'kill')
 }
-import {act,player,guns,kind,price} from './rules.mjs?v=100'
+import {act,player,guns,kind,price,UPGRADES,upgradeCost,stats as gunStats} from './rules.mjs?v=c10'
 import {weapon} from './gun.mjs'
 const $=id=>document.getElementById(id),video=document.querySelector('video'),cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),box=document.querySelector('article')
 let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=false,me,other,code='',key,rev=-1,start=0,offset=0,pose=null,seen=0,model,stream,loop,busy=false,fx=0,hurt=0,msg=0,w,h,ax,ay,score=0,ac,epoch=0,failures=0
@@ -269,12 +276,21 @@ async function duel(join){expand();
  if(epoch!==id){m.close();return}
  model=m;await request(join?'join':'new')
  if(epoch!==id||!code)return
- if(!start)modal('<h2>'+T('Mã phòng','Room code')+'</h2><strong>'+code+'</strong><p id="waiting">'+(team?((team.index%2?'B':'A')+' • '+teamName(team.index)+' • '+team.count+'/'+team.size):T('Đợi bạn nhập mã trên máy thứ hai…','Waiting for the second device…'))+'</p>')
+ if(!start){
+  modal('<h2>'+T('Mã phòng','Room code')+'</h2><strong>'+code+'</strong><p id="waiting">'+(team?((team.index%2?'B':'A')+' • '+teamName(team.index)+' • '+team.count+'/'+team.size):T('Đợi bạn nhập mã trên máy thứ hai…','Waiting for the second device…'))+'</p><button class=primary id=invite>'+T('📨 Mời bạn vào phòng','📨 Invite a friend')+'</button><small id=invited></small>')
+  // Share a link that opens the game with this room code filled in (Zalo, Messenger, SMS…)
+  $('invite').onclick=async()=>{
+   const link=location.origin+'/?room='+code,text=T('Vào bắn với mình! Mã phòng ','Join my laser match! Room code ')+code
+   try{if(navigator.share){await navigator.share({title:'Bắn Ánh Sáng',text,url:link});return}}catch(e){if(e?.name==='AbortError')return}
+   try{await navigator.clipboard.writeText(text+' • '+link);$('invited').textContent=T('Đã chép link, dán vào Zalo/Messenger để gửi bạn','Link copied, paste it to your friend')}
+   catch{$('invited').textContent=link}
+  }
+ }
  begin()
  let pending=false;loop=setInterval(async()=>{if(!pending){pending=true;await request('poll');pending=false}},420)
  }catch{if(epoch===id){stop();modal(T('Không mở được camera hoặc mô hình AI. Cho phép camera, kiểm tra mạng và mở bằng Safari hoặc Chrome.','Camera or AI unavailable. Allow camera access, check your network and open in Safari or Chrome.'))}}
 }
-$('join').onclick=()=>{modal('<input inputmode="numeric" maxlength="6" placeholder="000000"><button class="primary" id="go">'+T('Vào phòng','Join room')+'</button>');$('go').onclick=()=>{code=box.querySelector('input').value.trim();if(/^\d{6}$/.test(code))duel(true);else box.querySelector('input').style.borderColor='coral'}}
+$('join').onclick=(e,pre='')=>{modal('<input inputmode="numeric" maxlength="6" placeholder="000000" value="'+pre+'"><button class="primary" id="go">'+T('Vào phòng','Join room')+'</button>');$('go').onclick=()=>{code=box.querySelector('input').value.trim();if(/^\d{6}$/.test(code))duel(true);else box.querySelector('input').style.borderColor='coral'}}
 $('create').onclick=host
 $('guide').onclick=()=>modal('<h2>'+T('Điều khiển','Controls')+'</h2><p>'+T('Cầm dọc hoặc ngang. Có thể xoay máy giữa trận. Chạm bia để tập bắn. Cho phép chuyển động, xoay thử rồi săn drone theo mũi tên vàng. Bắn lõi sáng gây sát thương gấp đôi. Drone đỏ sắp bắn, nghiêng máy hoặc chạm NÉ. Đứng tại chỗ, tránh cầu thang và xe cộ.','Play upright or sideways. Rotate at any time. Tap targets to practice. Allow motion, test your turn and follow the amber arrow. Hit the glowing core for double damage. Tilt or tap DODGE when a drone turns red. Stay still away from stairs and traffic.')+'</p><p>'+T('Giữ BẮN với VOLT 24. Chạm ⇄ để chuyển, bấm NẠP để nạp đạn. Chạm vật phẩm hoặc ngắm 0,7 giây. Thùng súng thay khẩu đang cầm. Khi đấu mạng, chạm trực tiếp vào vật phẩm.','Hold FIRE with VOLT 24. Tap ⇄ to switch, tap LOAD to reload. Tap a crate or aim at it for 0.7s. A new gun replaces the active one. In multiplayer, tap the item.')+'</p><p>'+T('Đấu 1v1 bằng mã 6 số. Chỉ để một bạn chơi trong hình. AI ước lượng vùng trúng, không xác minh danh tính. Trúng đầu mất 100 máu.','Join a duel with six digits. Keep only your partner in view. AI estimates hit zones without identifying people. Headshots deal 100.')+'</p>')
 const icon=path=>'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
@@ -355,6 +371,9 @@ if(getapp){
 }
 // Static hosting (Làm Chơi project page): no room server, so online duels are hidden.
 // Online rooms need the Làm Chơi room server (POST /api/room). Hidden until it answers.
+// Opened from an invite link (?room=123456): show the join box with the code filled in.
+const invite=new URLSearchParams(location.search).get('room')
+if(invite&&/^\d{6}$/.test(invite)){history.replaceState(null,'',location.pathname);setTimeout(()=>$('join').onclick(null,invite),400)}
 if(window.PHOTON_STATIC){
  $('create').parentElement.hidden=true
  fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"a":"ping"}'}).then(r=>r.ok?r.json():null).then(j=>{
@@ -484,7 +503,7 @@ function dodge(){
  evade=t+1100;tell(T('NÉ THÀNH CÔNG','EVADED'));sound(320)
 }
 function solo(type){
- team=null;mode=type;online=false;me=player();if(!has(sel))sel=owned()[0];me.g=sel;me.n=guns[sel][1];me.pool=owned();{const b=backup(sel);me.spare=b===undefined?null:{g:b,n:guns[b][1]}}
+ team=null;mode=type;online=false;me=player();if(!has(sel))sel=owned()[0];me.g=sel;me.mods=profile.up||{};me.n=gunStats(sel,me.mods[sel]).cap;me.pool=owned();{const b=backup(sel);me.spare=b===undefined?null:{g:b,n:gunStats(b,me.mods[b]).cap}}
  me.extra=profile.kit.mag?4:0;me.n+=me.extra;if(me.spare)me.spare.n+=me.extra;me.duration=profile.kit.fast?760:950
  other=player();start=Date.now();sound(420);begin()
 }
@@ -569,7 +588,7 @@ async function action(a,z){
  if(mode==='drone'&&(intermission||victory||!bot?.hp))return
  if(!me.n){cue('empty');return tell(me.res?T('Nạp đạn','Reload'):T('Nhặt đạn','Get ammo'))}
  if(now()<me.t)return
- z=mode==='drone'?(bot.aimed?(bot.core?'core':'body'):'miss'):zone();fx=Date.now();stats.shots++;feel.fired(fx,me.g,ax,ay);cue('shot',me.g);vfx.vibrate(9)
+ z=mode==='drone'?(bot.aimed?(bot.core?'core':'body'):'miss'):zone();fx=Date.now();stats.shots++;feel.fired(fx,me.g,ax,ay);cue('shot',me.g);vfx.vibrate(9);if(me.g===6){vfx.boom(ax,ay,1.4,'#ffb347');vfx.vibrate([40,30,70])}
  }else if(a==='swap'){swapAt=Date.now();locked=swapAt+330;held=false;cue("swap")}
  else if(a==='loot'&&now()<me.d)return
  else if(a==='load'){

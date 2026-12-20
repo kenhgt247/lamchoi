@@ -148,6 +148,9 @@ html,body{overscroll-behavior:none}
 #game.hunt #hint{top:max(25px,7%)}
 #game.hunt #bang{top:17%;font-size:clamp(14px,2.15vw,24px)}
 .hunt #flight{background-repeat:no-repeat;background-position:left bottom;background-size:100% 2px}
+#upgrades{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+#upgrades button{font-size:12px;padding:7px 3px;line-height:1.3}
+#upgrades b{color:#ffd34d;font-size:11px;letter-spacing:1px}
 #gunact{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
 #gunact .primary{grid-column:1/-1}
 .gunbar{display:flex;align-items:center;justify-content:center;gap:14px;font-size:18px;letter-spacing:.06em}

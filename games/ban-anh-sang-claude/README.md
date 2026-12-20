@@ -12,3 +12,8 @@ Chạy hoàn toàn tĩnh (không cần server): đăng lên Làm Chơi bằng c�
 - Đồ họa & âm thanh: nổ drone (cầu lửa, tia lửa, khói, mảnh vỡ, sóng xung kích), lửa đầu nòng hình sao, rung màn hình, rung máy, nhạc nền tự tạo (music.mjs, đổi nhịp khi gặp boss). Màn hình chính và kho súng hiện súng 3D thật xoay chậm.
 - Kho súng: 5 súng thật (AK-47, VECTOR, MOSIN, P38 60 xu, SHOTGUN 500 140 xu), chọn súng chính và súng phụ, phụ kiện.
 - Chế độ chơi: 5 chương chiến dịch (mỗi chương mạnh hơn, boss riêng, thưởng 100×chương xu, mở khóa chương sau), 3 nhiệm vụ mới mỗi ngày.
+
+## Bản 1.4
+- Thêm M4A1 (260 xu, liên thanh) và RPG-7 (420 xu, nổ to). Tổng 7 súng thật.
+- Nâng cấp từng súng: Sát thương, Băng đạn, Tốc độ bắn, mỗi loại 5 sao (chỉ áp dụng khi chơi đơn).
+- Phòng online: nút "Mời bạn vào phòng" gửi link có sẵn mã phòng (photon.lamchoi.app/?room=123456).
