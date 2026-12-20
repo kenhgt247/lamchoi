@@ -1,4 +1,6 @@
-import {preview,resetRack,drawLoot,monster} from './field.mjs'
+import {preview,resetRack,drawLoot,monster} from './field.mjs?v=110'
+import {walker,floorPoint,supplySite,roof} from './terrain.mjs'
+let siteIndex=0
 import {model as meshOf,equip} from './rig.mjs?v=100'
 import {colors,shirt} from './teams.mjs'
 import {supported,record,present} from './highlight.mjs'
@@ -206,7 +208,7 @@ function popupHelp(msg){
  $('panel').hidden=false
  box.innerHTML='<p>'+msg+'</p><button id="resume">'+T('Tiếp tục','Resume')+'</button>'
  $('resume').onclick=()=>{
- if(pauseAt){const dt=Date.now()-pauseAt;if(mode==='drone'){expiry+=dt;if(intermission)intermission+=dt;for(const b of fleet){b.born+=dt;b.attack+=dt}}pauseAt=0}
+ if(pauseAt){lootAt=0;const dt=Date.now()-pauseAt;if(mode==='drone'){expiry+=dt;if(intermission)intermission+=dt;for(const b of fleet){b.born+=dt;b.attack+=dt}}pauseAt=0}
  $('panel').hidden=true
  }
 }
@@ -302,7 +304,7 @@ async function probe(camera){
  if(moving)window.addEventListener('devicemotion',track)
  calibrate()
 }
-$('drone').onclick=()=>{campaign=true;horde=recording=false;modal('<h2>'+T('Săn 360°','360° hunt')+'</h2><div class=row><button class=primary id=waves>'+T('Drone ×10','Drone ×10')+'</button><button id=zombies>Zombie</button><button id=quick>'+T('Nhanh • 90 giây','Sprint • 90s')+'</button></div><p>'+T('Đứng tại chỗ, chọn nơi trống. Lõi sáng ×2 sát thương, giáp khóa giảm một nửa.','Stay in a clear spot. Glowing core doubles damage. Locked armor halves it.')+'</p>'+(supported()?'<label><input type=checkbox id=capture> '+T('Lưu pha hay nhất • tối đa 10 giây, gồm hình camera, chỉ trên máy','Best clip • up to 10s, includes camera, on device only')+'</label>':'')+'<button class=primary id=ar>'+T('Camera + xoay 360°','Camera + 360°')+'</button><div class=row><button id=virtual>'+T('360° không camera','360° without camera')+'</button><button id=sim>'+T('Tập bằng tay','Touch practice')+'</button></div>'+(ios()&&!installed()?'<p>'+installHelp()+'</p>':''))
+$('drone').onclick=()=>{campaign=true;horde=recording=false;modal('<h2>'+T('Săn 360°','360° hunt')+'</h2><div class=row><button class=primary id=waves>'+T('Drone ×10','Drone ×10')+'</button><button id=zombies>Zombie</button><button id=quick>'+T('Nhanh • 90 giây','Sprint • 90s')+'</button></div><p>'+T('Đứng ở chỗ trống. Ngắm đầu Zombie hoặc lõi Drone để nhân đôi sát thương. Hạ máy tìm đồ dưới chân.','Stay in a clear spot. Aim at heads or drone cores for double damage. Look down for supplies.')+'</p>'+(supported()?'<label><input type=checkbox id=capture> '+T('Lưu pha hay nhất • tối đa 10 giây, gồm hình camera, chỉ trên máy','Best clip • up to 10s, includes camera, on device only')+'</label>':'')+'<button class=primary id=ar>'+T('Camera + xoay 360°','Camera + 360°')+'</button><div class=row><button id=virtual>'+T('360° không camera','360° without camera')+'</button><button id=sim>'+T('Tập bằng tay','Touch practice')+'</button></div>'+(ios()&&!installed()?'<p>'+installHelp()+'</p>':''))
 }
 box.addEventListener('click',e=>{
  if(['waves','quick','zombies'].includes(e.target.id)){
@@ -321,7 +323,7 @@ function solo(type){
  other=player();start=Date.now();sound(420);begin()
 }
 function begin(){
- ground=pickup=null;earn=xp=0
+ siteIndex=0;ground=pickup=null;earn=xp=0
  equip(online?{}:profile.kit);resetRack()
  cancelDemo()
  stats={shots:0,hits:0,kills:0,head:0};feel.reset();droneSide=0;fx=0
@@ -331,7 +333,7 @@ function begin(){
  $('game').classList.toggle('duel',online);$('full').hidden=online
 
  score=streak=slot=yaw=pitch=swapAt=empty=lootAt=evade=locked=0;cache='';orient=drag=null;parts=[];active=true;zoom=1
- if(mode==='drone'&&control==='gyro')pitch=latest?.el??0
+ if(mode==='drone')pitch=control==='gyro'?latest?.el??0:horde?-6:-1
  $('home').hidden=$('panel').hidden=true;$('game').hidden=false
  $('fire').innerHTML=fireIcon+T('BẮN','FIRE')
  $('exit').ariaLabel=T(online?'Menu':'Tạm dừng',online?'Menu':'Pause');$('full').ariaLabel=T('Toàn màn hình','Full screen')
@@ -413,7 +415,8 @@ async function action(a,z){
  reel?.mark((bot.boss?15:3)+(bot.core?2:0))
  if(now()>=me.d){
  const kind=bot.boss?'mod':me.hp<55?'heal':['ammo','gun','ion','mod'][stats.kills%4]
- ground={a:angle(yaw+(bot.x-ax)/w*90/zoom-6),el:Math.max(-7,Math.min(1,bot.elevation-11)),kind,until:now()+9000}
+ ground={a:angle(horde?bot.base:yaw+bot.delta-6),distance:horde?bot.distance:5.5,kind}
+ siteIndex++
  lootAt=0
  }
  explode(bot.x,bot.y)
@@ -492,7 +495,7 @@ function spawn(){
  if(horde)for(const b of fleet){
  b.vi=b.boss?'Chúa dung nham':b.kind==='G'?'Quỷ đá':'Xác sống'
  b.en=b.boss?'Magma lord':b.kind==='G'?'Golem':'Zombie'
- b.height=5;b.speed*=.68;b.arc*=.7
+ b.period=b.boss?3300:2600
  }
  if(campaign){
  tell(T('ĐỢT ','WAVE ')+wave+' / 10  ·  '+(en?bot.en:bot.vi))
@@ -524,33 +527,27 @@ function ping(delta){
 function drones(t){
  if(!video.srcObject){
  let bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#071631');bg.addColorStop(.63,'#637ba1');bg.addColorStop(.76,'#ffb474');bg.addColorStop(1,'#121d35');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h)
+ let horizon=h*.5+Math.tan(pitch*Math.PI/180)*w*.67*zoom
  let sun=w*.7-angle(yaw)*w/90
- ctx.fillStyle='#ffdb9f';ctx.beginPath();ctx.arc(sun,h*.65,h*.10,0,7);ctx.fill()
+ ctx.fillStyle='#ffdb9f';ctx.beginPath();ctx.arc(sun,horizon-h*.09,h*.10,0,7);ctx.fill()
  for(let layer=0;layer<2;layer++){
  let step=layer?56:32,off=yaw*w/90
  for(let i=Math.floor(off/step)-1;i<(w+off)/step+1;i++){
- let x=i*step-off,y=h*(.72+layer*.1+Math.sin(i*11.36+layer)*.13)
- ctx.fillStyle=layer?'#0b192c':'#293958';ctx.fillRect(x,y,step-1,h)
+ let x=i*step-off,y=horizon+h*(-.2+layer*.1+Math.sin(i*11.36+layer)*.13)
+ ctx.fillStyle=layer?'#0b192c':'#293958';ctx.fillRect(x,y,step-1,h*.4)
  ctx.fillStyle=layer?'#edbe7a88':'#bad7ff70'
  for(let j=0;j<4;j++)for(let l=0;l<6;l++)if((i*j+l)%3)ctx.fillRect(x+4+j*step/5,y+7+l*10,4,3)
  }}
+ roof(ctx,w,h,yaw,pitch,zoom)
  }
  if(intermission){
  $('hint').textContent='';$('dodge').hidden=true
  debris(t);return
  }
- for(const b of fleet){
- locate(b,t,yaw,pitch,w,h,zoom)
- if(horde){
- b.scale*=.82+.38*Math.min(1,(t-b.born)/5000)
- const x=(ax-b.x)/b.scale,y=(ay-b.y)/b.scale
- b.core=!b.behind&&b.exposed&&Math.hypot(x,y+6)<13
- b.aimed=!b.behind&&Math.abs(x)<(b.boss?34:24)&&y>=-19&&y<104
- }
- }
+ for(const b of fleet)(horde?walker:locate)(b,t,yaw,pitch,w,h,zoom)
  bot=selectTarget(fleet);other=bot
  const missing=control==='gyro'&&performance.now()-lastSample>2000
- attacker=threat(fleet,attacker,t,missing)
+ attacker=threat(horde?fleet.filter(b=>b.travel>=.88):fleet,attacker,t,missing)
  let left=attacker?attacker.attack-t:Infinity
  if(left<1350&&!attacker.warned){attacker.warned=true;cue('alert',0,(attacker.x-ax)/w*2)}
  if(left<=0){
@@ -566,15 +563,16 @@ function drones(t){
  const {x,y,behind,scale}=b
  if(behind||x< -80*scale||x>w+80*scale||y< -65*scale||y>h+65*scale)continue
  const alert=b===attacker&&left<1350
- if(!horde||!monster(ctx,b,t,alert))drawShip(ctx,b,t,alert)
+ if(horde)monster(ctx,b,t,alert)
+ else drawShip(ctx,b,t,alert)
  if(alert){
  const p=1-left/1350
  ctx.save();ctx.globalAlpha=.22+p*.55
- line([x,y],[x+(ax-x)*p,y+(ay-y)*p],1+3*p,'#ff6145')
+ if(!horde)line([x,y],[x+(ax-x)*p,y+(ay-y)*p],1+3*p,'#ff6145')
  ring(x,y,(14+8*(1-p))*scale,'#ff9b6e',2);ctx.restore()
  }
  if(!b.boss&&b.hp<b.life){
- const top=y-40*scale
+ const top=horde?b.topY-8:y-40*scale
  line([x-26,top],[x+26,top],5,'#061325')
  line([x-26,top],[x-26+52*b.hp/b.life,top],3,b.color)
  }
@@ -606,7 +604,7 @@ function supplies(t){
  if(t<me.d&&me.n+me.res===0&&!online)me.d=t
  if(t<me.d){$('loot').hidden=true;lootAt=0;return}
  const k=Math.max(0,Math.floor((t-start)/7500))
- if(ground&&t>ground.until)ground=null
+
  const low=me.n+me.res<8
  let z=low?'ammo':ground?.kind||['mod','ammo','gun','ion','heal'][k%5]
  if(z==='heal'&&me.hp===100||z==='mod'&&me.l>=3)z='ammo'
@@ -617,27 +615,37 @@ function supplies(t){
  if(online){
  $('loot').textContent='↓ '+label
  if(start&&t>=start&&me.hp){
- const x=w*.28,y=h*.59
- crate={x,y};drawLoot(ctx,x,y,t,z,g,label,0,h)
+ const x=w*.28,y=h*.81
+ crate={x,y:y-19};drawLoot(ctx,x,y,t,z,g,label,0,h)
  $('loot').hidden=true
  }
  return
  }
- let x=w*.28,y=h*.61
+ let x=w*.28,y=h*.82,kScale=Math.min(1.45,Math.max(.8,h/390))
  if(mode==='drone'){
  if(!ground||low&&ground.kind!=='ammo'){
- ground={a:yaw-17,el:-4,kind:z,until:t+9000}
+ ground=supplySite(yaw,siteIndex++,z)
+ lootAt=0
  }
- x=w/2+angle(ground.a-yaw)*w/90*zoom
- y=h/2+(pitch-ground.el)*w/90*zoom
- if(me.n+me.res===0){x=w*.34;y=h*.61}
+ const point=floorPoint(ground.a,ground.distance,yaw,pitch,w,h,zoom)
+ x=point.x;y=point.y
+ kScale=Math.max(.74,Math.min(1.65,h/390*5.4/ground.distance*zoom))
+ if(point.behind||x<10||x>w-10||y<0||y>h+12){
+ lootAt=0
+ if(low&&(!me.n||!$('hint').textContent)&&!(attacker?.attack-t<1350)){
+ const side=Math.abs(point.delta)>18||point.behind?(point.delta<0?' ←':' →'):y>h?' ↓':' ↑'
+ $('hint').textContent=T('Băng đạn','Ammo')+side
  }
- crate={x,y}
- if(Math.hypot(x-ax,y-ay)<34&&!held&&t>=me.r){
+ return
+ }
+ }
+ const cy=y-(z==='gun'||z==='ammo'?10:24)*kScale
+ crate={x,y:cy}
+ if(Math.hypot(x-ax,cy-ay)<34&&!held&&t>=me.r&&!(mode==='drone'&&bot?.aimed)){
  if(!lootAt)lootAt=t
  if(t-lootAt>=700){action('loot',drop);return}
  }else lootAt=0
- if(x>-60&&x<w+60&&y>-60&&y<h+60)drawLoot(ctx,x,y,t,z,g,label,lootAt?(t-lootAt)/700:0,h)
+ drawLoot(ctx,x,y,t,z,g,label,lootAt?(t-lootAt)/700:0,h,kScale)
 }
 function hud(t){
  let key=[me.hp,other.hp,me.n,me.g,me.spare.g,me.spare.n,me.res,me.l,me.b,slot,score,me.r>t].join(',')
@@ -688,7 +696,7 @@ function frame(){
  if(pickup){
  const u=(t-pickup.b)/320
  if(u>=1)pickup=null
- else{ctx.save();ctx.globalAlpha=1-u;ctx.translate(pickup.x+(ax-pickup.x)*u,pickup.y+(h-pickup.y)*u*u);ctx.scale(1-u,1-u);drawLoot(ctx,0,0,t,pickup.z,me.g,'✓',0,h);ctx.restore()}
+ else{ctx.save();ctx.globalAlpha=1-u;ring(pickup.x,pickup.y,18+u*24,'#bfffea',2);ctx.restore()}
  }
  if(held&&me.g===1&&me.n&&t>=me.t)action('fire')
  if(me.n)empty=0
