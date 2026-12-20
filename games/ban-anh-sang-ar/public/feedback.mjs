@@ -1,3 +1,31 @@
+// Decode once per session. A short sync pulse outside all clips measures decoder padding.
+import {encoded,index} from './recordings.mjs?v=62'
+let clips=null,loading=null
+const takes=[0,0,0],playing=new Set()
+export function prepare(ac){
+ if(!ac)return Promise.resolve(false)
+ if(loading)return loading
+ loading=(async()=>{
+ const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
+ const bank=await ac.decodeAudioData(bytes.buffer),sr=bank.sampleRate,x=bank.getChannelData(0)
+ const pulse=x.subarray(0,Math.round(sr*.08)).findIndex(a=>Math.abs(a)>.15)
+ const pad=pulse<0?0:Math.max(0,pulse-Math.round(sr*.020))
+ const ready={}
+ for(const [id,[offset,len]] of Object.entries(index)){
+ const n=Math.round(sr*len),start=Math.max(0,pad+Math.round(sr*offset)-Math.round(sr*.002))
+ const b=ac.createBuffer(1,n,sr)
+ b.getChannelData(0).set(x.subarray(start,start+n))
+ ready[id]=b
+ }
+ clips=ready
+ return true
+ })().catch(()=>{loading=null;return false})
+ return loading
+}
+export function stopSounds(){
+ for(const s of playing)try{s.stop()}catch{}
+ playing.clear()
+}
 // Sound design uses short generated PCM samples, shared between shots.
 const sounds=new Map()
 export function synth(cue,g,rate){
@@ -39,17 +67,25 @@ export function synth(cue,g,rate){
 export function play(ac,cue,g=0,pan=0){
  if(!ac)return
  try{
+ const id=cue==='shot'?'shot'+g+(takes[g]++%2):cue==='reload'?'reload'+g:cue
+ const recording=clips?.[id]
  const key=cue==='shot'?cue+g:cue
- if(!sounds.has(key)){
+ if(!recording&&!sounds.has(key)){
  const data=synth(cue,g,ac.sampleRate)
  const b=ac.createBuffer(1,data.length,ac.sampleRate)
  b.getChannelData(0).set(data);sounds.set(key,b)
  }
  const source=ac.createBufferSource()
- source.buffer=sounds.get(key);source.playbackRate.value=cue==='shot'?.978+Math.random()*.044:1
+ source.buffer=recording||sounds.get(key)
+ source.playbackRate.value=cue==='shot'? .988+Math.random()*.024:1
+ playing.add(source)
+ source.onended=()=>playing.delete(source)
+ const gain=ac.createGain()
+ gain.gain.value=cue==='hit'?.32:cue==='kill'?.55:1
+ source.connect(gain)
  if(pan&&ac.createStereoPanner){
- const p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));source.connect(p).connect(ac.destination)
- }else source.connect(ac.destination)
+ const p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));gain.connect(p).connect(ac.destination)
+ }else gain.connect(ac.destination)
  if(ac.state==='suspended')ac.resume().catch(()=>{})
  source.start()
  }catch{}
