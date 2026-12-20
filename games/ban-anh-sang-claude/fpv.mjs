@@ -13,8 +13,8 @@ export const FP={
  shoulder:[0.2,-0.26,0.18],       // right shoulder in view space (arm root follows the gun)
  // Screen shape: a tall phone sees much more above and below than a wide one (same horizontal
  // framing), so each orientation moves the gun and the shoulder (metres, view space).
- portrait:{move:[0.04,-0.13,-0.08],shoulder:[0.03,-0.15,-0.06]},
- landscape:{move:[0.15,-0.09,-0.36],shoulder:[0.13,-0.09,-0.3]},
+ portrait:{move:[0.07,-0.16,-0.08],shoulder:[0.05,-0.18,-0.06],size:.8},
+ landscape:{move:[0.2,-0.12,-0.36],shoulder:[0.17,-0.12,-0.3],size:.72},
  converge:6,                       // metres: where the barrel crosses the line of sight
  pole:[0.9,-1,0.5],               // elbow direction
  tint:[0.86,0.88,0.95],              // cool night grade
@@ -187,6 +187,7 @@ export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
  let yawA=G.yaw,pitchA=G.pitch
  if(FP.converge){const P=holder.position,dx=-P.x,dy=-(P.y+G.muzzle[1]),dz=-FP.converge-P.z;yawA=Math.atan2(-dx,-dz);pitchA=Math.atan2(dy,Math.hypot(dx,dz))}
  holder.rotation.set(pitchA+kick*.07+dip*.1-sw*.6+b*.004-sy,yawA-sx-dip*.08,G.roll+dip*.38+c*.006,'YXZ')
+ holder.scale.setScalar(O.size||1)
  holder.updateMatrixWorld(true)
  const toW=v=>holder.localToWorld(v.clone()),o=toW(new THREE.Vector3())
  const dir=v=>toW(V(v)).sub(o)
@@ -206,7 +207,7 @@ export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
    const pull=p<.18?0:p<.38?smooth((p-.18)/.2):p<.5?1:1-smooth((p-.5)/.14) // magazine out and back in
    T=toW(H.clone().lerp(M.clone().lerp(D,pull),k))
   }
-  slide(bones.UpperArmL,T,G.left.reach||.88)
+  slide(bones.UpperArmL,T,G.left.reach||FP.reachL||.88)
   reach('L',G.left,T,dir(G.left.fingers),dir(G.left.thumb))
  }
  else bones.UpperArmL.scale.setScalar(1e-4)
@@ -236,13 +237,13 @@ export function showcase(ctx,w,h,g,angle){
  const W=Math.round(w*Math.min(2,devicePixelRatio||1)),H=Math.round(h*Math.min(2,devicePixelRatio||1))
  if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
  guns.forEach(o=>o.obj.visible=o===gun);arms.visible=false
- const keep={p:holder.position.clone(),r:holder.rotation.clone()}
- holder.position.set(0,0,0);holder.rotation.set(0.06*Math.sin(angle*1.7),angle,0.04)
+ const keep={p:holder.position.clone(),r:holder.rotation.clone(),s:holder.scale.x}
+ holder.scale.setScalar(1);holder.position.set(0,0,0);holder.rotation.set(0.06*Math.sin(angle*1.7),angle,0.04)
  holder.updateMatrixWorld(true)
  const cam=new THREE.PerspectiveCamera(26,w/h,.01,20),dist=Math.max(size.z*h/w,size.y)*(w/h>1.7?2.7:2.15),c=holder.localToWorld(center.clone())
  cam.position.set(c.x-dist,c.y+dist*.1,c.z);cam.lookAt(c)
  renderer.render(scene,cam)
  ctx.clearRect(0,0,w,h);ctx.drawImage(renderer.domElement,0,0,w,h)
- holder.position.copy(keep.p);holder.rotation.copy(keep.r);arms.visible=true
+ holder.position.copy(keep.p);holder.rotation.copy(keep.r);holder.scale.setScalar(keep.s);arms.visible=true
  return true
 }
