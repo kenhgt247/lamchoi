@@ -140,14 +140,14 @@ function confirmHit(target){
  if(!target.hp&&mode==='drone')cue(horde?'death':'blast',0,(target.delta||0)/60)
  else cue(target.hp?'hit':'kill')
 }
-import {act,player,guns,kind,price,UPGRADES,upgradeCost,stats as gunStats} from './rules.mjs?v=c10'
+import {act,player,guns,kind,price,UPGRADES,upgradeCost,stats as gunStats} from './rules.mjs?v=c41'
 import {weapon} from './gun.mjs'
 const $=id=>document.getElementById(id),video=document.querySelector('video'),cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),box=document.querySelector('article')
 let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=false,me,other,code='',key,rev=-1,start=0,offset=0,pose=null,seen=0,model,stream,loop,busy=false,fx=0,hurt=0,msg=0,w,h,ax,ay,score=0,ac,epoch=0,failures=0
 import {viewModel} from './rig.mjs?v=162'
 import * as vfx from './fx.mjs?v=c29'
 import * as music from './music.mjs?v=c1'
-import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming} from './fpv.mjs?v=c40'
+import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming} from './fpv.mjs?v=c41'
 realLoad()
 import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
@@ -320,7 +320,7 @@ let nextPing=0,verticalTrim=0
 const showControls=$('guide').onclick
 $('guide').onclick=()=>{
  showControls()
- box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.7.1</small>')
+ box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.7.1.1</small>')
  const button=document.createElement('button')
  const label=T('♫ Nghe thử trận đấu','♫ Preview battle audio')
  button.textContent=label
@@ -367,7 +367,7 @@ function popupHelp(msg){
  feel.stopSounds()
  if(mode==='drone'){pauseAt=Date.now();release()}
  $('panel').hidden=false
- box.innerHTML='<p>'+msg+'</p><button id="resume">'+T('Tiếp tục','Resume')+'</button>'
+ box.innerHTML='<p>'+msg+'</p><button id="resume">'+T('Tiếp tục','Resume')+'</button><small style="opacity:.5;font-size:11px">'+diagText()+'</small>'
  $('resume').onclick=()=>{
  if(pauseAt){lootAt=0;const dt=Date.now()-pauseAt;if(mode==='drone'){expiry+=dt;if(intermission)intermission+=dt;evade+=dt;for(const b of fleet){b.born+=dt;b.attack+=dt;if(b.recover)b.recover+=dt}}pauseAt=0}
  $('panel').hidden=true
@@ -618,9 +618,10 @@ cv.onpointermove=e=>{
 cv.onpointerup=e=>{if(mode!=='drone'&&drag&&e.clientY-drag.oy>h*.28&&Math.abs(e.clientX-drag.ox)<40)action('load');else if(drag&&mode==='range')action('fire');drag=null}
 cv.onpointercancel=()=>drag=null
 async function action(a,z){
- if(!active||!me.hp||pauseAt||busy||!start||now()<start||now()<me.r||Date.now()<locked)return
+ const why=!active?'inactive':!me.hp?'hp':pauseAt?'pause':busy?'busy':!start||now()<start?'start':now()<me.r?'reload':Date.now()<locked?'swap':''
+ if(why){if(a==='fire')blocked(why,me.r-now());return}
  if(a==='fire'){
- if(mode==='drone'&&(intermission||victory||!bot?.hp))return
+ if(mode==='drone'&&(intermission||victory||!bot?.hp)){blocked(intermission?'wave':victory?'won':'target',0);return}
  if(!me.n){cue('empty');return tell(me.res?T('Nạp đạn','Reload'):T('Nhặt đạn','Get ammo'))}
  if(now()<me.t)return
  z=mode==='drone'?(bot.aimed?(bot.core?'core':'body'):'miss'):zone();fx=Date.now();stats.shots++;feel.fired(fx,me.g,ax,ay);if(zoom===1){const k=[3,2,5,2,6,2,8][me.g]||3;vfx.shake(k,70+k*12);vfx.flash('#ffc070',.05+k*.006)}cue('shot',me.g);vfx.vibrate(9);if(me.g===6){vfx.boom(ax,ay,1.4,'#ffb347');vfx.vibrate([40,30,70])}
@@ -741,6 +742,22 @@ function scopeView(kick){
  ctx.lineWidth=4;for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(x+s*r,y);ctx.lineTo(x+s*r*.35,y);ctx.moveTo(x,y+s*r);ctx.lineTo(x,y+s*r*.35);ctx.stroke()}
  ctx.fillStyle='#ff3b1a';ctx.beginPath();ctx.arc(x,y,1.8,0,7);ctx.fill();ctx.restore()
 }
+// ---- Diagnostics for "the game froze / fire does nothing" reports from phones ----
+const diag={errors:[],blocks:[],restarts:0,frames:0,lastFrame:0,fps:0,fpsAt:0}
+window.__diag=diag
+addEventListener('error',e=>diag.errors.push((e.message||'error')+' @'+(e.filename||'').split('/').pop()+':'+e.lineno))
+addEventListener('unhandledrejection',e=>diag.errors.push('promise: '+(e.reason?.message||e.reason)))
+function blocked(why,left){
+ const t=Date.now();diag.blocks=diag.blocks.filter(b=>t-b.t<2500);diag.blocks.push({t,why})
+ // Normal short waits (reloading, switching gun, between waves) are not reported.
+ const normal=(why==='reload'&&left<4000)||why==='swap'||why==='wave'||why==='won'
+ if(!normal&&diag.blocks.filter(b=>b.why===why).length>=3){diag.last=why+' '+new Date().toLocaleTimeString();tell(T('Không bắn được: ','Cannot fire: ')+why)}
+}
+function diagText(){
+ return 'v2.7.1 · fps '+diag.fps+' · 3D '+(realReady()?'ok':'off')+' · restarts '+diag.restarts+(diag.last?' · blocked '+diag.last:'')+(diag.errors.length?'<br>'+diag.errors.slice(-3).join('<br>'):'')
+}
+// Watchdog: if the game loop stopped while playing, start it again.
+setInterval(()=>{if(active&&!pauseAt&&!document.hidden&&diag.lastFrame&&performance.now()-diag.lastFrame>1500){diag.restarts++;cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}},1000)
 let lastGrowl=0,lastFoot=0,corpses=[],lightAt=0,lightCtx
 // Camera picture in a dark room: measure it every 1.5 s and lift brightness so targets stand out.
 function autoLight(){
@@ -1176,6 +1193,7 @@ function frame(){
 }
 var frameErrors=0
 function frameBody(){
+ {const n=performance.now();diag.lastFrame=n;diag.frames++;if(n-diag.fpsAt>1000){diag.fps=diag.frames;diag.frames=0;diag.fpsAt=n}}
  {const [sx,sy]=vfx.offset();cv.style.transform=sx||sy?`translate(${sx}px,${sy}px)`:''}
  if(pauseAt){raf=requestAnimationFrame(frame);return}
  let d=Date.now(),t=now()
@@ -1224,7 +1242,7 @@ function frameBody(){
  if(online&&foes.length&&pose&&performance.now()-seen<500){c=foe?(zone()!=='miss'?'#ff5a5a':'#ffb0b0'):'#8b98a8'
   ctx.font='900 13px Arial';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#000b';const tx=foe?T('ĐỐI THỦ','OPPONENT'):T('KHÔNG PHẢI ĐỐI THỦ','NOT A TARGET')
   ctx.strokeText(tx,ax,ay-30);ctx.fillStyle=c;ctx.fillText(tx,ax,ay-30);ctx.textAlign='start'}
- if(realReady()&&aim.ads>.85&&!load){if(aim.kind==='dot'){ctx.save();ctx.shadowColor='#ff2a10';ctx.shadowBlur=8;ctx.fillStyle='#ff3b1a';ctx.beginPath();ctx.arc(ax,ay,2.6,0,7);ctx.fill();ctx.restore()}else if(aim.kind!=='scope'){ctx.fillStyle=c;ctx.globalAlpha=.7;ctx.fillRect(ax-1,ay-1,2,2);ctx.globalAlpha=1}}
+ if(realReady()&&aim.ads>.85&&!load){if(aim.kind==='dot'){ctx.save();ctx.shadowColor='#ff2a10';ctx.shadowBlur=8;ctx.fillStyle='#ff3b1a';ctx.beginPath();ctx.arc(ax,ay,2.6,0,7);ctx.fill();ctx.restore()}else if(aim.kind==='low'){ring(ax,ay,5,'#081421cc',3);ring(ax,ay,5,c);ring(ax,ay,1.5,c)}else if(aim.kind!=='scope'){ctx.fillStyle=c;ctx.globalAlpha=.7;ctx.fillRect(ax-1,ay-1,2,2);ctx.globalAlpha=1}}
  else if(zoom>1&&!load){ring(ax,ay,3,'#081421cc',3);ring(ax,ay,2,c)}else{
  const bl=Math.max(0,1-(Date.now()-fx)/240)*9;ring(ax,ay,13+bl,'#00111a99',4);ring(ax,ay,13+bl,c);ring(ax,ay,2,c)
  for(let i=0;i<4;i++){let a=Math.cos(i*1.571),b=Math.sin(i*1.571);line([ax+a*(8+bl),ay+b*(8+bl)],[ax+a*(20+bl),ay+b*(20+bl)],2,c)}}

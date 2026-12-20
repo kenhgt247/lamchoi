@@ -1,5 +1,5 @@
 // [name, magazine, ms between shots, limb dmg, body dmg, auto]
-export const guns=[['AK-47',12,310,10,22],['VECTOR',24,180,7,15,'auto'],['MOSIN',8,520,15,35],['P38',15,230,7,14],['SHOTGUN 500',6,720,20,46],['M4A1',30,150,8,17,'auto'],['RPG-7',2,1300,60,110]]
+export const guns=[['AK-47',12,310,10,22],['VECTOR',24,180,7,15,'auto'],['MOSIN',8,520,15,35],['P38',15,190,9,20],['SHOTGUN 500',6,720,20,46],['M4A1',30,150,8,17,'auto'],['RPG-7',2,1300,60,110]]
 // Sound / recoil / procedural-model class of each gun (the original 3 designs).
 export const kind=g=>[0,1,2,0,2,1,2][g]??0
 export const price=[0,0,0,60,140,260,420]

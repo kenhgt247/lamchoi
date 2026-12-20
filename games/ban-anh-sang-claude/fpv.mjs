@@ -20,7 +20,7 @@ export const FP={
  pole:[0.9,-1,0.5],               // elbow direction
  tint:[0.86,0.88,0.95],              // cool night grade
  guns:[
-  {file:'rifle_ak',sight:{rear:[0,0.147,-0.14],front:[0,0.158,-0.49],relief:0.1,kind:'iron'},left:{pos:[-0.035,0.02,-0.26],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.56],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
+  {file:'rifle_ak',sight:{rear:[0,0.147,-0.14],front:[0,0.158,-0.49],relief:0.14,drop:0.03,kind:'low'},left:{pos:[-0.035,0.02,-0.26],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.56],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.035,0.1],fingers:[0,-0.35,-0.94],thumb:[0,0.94,-0.35]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
   {file:'smg',sight:{rear:[0,0.225,-0.07],front:[0,0.225,-0.19],relief:0.16,kind:'dot'},left:{pos:[-0.035,0.02,-0.2],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.44],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.058,0.09],fingers:[0,-0.5,-0.87],thumb:[0,0.87,-0.5]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
@@ -48,10 +48,18 @@ export function load(){
  state='loading'
  const L=new GLTFLoader()
  Promise.all(['arms_military',...FP.guns.map(g=>g.file)].map(f=>L.loadAsync(new URL(f+'.glb',base).href)))
- .then(([a,...gs])=>{setup(a,gs);state='ready';_ready()})
+ .then(([a,...gs])=>{setup(a,gs);warm();state='ready';_ready()})
  .catch(e=>{console.warn('FP models unavailable',e);state='failed'})
 }
 
+function warm(){
+ try{
+  scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))for(const k of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap','aoMap'])if(m[k])renderer.initTexture(m[k])})
+  const was=guns.map(g=>g.obj.visible);guns.forEach(g=>g.obj.visible=true)
+  renderer.compile(scene,new THREE.PerspectiveCamera(50,1,.01,20))
+  guns.forEach((g,i)=>g.obj.visible=was[i])
+ }catch(e){console.warn('warm',e)}
+}
 function setup(a,gs){
  const canvas=document.createElement('canvas')
  renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,premultipliedAlpha:true})
@@ -186,7 +194,7 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy){
  if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
  renderer.setViewport(0,0,W,H);showCache=null;if(renderer.domElement.parentNode)renderer.domElement.remove()
  // Viewmodel lens: a tall phone gets a longer lens so arms are not stretched by a 100°+ vertical view.
- const f=h>w?w*(FP.lensP||.78):Math.min(h*1.01,w*.78)
+ const f=(h>w?w*(FP.lensP||.78):Math.min(h*1.01,w*.78))*(1+ads*((G.sight?.lens||1)-1))
  camera.fov=2*Math.atan(h/2/f)*180/Math.PI;camera.aspect=w/h;camera.updateProjectionMatrix()
  guns.forEach(o=>o.obj.visible=o===gun)
  // Motion: breathe, recoil (kick 0..1), reload (load 1..0), swap (sw 0..1), aim sway.
@@ -207,7 +215,7 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy){
  if(ads>0&&G.sight){
   const S=G.sight,e=Math.atan2(S.front[1]-S.rear[1],S.rear[2]-S.front[2]),k=smooth(ads)
   const R=V(S.rear).applyEuler(new THREE.Euler(-e,0,0,'YXZ'))
-  const ax_=-R.x+sx*.01,ay_=-R.y+b*.0006-dip*.02-sy*.01,az_=-S.relief*(h>w?1.7:1)-R.z+kick*.018
+  const ax_=-R.x+sx*.01,ay_=-R.y-(S.drop||0)+b*.0006-dip*.02-sy*.01,az_=-S.relief*(h>w&&S.kind!=='iron'?1.7:1)-R.z+kick*.018
   holder.position.lerp(new THREE.Vector3(ax_,ay_,az_),k)
   rx+=(-e+kick*.025-sy*.2-rx)*k;ry+=(-sx*.2-ry)*k;rz+=(0-rz)*k;size+=(1-size)*k
  }
