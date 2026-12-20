@@ -45,7 +45,9 @@ function shop(){
   '<div id=gunact></div>'+(has(sel)?'<h3>'+T('Nâng cấp súng này','Upgrade this gun')+'</h3><div id=upgrades></div>':'')+'<h3>'+T('Phụ kiện','Accessories')+'</h3><div id=shop></div>')
  const cv=$('bench'),g2=cv.getContext('2d'),t0=performance.now()
  let spin
- const turn=()=>{if(!cv.isConnected)return;const r=cv.getBoundingClientRect();if(cv.width!==Math.round(r.width*2)){cv.width=Math.round(r.width*2);cv.height=Math.round(r.height*2)}
+ // Stop the turntable as soon as the armory is closed: left running, it kept redrawing the 3D gun
+ // behind the game and fought the in-game gun for the same WebGL canvas (freezes, giant gun).
+ const turn=()=>{if(!cv.isConnected||$('panel').hidden||active)return;const r=cv.getBoundingClientRect();if(cv.width!==Math.round(r.width*2)){cv.width=Math.round(r.width*2);cv.height=Math.round(r.height*2)}
   if(!showcase(g2,cv.width,cv.height,sel,.6*Math.sin((performance.now()-t0)/1900))){const pic=preview(sel,1.28,330,meshOf(sel,true));g2.drawImage(pic,0,0,cv.width,cv.height)}
   spin=requestAnimationFrame(turn)}
  turn()
@@ -147,7 +149,7 @@ let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=fa
 import {viewModel} from './rig.mjs?v=162'
 import * as vfx from './fx.mjs?v=c29'
 import * as music from './music.mjs?v=c1'
-import {draw as realGun,ready as realReady,load as realLoad,showcase,onReady} from './fpv.mjs?v=c34'
+import {draw as realGun,ready as realReady,load as realLoad,showcase,onReady} from './fpv.mjs?v=c36'
 realLoad()
 import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
@@ -213,6 +215,7 @@ function realArt(){
   const c=el.querySelector('canvas'),g=c.getContext('2d'),t0=performance.now()
   const tick=()=>{
    if($('home').hidden||!c.isConnected)return
+   if(!$('panel').hidden){artLoop=requestAnimationFrame(tick);return}
    const r=el.getBoundingClientRect(),k=Math.min(2,devicePixelRatio||1)
    if(c.width!==Math.round(r.width*k)){c.width=Math.round(r.width*k);c.height=Math.round(r.height*k)}
    showcase(g,c.width,c.height,sel,0.5*Math.sin((performance.now()-t0)/2600))
@@ -321,7 +324,7 @@ let nextPing=0,verticalTrim=0
 const showControls=$('guide').onclick
 $('guide').onclick=()=>{
  showControls()
- box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.6.1</small>')
+ box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.6.1.1</small>')
  const button=document.createElement('button')
  const label=T('♫ Nghe thử trận đấu','♫ Preview battle audio')
  button.textContent=label
@@ -1164,6 +1167,10 @@ function hud(t){
 }
 function frame(){
  if(!active)return
+ try{frameBody()}catch(e){console.warn('frame',e);frameErrors++;if(active){cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}}
+}
+var frameErrors=0
+function frameBody(){
  {const [sx,sy]=vfx.offset();cv.style.transform=sx||sy?`translate(${sx}px,${sy}px)`:''}
  if(pauseAt){raf=requestAnimationFrame(frame);return}
  let d=Date.now(),t=now()

@@ -56,6 +56,8 @@ function setup(a,gs){
  const canvas=document.createElement('canvas')
  renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,premultipliedAlpha:true})
  renderer.outputColorSpace=THREE.SRGBColorSpace
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state==='ready')state='lost'})
+ canvas.addEventListener('webglcontextrestored',()=>{if(state==='lost')state='ready';showCache=null})
  scene=new THREE.Scene()
  camera=new THREE.PerspectiveCamera(60,1,0.01,10)
  scene.add(new THREE.HemisphereLight(0xdfe6f2,0x2a2f3a,1.4))
@@ -170,11 +172,15 @@ const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
 // Same signature as rig.viewModel. Returns the muzzle point on screen, or null when not ready.
 export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
  if(state!=='ready'){if(state==='idle')load();return null}
+ try{return drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy)}catch(e){console.warn('fpv',e);return null}
+}
+function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy){
  if(!(w>1&&h>1))return null
  const G=FP.guns[g]||FP.guns[0],gun=guns[g]||guns[0]
  const scale=Math.min(devicePixelRatio||1,1240/w,1160/h)
  const W=Math.round(w*scale),H=Math.round(h*scale)
  if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
+ renderer.setViewport(0,0,W,H);showCache=null
  // Viewmodel lens: a tall phone gets a longer lens so arms are not stretched by a 100°+ vertical view.
  const f=h>w?w*(FP.lensP||.78):Math.min(h*1.01,w*.78)
  camera.fov=2*Math.atan(h/2/f)*180/Math.PI;camera.aspect=w/h;camera.updateProjectionMatrix()
@@ -232,20 +238,31 @@ export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
 const listeners=[]
 export function onReady(f){if(state==='ready')f();else{listeners.push(f);load()}}
 const _ready=()=>{for(const f of listeners.splice(0))try{f()}catch{}}
+let lastShow=0,showCache=null
+const BUF=[900,720]
 export function showcase(ctx,w,h,g,angle){
  if(state!=='ready')return false
  if(!(w>1&&h>1))return true
+ // ~30 fps is plenty for a slow turntable, and keeps weak phones responsive.
+ const now=performance.now()
+ if(showCache&&now-lastShow<33&&showCache.w===w&&showCache.h===h&&showCache.g===g){ctx.clearRect(0,0,w,h);ctx.drawImage(renderer.domElement,0,BUF[1]-showCache.vh,BUF[0],showCache.vh,0,0,w,h);return true}
+ lastShow=now
  const gun=guns[g]||guns[0],box=gun.box,size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3())
- const W=Math.round(w*Math.min(2,devicePixelRatio||1)),H=Math.round(h*Math.min(2,devicePixelRatio||1))
- if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
+ // One fixed drawing buffer for every menu picture (home and armory): resizing a WebGL canvas
+ // every frame stalls iPhones. The picture is drawn into the bottom-left part of it.
+ if(renderer.domElement.width!==BUF[0]||renderer.domElement.height!==BUF[1])renderer.setSize(BUF[0],BUF[1],false)
+ const vw=BUF[0],vh=Math.min(BUF[1],Math.round(BUF[0]*h/w))
+ renderer.setViewport(0,0,vw,vh)
  guns.forEach(o=>o.obj.visible=o===gun);arms.visible=false
  const keep={p:holder.position.clone(),r:holder.rotation.clone(),s:holder.scale.x}
  holder.scale.setScalar(1);holder.position.set(0,0,0);holder.rotation.set(0.06*Math.sin(angle*1.7),angle,0.04)
  holder.updateMatrixWorld(true)
  const cam=new THREE.PerspectiveCamera(26,w/h,.01,20),dist=Math.max(size.z*h/w,size.y)*(w/h>1.7?2.7:2.15),c=holder.localToWorld(center.clone())
  cam.position.set(c.x-dist,c.y+dist*.1,c.z);cam.lookAt(c)
- renderer.render(scene,cam)
- ctx.clearRect(0,0,w,h);ctx.drawImage(renderer.domElement,0,0,w,h)
+ renderer.clear();renderer.render(scene,cam)
+ ctx.clearRect(0,0,w,h);ctx.drawImage(renderer.domElement,0,BUF[1]-vh,vw,vh,0,0,w,h)
+ renderer.setViewport(0,0,BUF[0],BUF[1])
  holder.position.copy(keep.p);holder.rotation.copy(keep.r);holder.scale.setScalar(keep.s);arms.visible=true
+ showCache={w,h,g,vh}
  return true
 }
