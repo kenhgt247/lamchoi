@@ -249,7 +249,7 @@ for(let g=0;g<3;g++){
  assert.ok(mesh.every(Number.isFinite))
  for(const load of [0,.25,.5,.75,1]){
   const m=pose15(g,0,load,0,100,0)
-  const wrist=t=>[0,1,2].map(i=>m[t+i+12]-7*m[t+i]-6*m[t+i+4]-17*m[t+i+8])
+  const wrist=t=>[0,1,2].map(i=>m[t+i+12]-5.6*m[t+i]-7*m[t+i+4]-16*m[t+i+8])
   assert.ok(wrist(48).every((v,i)=>Math.abs(v-wrist(64)[i])<1e-5))
  }
  for(const aspect of [.46,1.6]){
