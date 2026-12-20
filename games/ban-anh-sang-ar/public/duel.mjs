@@ -1,3 +1,5 @@
+import {requestSensor,cameraTurn} from './turn.mjs'
+let samples=0,tracker=null
 import {preview,resetRack,drawLoot,monster} from './field.mjs?v=110'
 import {walker,floorPoint,supplySite,roof} from './terrain.mjs'
 let siteIndex=0
@@ -108,22 +110,28 @@ $('prev').onclick=()=>{sel=(sel+2)%3;home()}
 $('next').onclick=()=>{sel=(sel+1)%3;home()}
 function modal(html){cancelDemo();$('panel').hidden=false;box.innerHTML=html+'<button id="back">'+T('Quay lại','Back')+'</button>';$('back').onclick=stop}
 function sound(f){try{openAudio();if(muted||!ac||f===420)return;let q=ac.createOscillator(),v=ac.createGain();q.connect(v).connect(ac.destination);q.frequency.value=f;q.frequency.exponentialRampToValueAtTime(65,ac.currentTime+.15);v.gain.value=.11;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);q.start();q.stop(ac.currentTime+.2)}catch{}}
-function stop(){reel?.finish();reel=null;if(ac)ac.clip=null;home();cancelDemo();detach();pauseAt=0;control='touch';window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());video.srcObject=null;model?.close();model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
+function stop(){tracker=null;reel?.finish();reel=null;if(ac)ac.clip=null;home();cancelDemo();detach();pauseAt=0;control='touch';window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());video.srcObject=null;model?.close();model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
 $('exit').onclick=()=>{
  release()
  popupHelp($('notice').textContent+' · '+$('foe').textContent+'<br>'+guns[me.g][0]+' · '+$('info').textContent+(online?'<br>'+T('Trận vẫn tiếp tục','Match remains live'):''))
  if(!online&&mode==='range')pauseAt=Date.now()
- if(mode==='drone'&&control==='gyro'){
+ if(mode==='drone'&&control!=='touch'){
  const level=document.createElement('button')
  level.textContent=T('Giữ máy ngang mắt • Căn lại độ cao','Point straight ahead • Reset horizon')
  level.onclick=()=>{
- if(source==='pose'&&latest)verticalTrim=latest.el
- else originRate.el=raw.el
+ if(control==='gyro'&&source==='pose'&&latest)verticalTrim=latest.el
+ else if(control==='gyro')originRate.el=raw.el
  pitch=0
  $('resume').click()
  tell(T('Đã căn lại độ cao','Horizon reset'))
  }
  box.append(level)
+ if(control==='gyro'&&stream){
+ const alternate=document.createElement('button')
+ alternate.textContent=T('Xoay bằng camera','Camera steering')
+ alternate.onclick=()=>{detach();tracker=cameraTurn();control='camera';lastSample=performance.now();$('resume').click()}
+ box.append(alternate)
+ }
  }
  const audio=document.createElement('button')
  const label=()=>audio.textContent=muted?T('Âm thanh • Tắt','Sound • Off'):T('Âm thanh • Bật','Sound • On')
@@ -220,6 +228,7 @@ function motion(e){
  if(!d)return
  latest=d
  if(calibrating){
+ samples++
  reference??=d
  travel=Math.max(travel,Math.abs(angle(d.heading-reference.heading)))
  if(travel>=6)source='pose'
@@ -238,6 +247,7 @@ function track(e){
  if(Math.abs(step.yaw)>.004)raw.heading=angle(raw.heading+step.yaw)
  if(Math.abs(step.pitch)>.004)raw.el=Math.max(-80,Math.min(80,raw.el+step.pitch))
  if(calibrating){
+ samples++
  rateTravel=Math.max(rateTravel,Math.abs(raw.heading))
  if(rateTravel>=7&&source!=='pose')source='rate'
  }else{
@@ -251,44 +261,50 @@ function detach(){
  window.removeEventListener('devicemotion',track)
 }
 function pan(dx,dy){
- if(control!=='touch')return
+ if(control==='gyro')return
  const step=dragStep(dx,dy,w,zoom)
  yaw=angle(yaw+step.yaw);pitch=Math.max(-75,Math.min(75,pitch+step.pitch))
 }
 function chooseControl(kind){
  if(kind==='gyro'&&!source)return
  clearInterval(probeTimer);calibrating=false;control=kind
- if(kind==='touch')detach()
+ if(kind!=='gyro')detach()
  // Preserve heading calibration but never treat a downward camera as level.
  verticalTrim=0
  reference=latest;originRate={...raw,el:raw.el-(latest?.el??0)};tilt=latest?.roll||0;lastSample=performance.now()
  expand()
  solo('drone')
 }
-function calibrate(){
- modal('<h2>'+T('Kiểm tra xoay 360°','360° motion check')+'</h2><div id="sensor"></div><div id="meter"><div></div></div><p id="tip"></p><button class="primary" id="launch" disabled>'+T('Vào trận 360°','Start 360°')+'</button><div class="row"><button id="manual">'+T('Chơi bằng tay','Touch mode')+'</button><button id="retry">'+T('Thử lại','Retry')+'</button></div>')
+function calibrate(camera,permission,which){
+ modal('<h2>'+T('Căn hướng ngắm','Aim setup')+'</h2><div id="sensor"></div><div id="meter"><div></div></div><p id="tip"></p><button class="primary" id="launch" hidden>'+T('Vào trận 360°','Start 360°')+'</button><button id="visual" class="primary" hidden>'+T('Xoay bằng camera','Camera steering')+'</button><div class="row"><button id="retry"></button><button id="manual">'+T('Chơi bằng tay','Touch mode')+'</button></div>')
  const since=Date.now()
+ const denied=permission==='denied',unavailable=['missing','failed'].includes(permission)
+ const next=which==='pose'?'rate':'pose'
+ $('retry').textContent=next==='rate'?T('Bật con quay','Enable gyroscope'):T('Thử lại cảm biến','Retry sensors')
  function show(){
- const ok=!!source,deg=source==='pose'?travel:Math.max(travel,rateTravel)
- const el=latest?.el
- const alignment=Number.isFinite(el)?(el< -7?T('↑ Nâng máy','↑ Aim up'):el>10?T('↓ Hạ máy','↓ Aim down'):T('Đã ngang tầm','Level')):''
- $('launch').disabled=!ok
- $('sensor').textContent=(ok?'✓ '+T('Đã nhận xoay','Motion detected'):T('Xoay máy sang phải','Turn right'))+' · '+Math.round(deg)+'°'+(ok&&alignment?' · '+alignment:'')
- $('meter').firstChild.style.width=(ok?100:Math.min(99,deg/7*100))+'%'
- $('tip').textContent=ok?T('Giữ camera ngang tầm mắt rồi vào trận. Nếu lệch độ cao, bấm Ⅱ để căn lại.','Hold the camera level at eye height. Tap Ⅱ to reset the horizon if needed.'):Date.now()-since<4500?T('Giữ máy ngang, hướng camera ra trước rồi xoay người 15° sang phải.','Hold the phone sideways facing ahead. Turn your body 15° to the right.'):T('Chưa nhận được chuyển động. Mở bằng Safari hoặc Chrome, cho phép cảm biến rồi thử lại.','No motion detected. Open in Safari or Chrome, allow motion and retry.')
+ const ready=!!source,deg=source==='pose'?travel:Math.max(travel,rateTravel)
+ const waiting=Date.now()-since<2200&&!denied&&!unavailable
+ $('launch').hidden=!ready
+ $('visual').hidden=ready||!stream||waiting
+ $('retry').hidden=ready
+ $('sensor').textContent=(ready?'✓ '+T('Đã nhận xoay','Motion detected'):samples?T('Đã có tín hiệu','Receiving data'):waiting?T('Đang kết nối','Connecting'):denied?T('Quyền chuyển động bị từ chối','Motion permission denied'):T('Chưa có dữ liệu xoay','No rotation data'))+(samples?' · '+Math.round(deg)+'°':'')
+ $('meter').firstChild.style.width=(ready?100:Math.min(99,deg/6*100))+'%'
+ $('tip').textContent=ready?T('Hướng camera ngang tầm mắt rồi vào trận.','Face forward at eye level to start.'):samples||waiting?T('Cầm ngang, hướng camera ra trước. Xoay người sang trái hoặc phải 15°.','Hold sideways facing forward. Turn your body 15° left or right.'):stream?T('Thử cảm biến bên dưới hoặc xoay bằng camera. Chọn nơi sáng, có đồ vật và xoay chậm.','Try the other sensor or camera steering. Turn slowly in a bright, detailed room.'):T('Cho phép chuyển động khi được hỏi. Nếu vẫn lỗi, mở liên kết trong Safari hoặc bật chế độ camera.','Allow motion when asked. Try Safari or camera mode if unavailable.')
  }
- show();probeTimer=setInterval(show,100)
+ show();probeTimer=setInterval(show,120)
  $('launch').onclick=()=>chooseControl('gyro')
+ $('visual').onclick=()=>{tracker=cameraTurn();chooseControl('camera');tell(T('Xoay chậm • Kéo để chỉnh','Turn slowly • Drag to correct'))}
  $('manual').onclick=()=>chooseControl('touch')
- $('retry').onclick=()=>probe(!!stream)
+ $('retry').onclick=()=>probe(camera,next)
 }
-async function probe(camera){
+async function probe(camera,which='pose'){
  detach()
  const id=++epoch
- source='';reference=latest=null;travel=rateTravel=gyroTime=0;raw={heading:0,el:0}
+ samples=0;source='';reference=latest=null;travel=rateTravel=gyroTime=0;raw={heading:0,el:0}
+ if(which==='pose'&&!window.DeviceOrientationEvent&&window.DeviceMotionEvent)which='rate'
+ const pending=requestSensor(which==='pose'?window.DeviceOrientationEvent:window.DeviceMotionEvent)
  modal(T('Đang xin quyền chuyển động…','Requesting motion access…'))
- const ask=async api=>{try{return !api?.requestPermission||await api.requestPermission()==='granted'}catch{return false}}
- const [ok,moving]=await Promise.all([ask(window.DeviceOrientationEvent),ask(window.DeviceMotionEvent)])
+ const permission=await pending
  if(id!==epoch)return
  if(camera&&!stream){
  try{
@@ -296,13 +312,13 @@ async function probe(camera){
  const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
  if(id!==epoch){st.getTracks().forEach(t=>t.stop());return}
  stream=st;video.srcObject=st;await video.play()
- }catch{if(id===epoch){stop();modal('<p>'+T('Chưa mở được camera. Vẫn có thể xoay 360° với cảnh giả lập.','Camera unavailable. Try 360° in the virtual arena.')+'</p><button id=virtual>360°</button>')}return}
+ }catch{if(id===epoch){stop();modal('<p>'+T('Chưa mở được camera. Thử xoay trong cảnh giả lập.','Camera unavailable. Try the virtual arena.')+'</p><button id=virtual>360°</button>')}return}
  }
  if(id!==epoch)return
  calibrating=true
- if(ok)window.addEventListener('deviceorientation',motion)
- if(moving)window.addEventListener('devicemotion',track)
- calibrate()
+ window.addEventListener('deviceorientation',motion)
+ window.addEventListener('devicemotion',track)
+ calibrate(camera,permission,which)
 }
 $('drone').onclick=()=>{campaign=true;horde=recording=false;modal('<h2>'+T('Săn 360°','360° hunt')+'</h2><div class=row><button class=primary id=waves>'+T('Drone ×10','Drone ×10')+'</button><button id=zombies>Zombie</button><button id=quick>'+T('Nhanh • 90 giây','Sprint • 90s')+'</button></div><p>'+T('Đứng ở chỗ trống. Ngắm đầu Zombie hoặc lõi Drone để nhân đôi sát thương. Hạ máy tìm đồ dưới chân.','Stay in a clear spot. Aim at heads or drone cores for double damage. Look down for supplies.')+'</p>'+(supported()?'<label><input type=checkbox id=capture> '+T('Lưu pha hay nhất • tối đa 10 giây, gồm hình camera, chỉ trên máy','Best clip • up to 10s, includes camera, on device only')+'</label>':'')+'<button class=primary id=ar>'+T('Camera + xoay 360°','Camera + 360°')+'</button><div class=row><button id=virtual>'+T('360° không camera','360° without camera')+'</button><button id=sim>'+T('Tập bằng tay','Touch practice')+'</button></div>'+(ios()&&!installed()?'<p>'+installHelp()+'</p>':''))
 }
@@ -525,6 +541,13 @@ function ping(delta){
  osc.connect(gain).connect(pan).connect(ac.destination);osc.start();osc.stop(at+.18)
 }
 function drones(t){
+ if(control==='camera'){
+ const step=tracker(video,performance.now())
+ if(step){
+ yaw=angle(yaw+step.yaw);pitch=Math.max(-75,Math.min(75,pitch+step.pitch))
+ lastSample=performance.now()
+ }
+ }
  if(!video.srcObject){
  let bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#071631');bg.addColorStop(.63,'#637ba1');bg.addColorStop(.76,'#ffb474');bg.addColorStop(1,'#121d35');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h)
  let horizon=h*.5+Math.tan(pitch*Math.PI/180)*w*.67*zoom
@@ -589,11 +612,12 @@ function drones(t){
  let guide=''
  const degrees=Math.round(Math.abs(delta))
  if(outside){
- if(behind||degrees>15||Math.abs(x-ax)>w*.30&&Math.abs(y-ay)<h*.20)guide=(control==='gyro'?(delta>0?T('Xoay phải →','Turn right →'):T('← Xoay trái','← Turn left')):(delta>0?T('← Kéo trái','← Drag left'):T('Kéo phải →','Drag right →')))+'  '+degrees+'°'
- else if(control==='gyro')guide=y<ay?T('↑ Nâng máy','↑ Aim up'):T('↓ Hạ máy','↓ Aim down')
+ if(behind||degrees>15||Math.abs(x-ax)>w*.30&&Math.abs(y-ay)<h*.20)guide=(control!=='touch'?(delta>0?T('Xoay phải →','Turn right →'):T('← Xoay trái','← Turn left')):(delta>0?T('← Kéo trái','← Drag left'):T('Kéo phải →','Drag right →')))+'  '+degrees+'°'
+ else if(control!=='touch')guide=y<ay?T('↑ Nâng máy','↑ Aim up'):T('↓ Hạ máy','↓ Aim down')
  else guide=y<ay?T('↓ Kéo xuống','↓ Drag down'):T('↑ Kéo lên','↑ Drag up')
  }
- $('hint').textContent=missing?T('Chờ cảm biến • Xoay nhẹ máy','Waiting for motion • Turn slightly'):left<1350?T('⚠ NÉ NGAY','⚠ DODGE NOW'):guide
+ if(control==='camera'&&performance.now()-lastSample>1500)guide=T('Hướng vào vật rõ nét hoặc kéo ngắm','Face a textured surface or drag to aim')
+ $('hint').textContent=missing?(stream?T('Mất tín hiệu • Ⅱ → Xoay bằng camera','Signal lost • Ⅱ → Camera steering'):T('Chờ cảm biến • Xoay nhẹ máy','Waiting for motion • Turn slightly')):left<1350?T('⚠ NÉ NGAY','⚠ DODGE NOW'):guide
 }
 function debris(t){
  for(let p of parts){let k=(t-p.b)/16;ctx.fillStyle=k%2<1?'#fff7bd':'#ff9037';ctx.fillRect(p.x+k*p.v,p.y+k*p.u+k*k*.04,5,4)}
