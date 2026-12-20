@@ -129,3 +129,18 @@ for(const aspect of [[844,390],[1366,920],[667,375]]){
  assert.ok(point(site.a).y>h/2)
 }
 console.log('Ground contact, emergence, movement, pickups and 360° checks passed')
+import {flow,requestSensor} from './public/turn.mjs'
+assert.equal(await requestSensor(undefined),'missing')
+assert.equal(await requestSensor({}),'auto')
+assert.equal(await requestSensor({requestPermission:async()=>{throw Error()}}),'failed')
+for(const state of ['granted','denied'])assert.equal(await requestSensor({requestPermission:async()=>state}),state)
+const scene=(dx,dy)=>Uint8Array.from({length:120*72},(_,i)=>{
+ const x=i%120-dx,y=Math.floor(i/120)-dy
+ return (Math.sin(x*41+y*115)*25412)&255
+})
+for(const [dx,dy] of [[-9,0],[6,2],[0,-5],[0,0],[13,8]]){
+ const m=flow(scene(0,0),scene(dx,dy))
+ assert.ok(Math.abs(m.yaw+dx*.75)<.001&&Math.abs(m.pitch-dy*.75)<.001)
+}
+assert.equal(flow(new Uint8Array(8640),new Uint8Array(8640)),null)
+console.log('Permission outcomes and camera direction passed')
