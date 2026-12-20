@@ -78,7 +78,9 @@ export function stopSounds(){
 }
 // Sound design uses short generated PCM samples, shared between shots.
 const sounds=new Map()
+import {kind} from './rules.mjs'
 export function synth(cue,g,rate){
+ g=kind(g)
  const length={shot:[.36,.23,.59][g],reload:.95,swap:.32,hit:.12,kill:.49,empty:.1,alert:.48,hurt:.32,bolt:.4,ram:.58,claw:.44,snarl:.8,crash:.55}[cue]
  const samples=new Float32Array(Math.ceil(rate*length))
  function pulse(at,len,f0,f1,gain,noise=0){
@@ -128,6 +130,7 @@ export function synth(cue,g,rate){
 }
 export function play(ac,cue,g=0,pan=0,silenced=false,fast=false){
  if(!ac)return
+ g=kind(g)
  try{
  const suffix=variants.has(cue)&&(alternate[cue]=!alternate[cue])===false?'2':''
  const id=cue==='shot'?'shot'+g+(takes[g]++%2):cue==='reload'?'reload'+g:cue+suffix
@@ -159,8 +162,9 @@ export function play(ac,cue,g=0,pan=0,silenced=false,fast=false){
  source.start()
  }catch{}
 }
-export const colors=['#67faff','#ffbc51','#d5a1ff']
+export const colors=['#67faff','#ffbc51','#d5a1ff','#9dffb0','#ff7a5c']
 export function recoil(g,age){
+ g=kind(g)
  const u=Math.max(0,age)/[39,26,55][g]
  return u>6?0:u*Math.exp(1-u)
 }

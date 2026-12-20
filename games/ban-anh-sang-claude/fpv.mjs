@@ -3,6 +3,7 @@
 // View space: camera at the origin looking down -z, metres. Weapon space: muzzle towards -z, up +y.
 import * as THREE from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
+import {muzzle as flashAt} from './fx.mjs?v=c1'
 
 // Per gun: file, hip placement (view space, metres / radians), right-hand grip (weapon space).
 // grip.pos = wrist, grip.fingers = direction of the straight fingers, grip.thumb = thumb side.
@@ -20,7 +21,11 @@ export const FP={
   {file:'smg',muzzle:[0,0.1,-0.44],pos:[0.09,-0.19,-0.45],yaw:0.12,pitch:0.1,roll:-0.2,
    grip:{pos:[0.022,0.058,0.09],fingers:[0,-0.5,-0.87],thumb:[0,0.87,-0.5]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
   {file:'sniper',muzzle:[0,0.1,-0.75],pos:[0.08,-0.19,-0.4],yaw:0.1,pitch:0.08,roll:-0.3,
-   grip:{pos:[0.022,0.04,0.1],fingers:[0,-0.4,-0.92],thumb:[0,0.92,-0.4]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35}
+   grip:{pos:[0.022,0.04,0.1],fingers:[0,-0.4,-0.92],thumb:[0,0.92,-0.4]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
+  {file:'pistol',muzzle:[0,0.072,-0.17],pos:[0.07,-0.12,-0.3],yaw:0.1,pitch:0.05,roll:-0.1,
+   grip:{pos:[0.022,0.02,0.06],fingers:[0,-0.45,-0.89],thumb:[0,0.89,-0.45]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
+  {file:'shotgun',muzzle:[0,0.104,-0.64],pos:[0.08,-0.2,-0.4],yaw:0.1,pitch:0.08,roll:-0.25,
+   grip:{pos:[0.022,0.075,0.1],fingers:[0,-0.4,-0.92],thumb:[0,0.92,-0.4]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
  ]
 }
 
@@ -35,7 +40,7 @@ export function load(){
  state='loading'
  const L=new GLTFLoader()
  Promise.all(['arms_military',...FP.guns.map(g=>g.file)].map(f=>L.loadAsync(new URL(f+'.glb',base).href)))
- .then(([a,...gs])=>{setup(a,gs);state='ready'})
+ .then(([a,...gs])=>{setup(a,gs);state='ready';_ready()})
  .catch(e=>{console.warn('FP models unavailable',e);state='failed'})
 }
 
@@ -155,11 +160,32 @@ export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
  ctx.drawImage(renderer.domElement,dx,dy,w,h)
  const mz=holder.localToWorld(V(G.muzzle)).project(camera)
  const x=(mz.x+1)/2*w+dx,y=(1-mz.y)/2*h+dy
- if(kick>.32){
-  const r=h*.09*kick,glow=ctx.createRadialGradient(x,y,0,x,y,r)
-  glow.addColorStop(0,'#ffffff');glow.addColorStop(.25,'#ffe7a8');glow.addColorStop(1,'#ff9a2200')
-  ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,r*2,r*2)
+ if(kick>.25){
+  const back=holder.localToWorld(V(G.muzzle).add(new THREE.Vector3(0,0,.2))).project(camera)
+  const bx=(back.x+1)/2*w+dx,by=(1-back.y)/2*h+dy
+  flashAt(ctx,x,y,Math.min(w,h)*.16*kick,Math.min(1,kick*1.2),Math.atan2(y-by,x-bx))
  }
  if(globalThis.FPDEBUG){const gp=grip.clone().project(camera);ctx.fillStyle='lime';ctx.fillRect((gp.x+1)/2*w-4,(1-gp.y)/2*h-4,8,8)}
  return [x,y]
+}
+
+// Menu / armory turntable: the gun alone, seen from the side, turning slowly.
+const listeners=[]
+export function onReady(f){if(state==='ready')f();else{listeners.push(f);load()}}
+const _ready=()=>{for(const f of listeners.splice(0))try{f()}catch{}}
+export function showcase(ctx,w,h,g,angle){
+ if(state!=='ready')return false
+ const gun=guns[g]||guns[0],box=gun.box,size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3())
+ const W=Math.round(w*Math.min(2,devicePixelRatio||1)),H=Math.round(h*Math.min(2,devicePixelRatio||1))
+ if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
+ guns.forEach(o=>o.obj.visible=o===gun);arms.visible=false
+ const keep={p:holder.position.clone(),r:holder.rotation.clone()}
+ holder.position.set(0,0,0);holder.rotation.set(0.06*Math.sin(angle*1.7),angle,0.04)
+ holder.updateMatrixWorld(true)
+ const cam=new THREE.PerspectiveCamera(26,w/h,.01,20),dist=Math.max(size.z*h/w,size.y)*(w/h>1.7?2.7:2.15),c=holder.localToWorld(center.clone())
+ cam.position.set(c.x-dist,c.y+dist*.1,c.z);cam.lookAt(c)
+ renderer.render(scene,cam)
+ ctx.clearRect(0,0,w,h);ctx.drawImage(renderer.domElement,0,0,w,h)
+ holder.position.copy(keep.p);holder.rotation.copy(keep.r);arms.visible=true
+ return true
 }

@@ -8,13 +8,15 @@ const types={
  B:[310,20,1940,1.91,.58,8,'#ffcb56','BOSS • ATLAS','BOSS • ATLAS'],
  X:[520,22,1840,2.2,.67,10,'#ff60aa','BOSS • ECLIPSE','BOSS • ECLIPSE']
 }
-export function makeWave(level,yaw,now,quick=0){
+// chapter 1..5 makes every wave tougher: more armour, harder hits, faster attacks.
+export function makeWave(level,yaw,now,quick=0,chapter=1){
+ const ch=Math.max(0,chapter-1)
  const plan=quick?'S':plans[level-1]
  return Array.from(plan,(kind,i)=>{
  const [life,damage,period,size,speed,arc,color,vi,en]=types[kind]
  const base=quick?patrol(quick-1,yaw,now).base:wrap(yaw+[0,level===2?31:level%2?24:56,-87,161][i]*(level%2?1:-1))
- const hp=quick&&quick>8?65:life
- return {kind,life:hp,hp,damage,period,size,speed,arc:level===1&&i===0?6:arc,color,vi,en,
+ const hp=Math.round((quick&&quick>8?65:life)*(1+.35*ch))
+ return {kind,life:hp,hp,damage:Math.round(damage*(1+.15*ch)),period:Math.round(period*(1-.06*ch)),size,speed,arc:level===1&&i===0?6:arc,color,vi,en,
  boss:kind==='B'||kind==='X',base,born:now,sign:i%2?-1:1,phase:i*1.8,height:quick?[5,12,8,15,6][(quick-1)%5]:'BX'.includes(kind)?9:level===1?5:[8,14,5,11][i],
  attack:Infinity,visible:false,warned:false,hit:false,core:false,progress:1}
  })

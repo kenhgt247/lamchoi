@@ -1,4 +1,6 @@
+import {kind} from './rules.mjs'
 export function weapon(g){
+g=kind(g)
 const c=['#40f9ff','#ff9248','#da81ff'][g], metal=['#daf5ff','#f6ba65','#ece3ff'][g]
 return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 270">
 <defs>

@@ -16,6 +16,7 @@ h1{font:1000 italic min(5.4vw,9dvh)/1 Arial;letter-spacing:-1.8px;margin:0}
 em{color:var(--c)}
 #art{position:relative;width:100%;height:56%;display:grid;place-items:center;background:repeating-linear-gradient(0deg,#84ecff0c 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,#84ecff0c 0 1px,transparent 1px 28px);mask-image:radial-gradient(ellipse,#000 64%,transparent 78%)}
 #art:before{content:'';position:absolute;height:80%;aspect-ratio:1;border:1px solid #73edff38;border-radius:100%;outline:1px dashed #80d9ff42;outline-offset:8px}
+#art canvas.real{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(1px 15px 10px #0009)}
 #art svg{position:absolute;width:95%;height:83%;transform:rotate(9deg);filter:drop-shadow(1px 15px 10px #0009)}
 #rack{width:80%;max-width:400px;font-size:18px;letter-spacing:2px}
 #rack button{border-radius:50%;font-size:22px}
@@ -147,10 +148,15 @@ html,body{overscroll-behavior:none}
 #game.hunt #hint{top:max(25px,7%)}
 #game.hunt #bang{top:17%;font-size:clamp(14px,2.15vw,24px)}
 .hunt #flight{background-repeat:no-repeat;background-position:left bottom;background-size:100% 2px}
+#gunact{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+#gunact .primary{grid-column:1/-1}
+.gunbar{display:flex;align-items:center;justify-content:center;gap:14px;font-size:18px;letter-spacing:.06em}
+.gunbar button{width:40px;height:36px;padding:0}
+#panel h3{margin:6px 0 0;font-size:13px;opacity:.7;letter-spacing:.1em}
 #shop{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
 #shop button{font-size:13px;padding:8px}
 #shop .owned{border-color:#54f7cd;color:#54f7cd}
-#bench{position:static;object-fit:contain;flex:none;width:100%;height:31dvh;background:radial-gradient(ellipse,#294967,#071523);border-radius:10px}
+#bench{position:relative;z-index:1;object-fit:contain;flex:none;width:100%;height:31dvh;background:radial-gradient(ellipse,#294967,#071523);border-radius:10px}
 #clip video{position:static;height:35dvh;width:100%;object-fit:contain}
 #clip a{color:#66eeff;display:inline-block;padding:12px}
 #armory{color:#ffd975;border-color:#bc914d}
@@ -200,3 +206,17 @@ html,body{overscroll-behavior:none}
 #game.hunt #hint.danger{color:#fff5eb;background:#9d1f0bec;border:1px solid #ff9475;font-weight:900;letter-spacing:.6px}
 #game #dodge{left:calc(var(--edge) + var(--r) + 17px);bottom:12%}
 @media(orientation:portrait){#game #dodge{left:calc(var(--edge) + var(--r) + 14px);bottom:var(--thumb)}}
+
+/* Chapters, daily missions */
+.chapters{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:100%}
+.chapters button{padding:6px 2px;font-size:12px;line-height:1.15}
+.chapters small{display:block;font-size:9px;opacity:.75;font-weight:500}
+#missions{display:grid;gap:8px;width:100%}
+.mission{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:9px 10px;border:1px solid #ffffff22;border-radius:10px;background:#0b1a2b}
+.mission b{font-size:14px}.mission small{font-size:11px;opacity:.7}
+.mission i{grid-column:1;display:block;height:6px;border-radius:3px;background:#ffffff1a;overflow:hidden}
+.mission i span{display:block;height:100%;background:linear-gradient(90deg,#4ff0ff,#ffd34d)}
+.mission button{grid-row:1/4;grid-column:2;padding:8px 10px;font-size:13px}
+.mission.done{border-color:#ffd34d88}
+
+#game #swap img{width:calc(var(--r)*.74);height:auto;object-fit:contain;filter:brightness(1.8) drop-shadow(0 2px 3px #000a)}

@@ -16,7 +16,9 @@ export function equip(next){
  cache.clear()
  meshes.length=0
 }
+import {kind} from './rules.mjs'
 export function model(g,display=false){
+ g=kind(g)
  let buf=[],part=0
  const steel=0x414341, black=0x191c1c,edge=0x657585,rubber=0x262926,
  paint=[0,0xf5bb44,0x406148,0x21cfec][kit.skin]||[0xc4ac88,0x596352,0x576371][g], trim=[0x897153,0x998566,0x846646][g],
@@ -352,6 +354,7 @@ export const VIEW={
  portrait:{x:12,y:-17,z:-40,yaw:.3,pitch:.2,roll:.08,breathe:1,tuck:1}
 }
 export function positions(g,kick,load,sw,time,ads,sx=0,sy=0,portrait=false){
+ g=kind(g)
  const V=portrait?VIEW.portrait:VIEW.landscape,hip=1-ads,b=V.breathe
  const p=1-sat(load),take=smooth(p/.25),back=smooth((p-.68)/.32)
  const lift=take-back,drop=smooth((p-.19)/.23)-smooth((p-.48)/.23)
@@ -397,6 +400,7 @@ function makeRig(){
  const models=[]
  let ads=0,last=0
  const draw=(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0)=>{
+ g=kind(g)
  if(gl.isContextLost())return null
  const scale=Math.min(devicePixelRatio||1,1240/w,1160/h)
  const W=Math.round(w*scale),H=Math.round(h*scale)
@@ -483,6 +487,7 @@ export function raster(mesh,m,ads,H=430,aspect=1.6,portrait=false){
 const cache=new Map(),meshes=[]
 let aimLevel=0,stamp=0
 function cpu(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx=0,sy=0){
+ g=kind(g)
  const aim=zoom>1&&!load&&!sw?1:0
  aimLevel+=(aim-aimLevel)*(1-Math.exp(-Math.max(0,time-stamp)/55));stamp=time
  const ads=Math.round(aimLevel*5)/5

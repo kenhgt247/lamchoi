@@ -3,7 +3,9 @@ function shape(c,color,...pts){
  for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1])
  c.closePath();c.fill()
 }
+import {kind} from './rules.mjs'
 export function fps(c,w,h,g,kick,load,sw,clock){
+ g=kind(g)
  const accent=['#62faff','#ffb640','#d79cff'][g],s=Math.min(h/440,w/850)
  const x=w*.562,y=h*.635+Math.sin(clock/410)*2
  c.save();c.translate(x,y+sw*120*s+kick*9*s);c.scale(s,s);c.rotate(-.095*kick+.34*load)
