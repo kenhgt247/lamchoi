@@ -13,8 +13,8 @@ export const FP={
  shoulder:[0.2,-0.26,0.18],       // right shoulder in view space (arm root follows the gun)
  // Screen shape: a tall phone sees much more above and below than a wide one (same horizontal
  // framing), so each orientation moves the gun and the shoulder (metres, view space).
- portrait:{move:[0.01,-0.11,0.03],shoulder:[0,-0.14,0.02]},
- landscape:{move:[0.09,-0.03,-0.2],shoulder:[0.08,-0.03,-0.15]},
+ portrait:{move:[0.04,-0.13,-0.08],shoulder:[0.03,-0.15,-0.06]},
+ landscape:{move:[0.1,-0.05,-0.26],shoulder:[0.09,-0.05,-0.2]},
  pole:[0.9,-1,0.5],               // elbow direction
  tint:[0.86,0.88,0.95],              // cool night grade
  guns:[
@@ -158,6 +158,12 @@ function reach(s,H,gripW,fingersW,thumbW){
  for(let j=1;j<=3;j++)rotateWorld(bone('Thumb'+j),new THREE.Quaternion().setFromAxisAngle(across,-k*H.thumbCurl[j-1]*r))
 }
 
+// Slide an arm's shoulder towards its target when the hand could not otherwise reach it.
+function slide(U,T,k){
+ const S=wp(U),gap=T.clone().sub(S),max=(bind.upper+bind.lower)*k
+ if(gap.length()<=max)return
+ U.parent.updateMatrixWorld(true);U.position.copy(U.parent.worldToLocal(S.add(gap.setLength(gap.length()-max))));U.updateMatrixWorld(true)
+}
 const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
 // Same signature as rig.viewModel. Returns the muzzle point on screen, or null when not ready.
 export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
@@ -181,12 +187,14 @@ export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
  const dir=v=>toW(V(v)).sub(o)
  place(new THREE.Vector3(),O)
  const grip=toW(V(G.grip.pos))
+ if(FP.slideR)slide(bones.UpperArmR,grip,FP.slideR)
  reach('R',G,grip,dir(G.grip.fingers),dir(G.grip.thumb))
+ if(FP.thick)for(const n of ['LowerArmR','LowerArmL','UpperArmR']){const b=bones[n];if(b&&b.scale.x>.01)b.scale.set(FP.thick,1,FP.thick)}
+ if(FP.thick&&FP.fixHand)for(const n of ['WristR','WristL']){const b=bones[n];if(b)b.scale.set(1/FP.thick,1,1/FP.thick)}
  if(G.left){
   // Viewmodel cheat used by every FPS: the support arm's shoulder slides forward so the hand
   // can reach the handguard without stretching (the shoulder itself is never on screen).
-  const T=toW(V(G.left.pos)),U=bones.UpperArmL,SL=wp(U),gap=T.clone().sub(SL),max=(bind.upper+bind.lower)*(G.left.reach||.88)
-  if(gap.length()>max){const at=SL.add(gap.setLength(gap.length()-max));U.parent.updateMatrixWorld(true);U.position.copy(U.parent.worldToLocal(at));U.updateMatrixWorld(true)}
+  const T=toW(V(G.left.pos));slide(bones.UpperArmL,T,G.left.reach||.88)
   reach('L',G.left,T,dir(G.left.fingers),dir(G.left.thumb))
  }
  else bones.UpperArmL.scale.setScalar(1e-4)
