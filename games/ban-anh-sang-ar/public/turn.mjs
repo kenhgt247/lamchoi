@@ -43,6 +43,7 @@ export function cameraTurn(){
  for(let i=0;i<b.length;i++)b[i]=(pixels[4*i]+2*pixels[4*i+1]+pixels[4*i+2])>>2
  const delta=previous&&flow(previous,b)
  previous=b
+ if(delta&&video.videoHeight>video.videoWidth){const ratio=video.videoWidth/video.videoHeight;delta.yaw*=ratio;delta.pitch*=ratio}
  return delta
  }catch{return null}
  }
