@@ -1,0 +1,160 @@
+// Realistic first-person view model: photo-textured guns and a gloved, skinned right arm.
+// Models: see models/CREDITS.md. Falls back to the procedural rig (rig.mjs) until loaded or on error.
+// View space: camera at the origin looking down -z, metres. Weapon space: muzzle towards -z, up +y.
+import * as THREE from './vendor/three.module.min.js'
+import {GLTFLoader} from './vendor/GLTFLoader.js'
+
+// Per gun: file, hip placement (view space, metres / radians), right-hand grip (weapon space).
+// grip.pos = wrist, grip.fingers = direction of the straight fingers, grip.thumb = thumb side.
+export const FP={
+ shoulder:[0.2,-0.26,0.18],       // right shoulder in view space (arm root follows the gun)
+ pole:[0.9,-1,0.5],               // elbow direction
+ tint:[0.86,0.88,0.95],              // cool night grade
+ guns:[
+  {file:'rifle_ak',leftOff:{pos:[-0.045,0.03,-0.2],fingers:[0.9,0.3,-0.3],thumb:[-0.2,0.3,-0.93],curl:[45,50,55,60],thumbCurl:[5,10,10],thumbFold:0},muzzle:[0,0.1,-0.56],pos:[0.08,-0.17,-0.37],yaw:0.1,pitch:0.09,roll:-0.25,
+   grip:{pos:[0.022,0.035,0.1],fingers:[0,-0.35,-0.94],thumb:[0,0.94,-0.35]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
+  {file:'smg',muzzle:[0,0.1,-0.44],pos:[0.09,-0.19,-0.45],yaw:0.12,pitch:0.1,roll:-0.2,
+   grip:{pos:[0.022,0.058,0.09],fingers:[0,-0.5,-0.87],thumb:[0,0.87,-0.5]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
+  {file:'sniper',muzzle:[0,0.1,-0.75],pos:[0.08,-0.19,-0.4],yaw:0.1,pitch:0.08,roll:-0.3,
+   grip:{pos:[0.022,0.04,0.1],fingers:[0,-0.4,-0.92],thumb:[0,0.92,-0.4]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35}
+ ]
+}
+
+const base=new URL('./models/',import.meta.url)
+let state='idle',renderer,scene,camera,arms,bones={},guns=[],holder,light,bind={}
+const V=(a)=>new THREE.Vector3(...a),wp=b=>new THREE.Vector3().setFromMatrixPosition(b.matrixWorld)
+const _q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_m=new THREE.Matrix4(),_m2=new THREE.Matrix4()
+
+export function ready(){return state==='ready'}
+export function load(){
+ if(state!=='idle')return
+ state='loading'
+ const L=new GLTFLoader()
+ Promise.all(['arms_military',...FP.guns.map(g=>g.file)].map(f=>L.loadAsync(new URL(f+'.glb',base).href)))
+ .then(([a,...gs])=>{setup(a,gs);state='ready'})
+ .catch(e=>{console.warn('FP models unavailable',e);state='failed'})
+}
+
+function setup(a,gs){
+ const canvas=document.createElement('canvas')
+ renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,premultipliedAlpha:true})
+ renderer.outputColorSpace=THREE.SRGBColorSpace
+ scene=new THREE.Scene()
+ camera=new THREE.PerspectiveCamera(60,1,0.01,10)
+ scene.add(new THREE.HemisphereLight(0xdfe6f2,0x2a2f3a,1.4))
+ light=new THREE.DirectionalLight(0xfff1dc,2.2);light.position.set(-0.6,1.2,0.5);scene.add(light)
+ const rim=new THREE.DirectionalLight(0x6fd6ff,1.1);rim.position.set(0.8,0.2,-1);scene.add(rim)
+ holder=new THREE.Group();scene.add(holder)
+ guns=gs.map((g,i)=>{
+  const o=g.scene,box=new THREE.Box3().setFromObject(o)
+  o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;grade(m.material)}})
+  o.visible=false;holder.add(o)
+  return {obj:o,box}
+ })
+ arms=a.scene;scene.add(arms)
+ arms.traverse(o=>{if(o.isBone)bones[o.name.replace('.','')]=o;if(o.isMesh){o.frustumCulled=false;grade(o.material)}})
+ // Face the arms down -z (the model faces +z): its right arm then lies on +x.
+ arms.rotation.y=Math.PI
+ arms.updateMatrixWorld(true)
+ // Hide the left arm: its skin collapses into the shoulder.
+ bones.UpperArmL.scale.setScalar(1e-4)
+ const S=wp(bones.UpperArmR),E=wp(bones.LowerArmR),W=wp(bones.WristR)
+ bind={upper:S.distanceTo(E),lower:E.distanceTo(W)}
+ for(const b of Object.values(bones))b.userData.rest=b.quaternion.clone()
+}
+function grade(mat){
+ for(const m of [mat].flat()){
+  if(m.color)m.color.multiply(new THREE.Color(...FP.tint))
+  if('metalness'in m)m.envMapIntensity=0.6
+ }
+}
+
+// Turn bone b so that its world direction from -> to becomes dir (world).
+function aim(b,from,to,dir){
+ const cur=to.clone().sub(from).normalize()
+ _q.setFromUnitVectors(cur,dir.clone().normalize())
+ const world=b.getWorldQuaternion(new THREE.Quaternion())
+ const parent=b.parent.getWorldQuaternion(new THREE.Quaternion())
+ b.quaternion.copy(parent.invert().multiply(_q.multiply(world)))
+ b.updateMatrixWorld(true)
+}
+function frame(a,b){
+ const x=a.clone().normalize(),z=new THREE.Vector3().crossVectors(x,b).normalize(),y=new THREE.Vector3().crossVectors(z,x)
+ return new THREE.Matrix4().makeBasis(x,y,z)
+}
+function rotateWorld(b,q){
+ const world=b.getWorldQuaternion(new THREE.Quaternion()),parent=b.parent.getWorldQuaternion(new THREE.Quaternion())
+ b.quaternion.copy(parent.invert().multiply(q.clone().multiply(world)));b.updateMatrixWorld(true)
+}
+
+function place(hide){
+ for(const b of Object.values(bones)){b.quaternion.copy(b.userData.rest);b.scale.setScalar(1)}
+ arms.position.set(0,0,0);arms.updateMatrixWorld(true)
+ const sh=wp(bones.UpperArmR),want=V(FP.shoulder).add(hide)
+ arms.position.add(want.sub(sh));arms.updateMatrixWorld(true)
+}
+// Two-bone IK to the wrist target, then the hand turned to the grip frame and the fingers curled.
+function reach(s,H,gripW,fingersW,thumbW){
+ const k=s==='R'?1:-1,bone=n=>bones[n+s]
+ const S=wp(bone('UpperArm')),a=bind.upper,b=bind.lower
+ let T=gripW.clone(),d=T.clone().sub(S),len=d.length()
+ if(len>a+b-1e-3){d.setLength(a+b-1e-3);T=S.clone().add(d);len=d.length()}
+ d.normalize()
+ const cos=(a*a+len*len-b*b)/(2*a*len),sin=Math.sqrt(Math.max(0,1-cos*cos))
+ const pole=V(FP.pole).multiply(new THREE.Vector3(k,1,1)).normalize(),side=pole.clone().sub(d.clone().multiplyScalar(pole.dot(d))).normalize()
+ const E=S.clone().add(d.clone().multiplyScalar(cos*a)).add(side.multiplyScalar(sin*a))
+ aim(bone('UpperArm'),wp(bone('UpperArm')),wp(bone('LowerArm')),E.clone().sub(S))
+ aim(bone('LowerArm'),wp(bone('LowerArm')),wp(bone('Wrist')),T.clone().sub(E))
+ // Hand frame: fingers (wrist -> middle knuckle) and thumb side (pinky -> index knuckle).
+ const W=wp(bone('Wrist')),f0=wp(bone('Middle1')).sub(W),t0=wp(bone('Index1')).sub(wp(bone('Pinky1')))
+ _q2.setFromRotationMatrix(frame(fingersW,thumbW).multiply(frame(f0,t0).transpose()))
+ rotateWorld(bone('Wrist'),_q2)
+ // Curl the fingers towards the palm around the knuckle line, the thumb across the palm.
+ const across=wp(bone('Index1')).sub(wp(bone('Pinky1'))).normalize(),r=Math.PI/180
+ ;['Index','Middle','Ring','Pinky'].forEach((f,i)=>{
+  const c=[H.curl[i]].flat()
+  for(let j=1;j<=3;j++){const bn=bone(f+j);if(bn)rotateWorld(bn,new THREE.Quaternion().setFromAxisAngle(across,-k*c[Math.min(j-1,c.length-1)]*r))}
+ })
+ const palm=new THREE.Vector3().crossVectors(across,wp(bone('Middle1')).sub(wp(bone('Wrist')))).normalize()
+ rotateWorld(bone('Thumb1'),new THREE.Quaternion().setFromAxisAngle(palm,k*H.thumbFold*r))
+ for(let j=1;j<=3;j++)rotateWorld(bone('Thumb'+j),new THREE.Quaternion().setFromAxisAngle(across,-k*H.thumbCurl[j-1]*r))
+}
+
+const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
+// Same signature as rig.viewModel. Returns the muzzle point on screen, or null when not ready.
+export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
+ if(state!=='ready'){if(state==='idle')load();return null}
+ const G=FP.guns[g]||FP.guns[0],gun=guns[g]||guns[0]
+ const scale=Math.min(devicePixelRatio||1,1240/w,1160/h)
+ const W=Math.round(w*scale),H=Math.round(h*scale)
+ if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
+ const f=Math.min(h*1.01,w*.78)
+ camera.fov=2*Math.atan(h/2/f)*180/Math.PI;camera.aspect=w/h;camera.updateProjectionMatrix()
+ guns.forEach(o=>o.obj.visible=o===gun)
+ // Motion: breathe, recoil (kick 0..1), reload (load 1..0), swap (sw 0..1), aim sway.
+ const p=1-sat(load),dip=load>0?smooth(p/.2)-smooth((p-.75)/.25):0
+ const b=Math.sin(time*.0021),c=Math.sin(time*.0013)
+ holder.position.set(G.pos[0]+c*.0015-sx*.05,G.pos[1]+b*.002-dip*.13-sw*.25-sy*.05,G.pos[2]+kick*.035)
+ holder.rotation.set(G.pitch+kick*.07+dip*.12-sw*.6+b*.004-sy,G.yaw-sx-dip*.2,G.roll+dip*.8+c*.006,'YXZ')
+ holder.updateMatrixWorld(true)
+ const toW=v=>holder.localToWorld(v.clone()),o=toW(new THREE.Vector3())
+ const dir=v=>toW(V(v)).sub(o)
+ place(new THREE.Vector3())
+ const grip=toW(V(G.grip.pos))
+ reach('R',G,grip,dir(G.grip.fingers),dir(G.grip.thumb))
+ if(G.left){reach('L',G.left,toW(V(G.left.pos)),dir(G.left.fingers),dir(G.left.thumb))}
+ else bones.UpperArmL.scale.setScalar(1e-4)
+ if(FP.cam){camera.position.set(...FP.cam);camera.lookAt(grip)}else{camera.position.set(0,0,0);camera.rotation.set(0,0,0)}
+ renderer.render(scene,camera)
+ const dx=h>w?-w*.0:0,dy=0
+ ctx.drawImage(renderer.domElement,dx,dy,w,h)
+ const mz=holder.localToWorld(V(G.muzzle)).project(camera)
+ const x=(mz.x+1)/2*w+dx,y=(1-mz.y)/2*h+dy
+ if(kick>.32){
+  const r=h*.09*kick,glow=ctx.createRadialGradient(x,y,0,x,y,r)
+  glow.addColorStop(0,'#ffffff');glow.addColorStop(.25,'#ffe7a8');glow.addColorStop(1,'#ff9a2200')
+  ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,r*2,r*2)
+ }
+ if(globalThis.FPDEBUG){const gp=grip.clone().project(camera);ctx.fillStyle='lime';ctx.fillRect((gp.x+1)/2*w-4,(1-gp.y)/2*h-4,8,8)}
+ return [x,y]
+}

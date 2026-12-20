@@ -67,6 +67,8 @@ import {weapon} from './gun.mjs'
 const $=id=>document.getElementById(id),video=document.querySelector('video'),cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),box=document.querySelector('article')
 let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=false,me,other,code='',key,rev=-1,start=0,offset=0,pose=null,seen=0,model,stream,loop,busy=false,fx=0,hurt=0,msg=0,w,h,ax,ay,score=0,ac,epoch=0,failures=0
 import {viewModel} from './rig.mjs?v=162'
+import {draw as realGun,ready as realReady,load as realLoad} from './fpv.mjs?v=170'
+realLoad()
 import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
 const images=guns.map((_,i)=>{let a=new Image();a.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weapon(i));return a})
@@ -806,7 +808,8 @@ function frame(){
  else if(empty&&me.res&&d-empty>1000)action('load')
  const f=feel.recoil(me.g,d-fx)*(!online&&profile.kit.grip?.65:1),load=Math.max(0,(me.r-t)/(me.duration||950)),sw=Math.max(0,1-(d-swapAt)/350)
  const [swayX,swayY]=feel.inertia(d,yaw,pitch,zoom)
- let origin=viewModel(ctx,w,h,me.g,f,load,sw,d,zoom,ax,ay,swayX,swayY)
+ // Real 3D guns once loaded; aiming down sights shows only the sight ring.
+ let origin=realReady()?(zoom>1&&!load&&!sw?null:realGun(ctx,w,h,me.g,f,load,sw,d,zoom,ax,ay,swayX,swayY)):viewModel(ctx,w,h,me.g,f,load,sw,d,zoom,ax,ay,swayX,swayY)
  if(!origin){origin=[w*.55,h*.67]
  if(zoom===1||load)origin=fps(ctx,w,h,me.g,f,Math.sin(load*Math.PI),sw,d)
  else ring(w/2,h/2,h*.38,'#081421cc',7)}
