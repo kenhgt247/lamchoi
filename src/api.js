@@ -480,7 +480,8 @@ export async function handleApi(request, env, user, path, ctx) {
       return json({ ok: true });
     }
     if (action === 'update' || action === 'token') {
-      if (p.user_id !== user.id) return fail('forbidden', 403);
+      // Quản trị viên cũng cập nhật được file của bất kỳ dự án nào (không tạo mã deploy thay chủ dự án)
+      if (p.user_id !== user.id && !(action === 'update' && user.isAdmin)) return fail('forbidden', 403);
       if (action === 'token') {
         const token = 'lc_' + newToken();
         await env.DB.prepare('UPDATE projects SET deploy_token_hash = ? WHERE id = ?').bind(await sha256(token), p.id).run();

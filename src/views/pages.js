@@ -323,7 +323,7 @@ export function project(ctx, { p, comments, liked, user, more, following, remix 
         </ul>
       </div>
     </div>
-    ${isOwner ? manage(ctx, p) : ''}
+    ${isOwner ? manage(ctx, p) : user?.isAdmin && p.hosted && !p.sample ? adminUpdate(ctx, p) : ''}
   </div>
 
   ${more.length ? `<div class="section">
@@ -791,6 +791,20 @@ jobs:
             -H "Authorization: Bearer $LAMCHOI_TOKEN" \\
             -F "file=@/tmp/site.zip" \\
             ${siteUrl}/api/deploy/${slug}`;
+}
+
+// Quản trị viên (không phải chủ dự án): chỉ cập nhật file và quay lại bản trước
+function adminUpdate(ctx, p) {
+  const { t } = ctx;
+  return `
+<div class="project-manage panel" id="manage">
+  <h2>🛡 ${t('project.updateTitle')}</h2>
+  <div class="update-row">
+    <label class="btn btn-ghost btn-sm">${icons.upload}<span>${t('project.updateFile')}</span><input type="file" accept=".html,.htm,.zip" hidden id="update-file"></label>
+  </div>
+  <p class="form-error" id="update-error" role="alert"></p>
+  ${p.hasPrev ? `<div class="rollback-row"><button class="btn btn-ghost btn-sm" id="rollback">↶ <span>${t('project.rollback')}</span></button><span class="muted small">${t('project.rollbackHint')}</span></div>` : ''}
+</div>`;
 }
 
 function manage(ctx, p) {
