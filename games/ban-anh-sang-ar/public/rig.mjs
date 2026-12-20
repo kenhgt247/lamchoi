@@ -249,7 +249,7 @@ export function model(g,display=false){
   }
  }
  part=4
- sleeve([-5.6,-7,-16],[-24,-45,29],-1)
+ sleeve([-5.6,-7,-16],[-44,-36,22],-1)
  part=3
  contour([
   [-7,-9,-12,.12,.12,-.5],[-6.5,-8.7,-13,3.46,3.2,-.5],
@@ -336,22 +336,32 @@ void main(){
   color+=vec3(1.,.91,.72)*wear*(.4+noise);
   color*=.77+.23*smoothstep(1.,3.6,abs(local.x)+abs(local.y-3.));
  }
+ // Cool night grade with a cyan edge so the gun sits in the scene instead of on top of it.
+ if(material<1.5){color*=vec3(.8,.85,.97);color+=vec3(.08,.3,.42)*rim*.4;}
  color+=vec3(.13,.57,.83)*flash*smoothstep(5.,36.,-local.z);
  if(material>1.5)color=base*1.23;
  gl_FragColor=vec4(color,1.);
 }`
 const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
 const axes=[[1,0,0],[0,1,0],[0,0,1]]
-export function positions(g,kick,load,sw,time,ads,sx=0,sy=0){
+// Hip-fire placement of the gun and hands. Units: cm and radians.
+// Landscape keeps the original framing. Portrait phones get a smaller, lower,
+// flatter gun so it sits in the bottom-right corner and leaves the buttons clear.
+export const VIEW={
+ landscape:{x:12.5,y:-13.4,z:-49,yaw:.205,pitch:.123,roll:.045,breathe:1},
+ portrait:{x:20,y:-22,z:-64,yaw:.46,pitch:.27,roll:.2,breathe:1}
+}
+export function positions(g,kick,load,sw,time,ads,sx=0,sy=0,portrait=false){
+ const V=portrait?VIEW.portrait:VIEW.landscape,hip=1-ads,b=V.breathe
  const p=1-sat(load),take=smooth(p/.25),back=smooth((p-.68)/.32)
  const lift=take-back,drop=smooth((p-.19)/.23)-smooth((p-.48)/.23)
  const reach=drop*(smooth((p-.36)/.17)*10-6)
- const roll=sx*1.3+.045*(1-ads)-.81*lift+.24*sw
- const yaw=-sx+.205*(1-ads)-.33*lift
- const pitch=-sy+.123*(1-ads)+kick*[.094,.047,.12][g]+.12*lift-.46*sw
- const offset=[(12.5+sin(time*.00165)*.29)*(1-ads)+3*lift,
- (-13.4+sin(time*.00245)*.28)*(1-ads)-8*ads+5*lift-31*sw,
- -49-ads*2+kick*2.7-6*lift]
+ const roll=sx*1.3+(V.roll+sin(time*.0011)*.012*b)*hip-.81*lift+.24*sw
+ const yaw=-sx+(V.yaw+sin(time*.0009)*.008*b)*hip-.33*lift
+ const pitch=-sy+(V.pitch+sin(time*.00245)*.01*b)*hip+kick*[.094,.047,.12][g]+.12*lift-.46*sw
+ const offset=[(V.x+sin(time*.00165)*.35*b)*hip+3*lift,
+ (V.y+sin(time*.00245)*.45*b)*hip-8*ads+5*lift-31*sw,
+ V.z*hip-51*ads+kick*2.7-6*lift]
  function matrix(x,y,z,a=0){
  const m=axes.flatMap(v=>[...turn(turn(v,0,0,a),pitch,yaw,roll),0])
  return [...m,...add(offset,turn([x,y,z],pitch,yaw,roll)),1]
@@ -400,7 +410,7 @@ function makeRig(){
  }
  const aim=zoom>1&&!load&&!sw?1:0
  ads+=(aim-ads)*(1-Math.exp(-Math.max(0,time-last)/52));last=time
- let m=positions(g,kick,load,sw,time,ads,sx,sy),f=Math.min(h*1.01,w*.78)*(1+ads*.5)
+ let m=positions(g,kick,load,sw,time,ads,sx,sy,h>w),f=Math.min(h*1.01,w*.78)*(1+ads*.5)
  const dx=(ax-w/2)*ads-(h>w?w*.082*(1-ads):0),dy=(ay-h/2)*ads+(h>w?h*.118*(1-ads):0)
  gl.uniform2f(offset,2*dx/w,-2*dy/h)
  gl.uniformMatrix4fv(pose,false,m)
@@ -443,9 +453,10 @@ export function raster(mesh,m,ads,H=430,aspect=1.6,portrait=false){
  let light=.46+.81*Math.max(0,-.52*a+.83*c+.19*d)
  let rim=36*(1-Math.abs(eye))**3+Math.pow(Math.max(0,-.337*a+.538*c+.77*d),24)*(mesh[i+9]?22:78)
  if(mesh[i+9]>1){light=1.23;rim=0}
- v[b+3]=mesh[i+6]*255*light+rim
- v[b+4]=mesh[i+7]*255*light+rim+2
- v[b+5]=mesh[i+8]*255*light+rim+6
+ const night=mesh[i+9]>1?[1,1,1]:[.8,.85,.97]
+ v[b+3]=mesh[i+6]*255*light*night[0]+rim*.85
+ v[b+4]=mesh[i+7]*255*light*night[1]+rim+2
+ v[b+5]=mesh[i+8]*255*light*night[2]+rim*1.1+6
  }
  let x0=v[0],y0=v[1],x1=v[6],y1=v[7],x2=v[12],y2=v[13]
  let det=(x1-x0)*(y2-y0)-(y1-y0)*(x2-x0)
@@ -476,7 +487,7 @@ function cpu(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx=0,sy=0){
  const K=Math.round(kick*4)/4,L=Math.round(load*16)/16,S=Math.round(sw*6)/6
  const aspect=h>w?Math.round(w/h*100)/100:1.6
  const key=[g,K,L,S,ads,aspect].join('/')
- const m=positions(g,K,L,S,0,ads)
+ const m=positions(g,K,L,S,0,ads,0,0,h>w)
  let entry=cache.get(key)
  if(!entry){
  const {W,H,top,pixels}=raster(meshes[g]??=model(g),m,ads,h>w?760:430,aspect,h>w)
