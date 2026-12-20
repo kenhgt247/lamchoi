@@ -34,7 +34,7 @@ function shop(){
  const items=[
  ['mag',30,'Băng đạn +4','Mag +4'],['grip',40,'Tay cầm • Giảm giật','Grip • Recoil ↓'],
  ['scope',55,'Ống ngắm 3×','Scope 3×'],['fast',45,'Nạp đạn nhanh','Fast reload'],
- ['silencer',65,'Ống giảm thanh','Suppressor']
+ ['silencer',65,'Ống giảm thanh','Suppressor'],['laser',35,'Ống laser • Tia ngắm xanh','Laser sight']
  ]
  const k=profile.kit
  equip(k);resetRack()
@@ -321,7 +321,7 @@ let nextPing=0,verticalTrim=0
 const showControls=$('guide').onclick
 $('guide').onclick=()=>{
  showControls()
- box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.5.1</small>')
+ box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.5.1.1</small>')
  const button=document.createElement('button')
  const label=T('♫ Nghe thử trận đấu','♫ Preview battle audio')
  button.textContent=label
@@ -1200,7 +1200,7 @@ function frame(){
  else ring(w/2,h/2,h*.38,'#081421cc',7)}
  feel.effects(ctx,w,h,d,origin,zoom)
  // Laser sight: a thin green beam from the muzzle to the aim point, brighter near the gun.
- if(zoom===1&&!load&&!sw&&origin&&mode!=='range'){
+ if(!online&&profile.kit.laser&&zoom===1&&!load&&!sw&&origin&&mode!=='range'){
   const [mx,my]=origin,lg=ctx.createLinearGradient(mx,my,ax,ay);lg.addColorStop(0,'rgba(120,255,140,.85)');lg.addColorStop(1,'rgba(120,255,140,.12)')
   ctx.save();ctx.lineCap='round';ctx.shadowColor='#5dff7a';ctx.shadowBlur=8;ctx.strokeStyle=lg;ctx.lineWidth=2.2
   ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(ax,ay);ctx.stroke();ctx.shadowBlur=12;ctx.fillStyle='#9dffb0';ctx.beginPath();ctx.arc(ax,ay,2.2,0,7);ctx.fill();ctx.restore()
