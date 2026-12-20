@@ -57,8 +57,8 @@ export async function coopRoom(db, body, slug) {
     const me = s.ps[i];
     me.seen = now;
     if (a === 'go' && i === 0 && !s.start && s.keys.length >= 2) s.start = now + 3500;
+    if (r?.name) me.name = clean(r.name) || me.name;
     if (r && typeof r === 'object' && s.start && !s.done) {
-      if (r.name) me.name = clean(r.name) || me.name;
       me.score = Math.max(me.score, int(r.score, 0, 999999));
       me.kills = Math.max(me.kills, int(r.kills, 0, 9999));
       me.cleared = Math.max(me.cleared, int(r.cleared, 0, 10));
