@@ -46,7 +46,7 @@ function shop(){
  const cv=$('bench'),t0=performance.now()
  let spin,drawn=false
  const turn=()=>{if(!cv.isConnected||$('panel').hidden||active)return
-  if(!presentGun(cv,sel,.6*Math.sin((performance.now()-t0)/1900))&&!drawn){drawn=true;const pic=preview(sel,1.28,330,meshOf(sel,true));pic.style.cssText='width:100%;height:100%;object-fit:contain';cv.append(pic)}
+  if(!presentGun(cv,sel,.6*Math.sin((performance.now()-t0)/1900),'',60)&&!drawn){drawn=true;const pic=preview(sel,1.28,330,meshOf(sel,true));pic.style.cssText='width:100%;height:100%;object-fit:contain';cv.append(pic)}
   spin=requestAnimationFrame(turn)}
  turn()
  $('gprev').onclick=()=>{cancelAnimationFrame(spin);sel=(sel+guns.length-1)%guns.length;home();shop()}
@@ -147,7 +147,7 @@ let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=fa
 import {viewModel} from './rig.mjs?v=162'
 import * as vfx from './fx.mjs?v=c29'
 import * as music from './music.mjs?v=c1'
-import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming} from './fpv.mjs?v=c41'
+import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming} from './fpv.mjs?v=c42'
 realLoad()
 import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
@@ -174,7 +174,7 @@ function home(){
  document.documentElement.lang=en?'en':'vi'
  $('lang').textContent=en?'EN / VI':'VI / EN'
  $('title').innerHTML=T('BẮN <em>ÁNH SÁNG</em>','PHOTON <em>DUEL</em>')
- $('art').innerHTML=weapon(sel);realArt()
+ $('art').innerHTML=weapon(sel);realArt();{let s=$('stall');if(!s){s=document.createElement('small');s.id='stall';$('note').after(s)}s.textContent=stallText()}
  $('name').textContent='▶ '+guns[sel][0]+T(' · Nghe thử',' · Listen')
  let [,n,d,l,b]=guns[sel]
  $('stats').textContent=T(n+' viên  •  Tay chân '+l+'  •  Thân '+b+'  •  Đầu 100',n+' rounds  •  Limbs '+l+'  •  Torso '+b+'  •  Head 100')
@@ -213,8 +213,10 @@ function realArt(){
   const t0=performance.now()
   const tick=()=>{
    if($('home').hidden)return
-   if(!$('panel').hidden){artLoop=requestAnimationFrame(tick);return}
-   presentGun(el,sel,0.5*Math.sin((performance.now()-t0)/2600),'real')
+   if(!$('panel').hidden||document.hidden){artLoop=requestAnimationFrame(tick);return}
+   const age=performance.now()-t0
+   if(age>20000)return
+   presentGun(el,sel,0.5*Math.sin(age/2600),'real',80)
    artLoop=requestAnimationFrame(tick)
   }
   tick()
@@ -224,7 +226,7 @@ function modal(html){cancelDemo();$('panel').hidden=false;box.innerHTML=html+'<b
 // Back to the home screen even if part of the clean-up fails (it must never leave the player stuck).
 function leave(){try{stop()}catch(e){console.warn('stop',e)}$('game').hidden=$('panel').hidden=true;$('home').hidden=false;try{home()}catch(e){console.warn('home',e)}}
 function sound(f){try{openAudio();if(muted||!ac||f===420)return;let q=ac.createOscillator(),v=ac.createGain();q.connect(v).connect(ac.destination);q.frequency.value=f;q.frequency.exponentialRampToValueAtTime(65,ac.currentTime+.15);v.gain.value=.11;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);q.start();q.stop(ac.currentTime+.2)}catch{}}
-function stop(){clearInterval(coopTimer);coop=null;$('mates').hidden=true;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;try{music.stop();vfx.clear()}catch{};cv.style.transform='';tracker=null;try{reel?.finish()}catch{};reel=null;if(ac)ac.clip=null;try{home()}catch(e){console.warn('home',e)};cancelDemo();detach();pauseAt=0;control='touch';window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.style.filter='';try{model?.close()}catch{};model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
+function stop(){clearInterval(coopTimer);clearInterval(probeTimer);calibrating=false;coop=null;$('mates').hidden=true;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;try{music.stop();vfx.clear()}catch{};cv.style.transform='';tracker=null;try{reel?.finish()}catch{};reel=null;if(ac)ac.clip=null;try{home()}catch(e){console.warn('home',e)};cancelDemo();detach();pauseAt=0;control='touch';window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.style.filter='';try{model?.close()}catch{};model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
 $('exit').onclick=()=>{
  release()
  popupHelp($('notice').textContent+' · '+$('foe').textContent+'<br>'+guns[me.g][0]+' · '+$('info').textContent+(online?'<br>'+T('Trận vẫn tiếp tục','Match remains live'):''))
@@ -753,8 +755,12 @@ function blocked(why,left){
  const normal=(why==='reload'&&left<4000)||why==='swap'||why==='wave'||why==='won'
  if(!normal&&diag.blocks.filter(b=>b.why===why).length>=3){diag.last=why+' '+new Date().toLocaleTimeString();tell(T('Không bắn được: ','Cannot fire: ')+why)}
 }
+function screenName(){return active?'trận '+mode:!$('panel').hidden?'menu: '+(box.querySelector('h2')?.textContent||'').slice(0,24):'màn hình chính'}
+{let last=performance.now();setInterval(()=>{const n=performance.now(),gap=n-last-500;last=n
+ if(gap>1200&&!document.hidden){const r={s:Math.round(gap/100)/10,w:screenName(),v:'2.7.2',t:new Date().toLocaleTimeString().slice(0,5),fps:diag.fps,g3:realReady()?'ok':'off'};diag.stall=r;try{localStorage.photonStall=JSON.stringify(r)}catch{}}},500)}
+function stallText(){try{const r=diag.stall||JSON.parse(localStorage.photonStall||'null');return r?'Đơ gần nhất: '+r.s+'s · '+r.w+' · '+r.t+' · 3D '+r.g3+' · '+r.v:''}catch{return ''}}
 function diagText(){
- return 'v2.7.1 · fps '+diag.fps+' · 3D '+(realReady()?'ok':'off')+' · restarts '+diag.restarts+(diag.last?' · blocked '+diag.last:'')+(diag.errors.length?'<br>'+diag.errors.slice(-3).join('<br>'):'')
+ return (stallText()?stallText()+'<br>':'')+'v2.7.2 · fps '+diag.fps+' · 3D '+(realReady()?'ok':'off')+' · restarts '+diag.restarts+(diag.last?' · blocked '+diag.last:'')+(diag.errors.length?'<br>'+diag.errors.slice(-3).join('<br>'):'')
 }
 // Watchdog: if the game loop stopped while playing, start it again.
 setInterval(()=>{if(active&&!pauseAt&&!document.hidden&&diag.lastFrame&&performance.now()-diag.lastFrame>1500){diag.restarts++;cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}},1000)
@@ -915,7 +921,7 @@ async function board(lbMode='drone'){
   const j=await (await fetch('/api/scores?mode='+lbMode+'&key='+playerKey(),{cache:'no-store'})).json()
   if(!$('lb'))return
   const days=Math.max(0,Math.ceil((j.ends-Date.now())/86400e3))
-  $('lb').innerHTML=j.top.length?j.top.map((r,i)=>'<li class="'+(j.me&&r.name===j.me.name&&r.score===j.me.score?'me':'')+'"><b>'+(['🥇','🥈','🥉'][i]||(i+1)+'.')+'</b> <span></span><i>'+r.score+'</i></li>').join(''):'<li>'+T('Chưa có ai. Hãy là người đầu tiên!','Nobody yet. Be the first!')+'</li>'
+  $('lb').innerHTML=j.top.length?j.top.map((r,i)=>'<li class="'+(j.me&&r.name===j.me.name&&r.score===j.me.score?'me':'')+'"><b>'+(['🥇','🥈','🥉'][i]||(i+1)+'.')+'</b> <span></span><i>'+r.score+'</i></li>').join(''):'<li class=empty>'+T('Tuần mới vừa bắt đầu — chưa có ai. Hãy là người đầu tiên!','New week — nobody yet. Be the first!')+'</li>'
   ;[...$('lb').querySelectorAll('li span')].forEach((sp,i)=>sp.textContent=j.top[i].name)
   $('lbinfo').textContent=(j.me?T('Bạn: hạng #','You: rank #')+j.me.rank+' · '+j.me.score+'  •  ':'')+T('Bảng mới sau ','Resets in ')+days+T(' ngày',' days')
  }catch{if($('lb'))$('lb').innerHTML='<li>'+T('Không tải được bảng xếp hạng.','Could not load the ranking.')+'</li>'}

@@ -266,15 +266,15 @@ const _ready=()=>{for(const f of listeners.splice(0))try{f()}catch{}}
 // Menu turntable shown by putting the WebGL canvas itself into the page (no slow copy into a 2D
 // canvas). Only one place at a time: the home picture or the armory.
 let presented=0
-export function present(el,g,angle,cls=''){
+export function present(el,g,angle,cls='',every=40){
  if(state!=='ready')return false
  const c=renderer.domElement
  if(c.parentNode!==el){el.append(c);c.className=cls;c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'}
  const now=performance.now()
- if(now-presented<40)return true
+ if(now-presented<every)return true
  presented=now
  const r=el.getBoundingClientRect();if(r.width<2||r.height<2)return true
- const k=Math.min(2,devicePixelRatio||1),W=Math.round(r.width*k),H=Math.round(r.height*k)
+ const k=Math.min(1.5,devicePixelRatio||1),W=Math.round(r.width*k),H=Math.round(r.height*k)
  if(c.width!==W||c.height!==H)renderer.setSize(W,H,false)
  renderer.setViewport(0,0,W,H);showCache=null
  const gun=guns[g]||guns[0],box=gun.box,size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3())
