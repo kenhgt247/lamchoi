@@ -227,3 +227,14 @@ html,body{overscroll-behavior:none}
 .giftnote{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;background:linear-gradient(90deg,#ffe27a,#ffb347);color:#2a1600;font-weight:800;padding:10px 16px;border-radius:999px;box-shadow:0 6px 20px #0008;font-size:14px;white-space:nowrap;animation:giftin .4s ease-out}
 @keyframes giftin{from{transform:translate(-50%,-30px);opacity:0}}
 .goal{color:#ffd34d;font-weight:700;margin:4px 0}
+
+#lb{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:4px;max-height:46dvh;overflow:auto}
+#lb li{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:#0b1a2b;font-size:14px}
+#lb li.me{outline:2px solid #ffd34d}
+#lb li span{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lb li i{font-style:normal;font-weight:800;color:#ffd34d}
+#lbtabs button{font-size:12px;padding:8px 4px}
+#pname{flex:1;min-width:0}
+.seats{display:inline-flex;gap:5px;vertical-align:middle}
+.seats i{width:14px;height:14px;border-radius:50%;border:2px solid #5febff;display:inline-block}
+.seats i.in{background:#5febff;box-shadow:0 0 8px #5febff}

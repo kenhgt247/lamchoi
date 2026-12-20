@@ -13,7 +13,12 @@ try{Object.assign(profile,JSON.parse(localStorage.photon10||'{}'))}catch{}
 function gifts(){
  const d=new Date().toISOString().slice(0,10),msg=[]
  if(!profile.welcome){profile.welcome=1;profile.coins+=150;msg.push(T('🎁 Quà chào mừng +150 🪙','🎁 Welcome gift +150 🪙'))}
- if(profile.login!==d){const first=!profile.login;profile.login=d;if(!first){profile.coins+=25;msg.push(T('📅 Thưởng đăng nhập hôm nay +25 🪙','📅 Daily login +25 🪙'))}}
+ if(profile.login!==d){
+  // Login streak: 20, 30, 40 … 100 coins; missing a day starts again from day 1.
+  const first=!profile.login,yesterday=new Date(Date.now()-86400e3).toISOString().slice(0,10)
+  profile.streak=profile.login===yesterday?(profile.streak||1)+1:1;profile.login=d
+  if(!first){const c=Math.min(100,10+10*profile.streak);profile.coins+=c;msg.push(T('📅 Chuỗi ','📅 Streak ')+profile.streak+T(' ngày +',' days +')+c+' 🪙')}
+ }
  if(msg.length){save();setTimeout(()=>{const n=document.createElement('div');n.className='giftnote';n.textContent=msg.join('  •  ');document.body.append(n);setTimeout(()=>n.remove(),4200)},600)}
 }
 function save(){try{localStorage.photon10=JSON.stringify(profile)}catch{tell(T('Không lưu được','Save failed'))}}
@@ -159,8 +164,10 @@ document.addEventListener('pointerdown',openAudio,{once:true,capture:true})
 function cancelDemo(){demo++;feel.stopSounds()}
 $('armory').onclick=shop
 $('daily').onclick=missions
+$('ranking').onclick=()=>board('drone')
 function home(){
  $('armory').textContent=T('Kho súng','Armory')+' · '+profile.coins+' 🪙'
+ $('ranking').textContent=T('🏆 Xếp hạng','🏆 Ranking');$('ranking').hidden=!serverOn
  {const d=today(),ready=d.list.filter(m=>!m.claimed&&m.p>=MISSIONS.find(x=>x[0]===m.id)[1]).length,left=d.list.filter(m=>!m.claimed).length;$('daily').textContent=T('Nhiệm vụ ngày','Daily missions')+(ready?' · '+ready+' 🎁':' · '+left+'/3')}
  cancelDemo()
  document.documentElement.lang=en?'en':'vi'
@@ -248,10 +255,12 @@ $('exit').onclick=()=>{
 function tell(s){$('bang').textContent=s;msg=Date.now()+740}
 function end(){let win=!!me.hp;stop();modal('<h2>'+T(win?'CHIẾN THẮNG':'THUA TRẬN',win?'VICTORY':'DEFEAT')+'</h2><p>'+me.hp+' HP  /  '+other.hp+' HP</p>')}
 const now=()=>Date.now()+offset
+// AbortSignal.timeout is missing on older iPhones (iOS < 16): build the same signal by hand.
+function timeout(ms){if(AbortSignal.timeout)return AbortSignal.timeout(ms);const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}
 async function request(a,z){
  let id=epoch
  try{
- let res=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a,z,key,code,size,target}),signal:AbortSignal.timeout(6000)})
+ let res=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a,z,key,code,size,target}),signal:timeout(6000)})
  let s=await res.json()
  if(id!==epoch)return
  if(s.error){if(s.error==='busy')return tell(T('Thử lại','Retry'));stop();modal(T('Phòng đầy, sai mã hoặc hết hạn.','Room full, invalid or expired.'));return}
@@ -260,7 +269,7 @@ async function request(a,z){
  if(me&&me.hp>s.me.hp){hurt=Date.now();cue('hurt')}
  if(s.size===2&&active&&other&&other.hp>s.other.hp){confirmHit(s.other);tell(names()[s.other.hit])}
  team=s.size>2?s:null
- if(team&&!s.start&&$('waiting'))$('waiting').textContent=(s.index%2?'B':'A')+' • '+teamName(s.index)+' • '+s.count+'/'+s.size
+ if(!s.start&&$('waiting'))$('waiting').innerHTML=(team?(s.index%2?'B':'A')+' • '+teamName(s.index)+' • ':'')+'<span class=seats>'+Array.from({length:s.size},(_,i)=>'<i class="'+(i<s.count?'in':'')+'"></i>').join('')+'</span> '+s.count+'/'+s.size+(s.count<s.size?T(' • đợi người vào…',' • waiting…'):T(' • sắp bắt đầu!',' • starting!'))
  rev=s.rev;me=s.me;other=s.other;code=s.code
  if(!start&&s.start){$('panel').hidden=true;offset=s.now-Date.now()}
  start=s.start
@@ -385,7 +394,7 @@ if(window.PHOTON_STATIC){
  $('create').parentElement.hidden=true
  fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"a":"ping"}'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j?.ok)return
-  window.PHOTON_STATIC=0;$('create').parentElement.hidden=false;home()
+  window.PHOTON_STATIC=0;serverOn=true;$('create').parentElement.hidden=false;home()
  }).catch(()=>{})
 }
 let rotatingUntil=0
@@ -500,6 +509,8 @@ box.addEventListener('click',e=>{
  $('waves').classList.toggle('primary',campaign&&!horde);$('quick').classList.toggle('primary',!campaign)
  }
  if($('capture'))recording=$('capture').checked
+ if(['sim','ar','virtual'].includes(e.target.id))lastPlay=e.target.id
+ if(e.target.id==='again')e.target.id=lastPlay||'sim'
  if(e.target.id==='sim')chooseControl('touch')
  if(e.target.id==='ar'||e.target.id==='virtual')probe(e.target.id==='ar')
 })
@@ -720,6 +731,52 @@ function explode(x,y,big=false){
  for(let i=0;i<32;i++)parts.push({x,y,v:Math.random()*6-3,u:Math.random()*6-3,b:Date.now()})
 
 }
+// ---------- Weekly ranking (Làm Chơi server: /api/scores) ----------
+var lastPlay='',serverOn=false
+const MODE_NAME={drone:['Chiến dịch','Campaign'],horde:['Zombie','Zombie'],quick:['Nhanh 90s','Sprint 90s']}
+function playerKey(){if(!profile.key){profile.key=crypto.randomUUID();save()}return profile.key}
+async function submitScore(points,lbMode){
+ const el=$('rank');if(!el||!serverOn||!(points>0))return
+ if(!profile.name){
+  el.innerHTML='<p>'+T('Ghi tên lên bảng xếp hạng tuần:','Put your name on the weekly ranking:')+'</p><div class=row><input id=pname maxlength=18 placeholder="'+T('Tên của bạn','Your name')+'"><button id=pgo class=primary>'+T('Gửi điểm','Submit')+'</button></div>'
+  $('pgo').onclick=()=>{const v=$('pname').value.trim();if(!v)return $('pname').focus();profile.name=v.slice(0,18);save();submitScore(points,lbMode)}
+  return
+ }
+ el.innerHTML='<p>'+T('Đang gửi điểm…','Sending score…')+'</p>'
+ try{
+  const r=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:playerKey(),name:profile.name,score:points,mode:lbMode})})
+  const j=await r.json()
+  if(!$('rank'))return
+  $('rank').innerHTML=j.ok?'<p class=goal>🏆 '+T('Hạng ','Rank ')+'#'+j.rank+T(' tuần này',' this week')+' · '+T('điểm cao nhất ','best ')+j.best+'</p>':'<p>'+T('Chưa gửi được điểm, thử lại sau.','Could not send the score.')+'</p>'
+ }catch{if($('rank'))$('rank').innerHTML=''}
+}
+async function board(lbMode='drone'){
+ modal('<h2>🏆 '+T('XẾP HẠNG TUẦN','WEEKLY RANKING')+'</h2><div class=row id=lbtabs>'+Object.entries(MODE_NAME).map(([k,v])=>'<button data-m='+k+(k===lbMode?' class=primary':'')+'>'+T(v[0],v[1])+'</button>').join('')+'</div><ol id=lb><li>'+T('Đang tải…','Loading…')+'</li></ol><small id=lbinfo></small>')
+ box.querySelectorAll('#lbtabs button').forEach(b=>b.onclick=()=>board(b.dataset.m))
+ try{
+  const j=await (await fetch('/api/scores?mode='+lbMode+'&key='+playerKey(),{cache:'no-store'})).json()
+  if(!$('lb'))return
+  const days=Math.max(0,Math.ceil((j.ends-Date.now())/86400e3))
+  $('lb').innerHTML=j.top.length?j.top.map((r,i)=>'<li class="'+(j.me&&r.name===j.me.name&&r.score===j.me.score?'me':'')+'"><b>'+(['🥇','🥈','🥉'][i]||(i+1)+'.')+'</b> <span></span><i>'+r.score+'</i></li>').join(''):'<li>'+T('Chưa có ai. Hãy là người đầu tiên!','Nobody yet. Be the first!')+'</li>'
+  ;[...$('lb').querySelectorAll('li span')].forEach((sp,i)=>sp.textContent=j.top[i].name)
+  $('lbinfo').textContent=(j.me?T('Bạn: hạng #','You: rank #')+j.me.rank+' · '+j.me.score+'  •  ':'')+T('Bảng mới sau ','Resets in ')+days+T(' ngày',' days')
+ }catch{if($('lb'))$('lb').innerHTML='<li>'+T('Không tải được bảng xếp hạng.','Could not load the ranking.')+'</li>'}
+}
+// Share a picture of the result (Zalo, Messenger, Facebook…)
+async function shareCard(r){
+ const c=document.createElement('canvas');c.width=1080;c.height=1080;const g=c.getContext('2d')
+ const bg=g.createLinearGradient(0,0,0,1080);bg.addColorStop(0,'#0b2540');bg.addColorStop(1,'#040a14');g.fillStyle=bg;g.fillRect(0,0,1080,1080)
+ try{const art=$('art')?.querySelector('canvas');if(art)g.drawImage(art,140,560,800,800*art.height/art.width)}catch{}
+ g.textAlign='center';g.fillStyle='#5febff';g.font='900 92px system-ui,sans-serif';g.fillText('BẮN ÁNH SÁNG',540,170)
+ g.fillStyle='#fff';g.font='700 48px system-ui,sans-serif';g.fillText(r.victory?T('CHIẾN THẮNG 10/10','VICTORY 10/10'):r.mode==='drone'?T('Đợt ','Wave ')+r.wave+'/10':T(MODE_NAME[r.mode][0],MODE_NAME[r.mode][1]),540,260)
+ g.fillStyle='#ffd34d';g.font='900 220px system-ui,sans-serif';g.fillText(r.score,540,480)
+ g.fillStyle='#cfe8ff';g.font='600 42px system-ui,sans-serif';g.fillText(T('Hạ ','Kills ')+r.kills+(r.mode==='drone'?'  •  '+T('Chương ','Chapter ')+r.chapter:''),540,550)
+ g.fillStyle='#fff';g.font='700 44px system-ui,sans-serif';g.fillText(T('Thử vượt điểm mình nhé: ','Beat my score: ')+location.host,540,1030)
+ const blob=await new Promise(res=>c.toBlob(res,'image/png'))
+ const file=new File([blob],'ban-anh-sang.png',{type:'image/png'}),text=T('Mình được ','I scored ')+r.score+T(' điểm Bắn Ánh Sáng! Chơi ở ',' in Bắn Ánh Sáng! Play at ')+location.origin
+ try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],text});return}}catch(e){if(e?.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ban-anh-sang.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)
+}
 // Results screen: show what the coins are for next.
 function nextGoal(){
  const want=guns.map((g,i)=>[i,price[i]||0]).filter(([i,c])=>!has(i)&&c).sort((a,b)=>a[1]-b[1])[0]
@@ -741,8 +798,12 @@ function finish(){
   unlockedNow='<p>'+T('Thưởng chương ','Chapter bonus ')+'+'+bonus+' 🪙'+(unlockedNow?'<br><b>'+unlockedNow+'</b>':'')+'</p>'
  }
  const record=horde?'hordeBest':campaign?'photonCampaignBest':'droneBest';const best=Math.max(score,Number(localStorage[record])||0);localStorage[record]=best;stop()
- modal('<h2>'+(victory?T('CHIẾN THẮNG • 10/10','VICTORY • 10/10'):campaign?T('Dừng ở đợt ','Reached wave ')+wave+'/10':T('Kết thúc','Round over'))+'</h2>'+(campaign&&!horde?'<small>'+T('Chương ','Chapter ')+chapter+' · '+T(CH[chapter-1].vi,CH[chapter-1].en)+'</small>':'')+'<strong>'+score+'</strong>'+unlockedNow+nextGoal()+'<p>'+T('Hạ ','Kills ')+stats.kills+' · '+T('Trúng lõi ','Core hits ')+stats.head+' · '+T('Chính xác ','Accuracy ')+Math.round(100*stats.hits/Math.max(1,stats.shots))+'% ('+stats.hits+'/'+stats.shots+')</p><p>'+T('Kỷ lục trên máy','Device best')+' • '+best+'</p><div>+'+earn+' 🪙　+'+xp+' XP　·　LV '+level()+'</div><div id=clip></div><button id=shopAfter>'+T('Kho súng','Armory')+'</button><button id="ar" class="primary">360° AR</button><button id="sim">'+T('Tập bằng tay','Touch practice')+'</button>')
+ modal('<h2>'+(victory?T('CHIẾN THẮNG • 10/10','VICTORY • 10/10'):campaign?T('Dừng ở đợt ','Reached wave ')+wave+'/10':T('Kết thúc','Round over'))+'</h2>'+(campaign&&!horde?'<small>'+T('Chương ','Chapter ')+chapter+' · '+T(CH[chapter-1].vi,CH[chapter-1].en)+'</small>':'')+'<strong>'+score+'</strong>'+unlockedNow+nextGoal()+'<p>'+T('Hạ ','Kills ')+stats.kills+' · '+T('Trúng lõi ','Core hits ')+stats.head+' · '+T('Chính xác ','Accuracy ')+Math.round(100*stats.hits/Math.max(1,stats.shots))+'% ('+stats.hits+'/'+stats.shots+')</p><p>'+T('Kỷ lục trên máy','Device best')+' • '+best+'</p><div>+'+earn+' 🪙　+'+xp+' XP　·　LV '+level()+'</div><div id=rank></div><div id=clip></div><div class=row><button id=again class=primary>'+T('🔁 Chơi lại','🔁 Play again')+'</button><button id=shareScore>'+T('📤 Chia sẻ','📤 Share')+'</button></div><button id=shopAfter>'+T('Kho súng','Armory')+'</button><button id=board2>'+T('🏆 Xếp hạng tuần','🏆 Weekly ranking')+'</button>')
  $('shopAfter').onclick=shop
+ $('board2').onclick=()=>board(lbMode)
+ const lbMode=horde?'horde':campaign?'drone':'quick',shot={score,wave,victory,chapter,kills:stats.kills,mode:lbMode}
+ $('shareScore').onclick=()=>shareCard(shot)
+ submitScore(score,lbMode)
  const el=$('clip');pending?.then(blob=>present(blob,el,T))
  recording=false
 }

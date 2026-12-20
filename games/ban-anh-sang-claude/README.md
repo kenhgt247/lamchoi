@@ -23,3 +23,10 @@ Chạy hoàn toàn tĩnh (không cần server): đăng lên Làm Chơi bằng c�
 - Quà chào mừng 150 xu, thưởng đăng nhập mỗi ngày 25 xu.
 - Hiện "+3 🪙" bay lên khi hạ drone; màn kết quả cho biết còn bao nhiêu xu để mua súng tiếp theo.
 - Lần chơi đầu có 3 lời nhắc: kéo để ngắm, bắn vào lõi, bấm NÉ khi báo đỏ.
+
+## Bản 1.6
+- Bảng xếp hạng tuần (Chiến dịch / Zombie / Nhanh 90s) qua server Làm Chơi /api/scores; ghi tên một lần.
+- Màn kết quả: Chơi lại, Chia sẻ ảnh điểm, Xếp hạng tuần.
+- Phòng online: chấm tròn cho từng chỗ, hiện số người đã vào và "sắp bắt đầu".
+- Chuỗi đăng nhập: 20, 30 … 100 xu, nghỉ một ngày thì tính lại.
+- Sửa lỗi "Mất kết nối" trên iPhone đời cũ (iOS dưới 16).
