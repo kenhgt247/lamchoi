@@ -144,3 +144,19 @@ for(const [dx,dy] of [[-9,0],[6,2],[0,-5],[0,0],[13,8]]){
 }
 assert.equal(flow(new Uint8Array(8640),new Uint8Array(8640)),null)
 console.log('Permission outcomes and camera direction passed')
+import {focalWidth} from './public/aim.mjs'
+for(let i=0;i<=360;i++){
+ const portrait=direction({alpha:-i,beta:90,gamma:0})
+ const landscape=direction({alpha:90-i,beta:0,gamma:-90})
+ assert.ok(Math.abs(wrap(portrait.heading-landscape.heading))<.001)
+ assert.ok(Math.abs(portrait.el)<.001)
+}
+for(const [w,h] of [[390,844],[320,568],[430,932],[768,1024],[844,390]]){
+ const p=floorPoint(-14,5.6,0,-6,w,h,1)
+ assert.ok(p.x>0&&p.x<w&&p.y>h/2&&p.y<h)
+ const center=project(72,5,72,5,w,h,2)
+ assert.ok(Math.abs(center.x-w/2)<.01&&Math.abs(center.y-h/2)<.01)
+ assert.ok(focalWidth(w,h)>=w)
+}
+assert.equal(gyroStep({beta:0,gamma:-90},0,.1).yaw,9)
+console.log('Portrait, landscape, yaw continuity, center aim and loot visibility passed')
