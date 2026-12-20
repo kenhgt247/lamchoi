@@ -105,3 +105,27 @@ const unit={...player(),extra:4,duration:760,n:0}
 act(unit,player(),'load',null,1100)
 assert.equal(unit.n,16);assert.equal(unit.r,1860)
 console.log('Shirts, armory and upgraded reload passed')
+import {walker,floorPoint,supplySite} from './public/terrain.mjs'
+for(const aspect of [[844,390],[1366,920],[667,375]]){
+ const [w,h]=aspect
+ const b={base:179,born:0,kind:'S'}
+ walker(b,0,179,-6,w,h,1)
+ assert.equal(b.rise,0);assert.equal(b.aimed,false)
+ const floorY=b.foot.y
+ walker(b,600,179,-6,w,h,1)
+ assert.equal(b.foot.y,floorY);assert.ok(b.rise>0&&b.rise<1)
+ walker(b,1400,179,-6,w,h,1)
+ assert.equal(b.rise,1);assert.equal(b.aimed,true)
+ const far=b.tall
+ walker(b,7000,179,0,w,h,1)
+ assert.ok(b.tall>far&&b.foot.y>floorY)
+ assert.equal(b.aimed,true)
+ walker(b,7200,-1,0,w,h,1)
+ assert.ok(b.behind&&!b.aimed)
+ const site=supplySite(-177,0,'ammo')
+ const point=a=>floorPoint(site.a,site.distance,a,-6,w,h,1)
+ assert.ok(point(site.a+180).behind)
+ assert.deepEqual(point(site.a),point(site.a+360))
+ assert.ok(point(site.a).y>h/2)
+}
+console.log('Ground contact, emergence, movement, pickups and 360° checks passed')
