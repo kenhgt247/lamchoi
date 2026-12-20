@@ -84,7 +84,7 @@ html,body{overscroll-behavior:none}
 @media(max-height:470px){article{padding:10px 16px;gap:6px}article button{padding:7px;min-height:36px}article p{margin:2px 0}h2{font-size:18px}#radar{top:20%}#hint{font-size:11px}#hud{top:4px}}
 @media(max-height:310px){#radar{top:23%;width:43px}#hint{top:46px}#hud>*{padding:5px}#hud button{min-height:32px}}
 /* Compact landscape controls with generous touch targets */
-#game{--r:clamp(46px,13dvh,68px);--edge:calc(var(--in) + 2vw);--base:max(var(--floor),10dvh);text-shadow:0 1px 3px #000,0 0 6px #0009}
+#game{--r:clamp(46px,13dvh,68px);--edge:calc(var(--in) + 2vw);--base:max(calc(var(--floor) + 46px),11dvh);text-shadow:0 1px 3px #000,0 0 6px #0009}
 #game button{text-shadow:inherit}
 #hud>*{background:linear-gradient(#07142255,#07142228);backdrop-filter:none;padding:4px 7px;font-size:12px;border-radius:16px}
 #hud button{min-height:40px;font-size:16px;background:#06112038}

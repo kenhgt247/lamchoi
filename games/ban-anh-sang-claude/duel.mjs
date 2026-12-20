@@ -67,7 +67,7 @@ function host(){
  modal('<h2>'+T('Tạo phòng','Host match')+'</h2><div class=row><button id=p2>1v1</button><button id=p4>2v2</button><button id=p6>3v3</button></div><p>'+T('Đấu đội cần áo trơn đúng màu. Chỉ để một đối thủ trong khung hình. Hệ thống ước lượng theo màu áo, ánh sáng có thể gây nhầm.','Teams require solid shirts. Keep one player in frame. Lighting affects shirt detection.')+'</p><p>A · '+[0,2,4].map(teamName).join(' / ')+'<br>B · '+[1,3,5].map(teamName).join(' / ')+'</p><small>'+T('Vào lần lượt A, B. 2v2 dùng 4 màu đầu. 15 hoặc 20 điểm • 7 phút.','Join alternately A, B. 2v2 uses first two pairs. 15 or 20 kills • 7 min.')+'</small>')
  for(const n of [2,4,6])$('p'+n).onclick=()=>{size=n;duel(false)}
 }
-import {makeWave,locate,selectTarget,threat,warningMs,dodgeStrike,resolveStrike,damage,drawShip} from './swarm.mjs?v=130'
+import {makeWave,locate,selectTarget,threat,warningMs,dodgeStrike,resolveStrike,damage,drawShip} from './swarm.mjs?v=c8'
 let strikeEffect=null
 // Campaign chapters (unlock the next by clearing wave 10) and daily missions.
 const CH=[
