@@ -298,10 +298,10 @@ function makeRig(){
  for(let [i,size,start] of layout){
  gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,44,start)
  }
- const aim=zoom===2&&!load&&!sw?1:0
+ const aim=zoom>1&&!load&&!sw?1:0
  ads+=(aim-ads)*(1-Math.exp(-Math.max(0,time-last)/52));last=time
  let m=positions(g,kick,load,sw,time,ads,sx,sy),f=Math.min(h*1.11,w*.6)*(1+ads*.5)
- const dx=(ax-w/2)*ads,dy=(ay-h/2)*ads
+ const dx=(ax-w/2)*ads-(h>w?w*.123*(1-ads):0),dy=(ay-h/2)*ads+(h>w?h*.19*(1-ads):0)
  gl.uniform2f(offset,2*dx/w,-2*dy/h)
  gl.uniformMatrix4fv(pose,false,m)
  gl.uniform2f(lens,2*f/w,2*f/h);gl.uniform1f(flash,kick*kick)
@@ -370,7 +370,7 @@ export function raster(mesh,m,ads,H=430){
 const cache=new Map(),meshes=[]
 let aimLevel=0,stamp=0
 function cpu(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx=0,sy=0){
- const aim=zoom===2&&!load&&!sw?1:0
+ const aim=zoom>1&&!load&&!sw?1:0
  aimLevel+=(aim-aimLevel)*(1-Math.exp(-Math.max(0,time-stamp)/55));stamp=time
  const ads=Math.round(aimLevel*5)/5
  const K=Math.round(kick*4)/4,L=Math.round(load*16)/16,S=Math.round(sw*6)/6
@@ -387,8 +387,8 @@ function cpu(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx=0,sy=0){
  cache.set(key,entry)
  }
  const {img,W,H,top}=entry
- const s=h/H
- const dx=(ax-w/2)*ads+sx*h,dy=(ay-h/2)*ads+sy*h+sin(time*.00245)*1.7*(1-ads)
+ const s=(h>w?h*(.62+.38*ads):h)/H
+ const dx=(ax-w/2)*ads-(h>w?w*.123*(1-ads):0)+sx*h,dy=(ay-h/2)*ads+(h>w?h*.19*(1-ads):0)+sy*h+sin(time*.00245)*1.7*(1-ads)
  const x=w/2+dx,y=h/2+dy
  ctx.drawImage(img,x-W*s/2,y+(top-H/2)*s,W*s,(H-top)*s+2+Math.max(0,-dy))
  const z=[-34,-49,-56][g],f=H*1.11*s*(1+ads*.5)/(-m[14]-z*m[10])
