@@ -18,9 +18,9 @@ export function equip(next){
 }
 export function model(g,display=false){
  let buf=[],part=0
- const steel=0x343f4a, black=0x161c24,edge=0x657585,rubber=0x222832,
- paint=[0,0xf5bb44,0x406148,0x21cfec][kit.skin]||[0xa4b6c6,0xc7a673,0x505873][g], trim=[0x527384,0x846344,0x987555][g],
- light=[0x4cfaff,0xffad37,0xbe8aff][g],cloth=0x313944
+ const steel=0x414341, black=0x191c1c,edge=0x657585,rubber=0x262926,
+ paint=[0,0xf5bb44,0x406148,0x21cfec][kit.skin]||[0xc3aa82,0x596352,0x576371][g], trim=[0x776246,0x998566,0x846646][g],
+ light=[0x4cfaff,0xffad37,0xbe8aff][g],cloth=0x545446
  function vertex(p,n,col,mat){
  buf.push(...p,...n,(col>>16)/255,((col>>8)&255)/255,(col&255)/255,mat,part)
  }
@@ -85,11 +85,37 @@ export function model(g,display=false){
  box(0,-2.5,7,5.6,4,end*1.23,black,.55)
  box(0,-1.2,end-2,5.9,6.6,10,steel,.82)
  box(0,-1,end+1,6.3,5.9,6.7,paint,.95)
- box(0,-1,end+4.38,4.65,3.9,.35,black,.16)
- for(let k=-1;k<=1;k++)box(0,-1+k*.75,end+4.6,3.3,.23,.18,k?steel:light,.05,k?0:2)
+ // Recessed bolt face, replaceable rubber butt pad and dovetailed cheek rest
+ const rear=end+4.36
+ box(0,-1,rear,5.4,5.17,.43,steel,.21)
+ box(0,-1,rear+.23,4.98,4.7,.36,black,.17)
+ for(let i=-3;i<=3;i++)box(0,-1+i*.54,rear+.43,3.27,.27,.24,0x373936,.1,1)
+ for(let sign of [-1,1]){
+  for(let y of [-2.67,.67]){
+   cyl(rear+.36,.23,.29,edge,y,sign*2.01)
+   tube([sign*2.01,y,rear+.58],[sign*2.01,y,rear+.61],.17,.17,black,0,6)
+  }
+  box(sign*2.6,1.68,end+1,.54,.43,5.32,trim,.19)
+ }
+ box(0,1.77,end+1.01,4.6,.48,5.72,black,.19)
+ for(let j=0;j<6;j++)box(0,2,end-1.14+j*.82,4.43,.24,.44,g?trim:steel,.1,1)
+ if(g){
+  box(0,-.14,15.7,6.22,2.83,3.21,black,.34)
+  box(-3.11,-1.3,19.93,.23,2.55,4.88,trim,.1)
+  for(let k=0;k<4;k++)box(-3.26,-1.26,18.49+k*.91,.11,1.57,.44,black,.05)
+ }
  for(let i=0;i<7;i++)box(-3.47,1,5+i*1.06,.33,2.7,.51,trim,.13)
  box(-3.41,-.2,-1,.19,1.12,8.3,black,.09)
- box(-3.53,-.12,-1,.09,.44,6.6,light,.04,2)
+ box(-3.53,-.12,-1,.09,.49,6.6,steel,.04)
+ for(let i=0;i<4;i++)box(-3.61,-.12,-3.6+i*.76,.08,.29,.49,light,.035,2)
+ for(let i=0;i<3;i++)cyl(1+i*.7, .39,1.38,steel,6.4,-3.58)
+ cyl(2.83,.18,1.16,black,6.4,-3.58)
+ cyl(3.02,.09,.74,trim,6.4,-3.58)
+ for(let j=0;j<12;j++){
+  const a=j*PI/6
+  box(-3.58+1.33*cos(a),6.4+1.33*sin(a),1.85,.21,.33,1.86,black,.08,0,a)
+ }
+ box(-3.58,6.4,3.14,.19,1,.14,black,.06,0,.65)
  for(let z of [-6,3,12]){
  tube([-3.37,-1.75,z],[-3.7,-1.75,z],.67,.55,steel)
  tube([-3.7,-1.75,z],[-3.73,-1.75,z],.29,.29,black,0,6)
@@ -140,11 +166,60 @@ export function model(g,display=false){
  box(0,-2,32,5.6,9,7,paint,.8)
  box(0,-3,36,5.7,11,1,rubber,.3)
  }
+ // Tapered combat jacket. Offset folds follow the forearm instead of rigid rings.
+ function sleeve(wrist,elbow,side){
+  const line=sub(elbow,wrist),axis=unit(line),across=unit(cross(axis,[0,0,1])),up=cross(axis,across)
+  const center=d=>add(wrist,mul(axis,d))
+  const band=(d,l,r,s,c,m=1)=>tube(center(d),center(d+l),r,s,c,m,20)
+  band(-1.8,6.3,3.55,4.23,0x302e2a)
+  band(1.1,3.5,3.99,4.48,black)
+  band(1.18,.21,4.08,4.11,0x766a52)
+  band(3.81,.17,4.46,4.5,0x70644c)
+  band(4.34,2.1,4.6,5.1,0x5b5748)
+  band(4.6,1.33,4.83,5.13,0x262621)
+  const rows=[]
+  for(let j=0;j<=36;j++){
+   const t=j/36,d=6+(hypot(...line)-6)*t,loop=[]
+   for(let i=0;i<24;i++){
+    const a=tau*i/24,q=sin(1.36*d+1.75*cos(a*2+d*.17)+sin(a*3-d*.44))
+    const r=5.11+t*2.76+.35*sin(a*5+d*.17)+.56*q*(.96-t*.48)
+    const dir=add(mul(across,cos(a)),mul(up,sin(a)))
+    loop.push(add(center(d),mul(dir,r)))
+   }
+   rows.push(loop)
+  }
+  const normals=rows.map((row,j)=>row.map((p,i)=>{
+   const tangent=sub(row[(i+1)%24],row[(i+23)%24])
+   const length=sub(rows[Math.min(36,j+1)][i],rows[Math.max(0,j-1)][i])
+   return unit(cross(tangent,length))
+  }))
+  for(let j=1;j<rows.length;j++)for(let i=0;i<24;i++){
+   const k=(i+1)%24,prev=rows[j-1],loop=rows[j],n=normals[j-1],m=normals[j]
+   quad(prev[i],prev[k],loop[k],loop[i],i===5||i===18?0x373b32:cloth,1,[n[i],n[k],m[k],m[i]])
+  }
+  // Fastening tab, webbing and stitched edge
+  let p=add(center(2.55),mul(up,-4.05))
+  const [x,y,z]=p,a=side*.68
+  box(x,y,z,4.5,2.65,.87,0x191c1b,.36,1,a)
+  box(x,y,z+.46,3.81,2.02,.3,0x605845,.12,1,a)
+  for(let i=-2;i<=2;i++)box(x+i*.57*cos(a),y+i*.57*sin(a),z+.67,.22,1.47,.19,rubber,.07,1,a)
+ }
  if(!display){
- // Rear firing glove
- pad([-2,-8,8],[3.6,5.4,5.3],black)
- for(let i=0;i<3;i++)pad([-3.2,-5.8-i*1.65,6],[1.52,1.05,3.7],rubber)
- tube([-1,-11,9],[3,-29,22],4.1,6.6,cloth,1)
+ // Palm on the pistol grip, finger pads curl back around the front strap.
+ sleeve([2,-9.5,11],[25,-35,36],1)
+ pad([1.5,-8.15,10.2],[4.4,4.32,4.18],0x302e28,1,.42)
+ for(let i=0;i<3;i++){
+  let y=-6.04-i*1.64
+  pad([-2.18,y,7.6],[1.93,1.06,3.34],0x4c463a,1,-.19)
+  pad([-3.48,y,8.4],[.79,.8,1.54],0x242524)
+  pad([-2.57,y,10.43],[1.22,.8,1.18],0x544e40)
+ }
+ pad([-.54,-7.2,12.61],[3.04,3.56,1.48],0x554f41,1,.63)
+ pad([-.76,-7.32,13.23],[2.65,2.85,1.04],rubber,1,.63)
+ for(let i=-1;i<=1;i++)box(-.82+i*.82,-7.25+i*.68,14.22,.61,2.38,.27,0x484943,.13,1,.67)
+ pad([-3.27,-5.22,10.51],[1.33,1.59,3.54],0x605744,1,-.37)
+ tube([-3.69,-4.89,10.68],[-3.65,-3.22,5.23],1.14,.98,0x423f37,1)
+ pad([-3.65,-3.22,5.23],[1,1,1.23],0x282922)
  }
  // Energy cell
  part=2
@@ -159,41 +234,28 @@ export function model(g,display=false){
  if(display)return new Float32Array(buf)
  // Left support arm, cuff, palm, four bent fingers, thumb and protective seams
  part=4
- const wrist=[-7,-7,-18],elbow=[-35,-34,11]
- const at=t=>add(wrist,mul(sub(elbow,wrist),t))
- tube(at(.15),elbow,4.35,7.9,cloth,1,24)
- for(let i=0;i<6;i++){
- let t=.23+i*.09,r=4.55+i*.38
- tube(at(t),at(t+.034),r,r+.55,i%2?0x414b57:0x374350,1)
- tube(at(t+.034),at(t+.067),r+.55,r+.13,cloth,1)
- }
- tube(at(.01),at(.22),4.1,4.97,black,1,24)
- for(let t of [.05,.16,.195])tube(at(t),at(t+.015),4.28+t*4,4.32+t*4,t===.16?trim:steel,1)
- // Cuff clasp and layered palm protection
- box(-11.6,-8.4,-11.3,4.2,1.1,3.1,black,.4,0,-.52)
- box(-11.6,-7.91,-11.3,3.3,.65,2.3,steel,.24,0,-.52)
- for(let k=-1;k<2;k++)box(-11.6,-7.52,-11.3+k*.56,2.14,.17,.23,k===0?light:rubber,.065,k===0?2:1,-.52)
+ sleeve([-7,-6,-17],[-38,-39,26],-1)
  part=3
  pad([-4.21,-4.88,-19.46],[4.28,3.46,5.35],rubber,1,-.39)
- pad([-6.51,-3.86,-19.25],[2,3.06,4.3],black,1,-.2)
+ pad([-6.51,-3.86,-19.25],[2,3.06,4.3],0x50493b,1,-.2)
  for(let i=0;i<4;i++){
  let z=-23.2+2.15*i,y=-4.54-.17*i
  pad([-1,y,z],[4.35,1.45,1.13],rubber)
  pad([2.73,y+1.48,z],[1.22,2.38,1.05],black,1,-.18)
- pad([-6.2,y+1.25,z],[1.82,1.65,.97],0x434d59,1,-.44)
+ pad([-6.2,y+1.25,z],[1.82,1.65,.97],0x635a48,1,-.44)
  pad([-7.03,y+1.76,z],[1.1,1.16,.76],rubber,0,-.46)
  }
  for(let i=0;i<4;i++){
  let z=-21.6+1.25*i
  tube([-7.5,-4.8,z],[-7.37,-2.41,z],.14,.11,i===0?trim:edge,1,8)
  }
- pad([-4.87,-1.27,-16.9],[1.89,3.64,2.3],black,1,.3)
- tube([-4.25,.78,-17.6],[-3.7,1.57,-23.6],1.58,1.35,rubber,1)
+ pad([-4.87,-1.27,-16.9],[1.89,3.64,2.3],0x5c5444,1,.3)
+ tube([-4.25,.78,-17.6],[-3.7,1.57,-23.6],1.58,1.35,0x534d3d,1)
  pad([-3.7,1.57,-23.6],[1.36,1.34,1.68],rubber)
- for(let i=0;i<3;i++)pad([-4.65,2.03,-18.5-i*1.6],[.9,.56,.81],0x48505a)
+ for(let i=0;i<3;i++)pad([-4.65,2.03,-18.5-i*1.6],[.9,.56,.81],0x70634b)
  // Flexible thumb joint and contrasting stitches
  for(let z of [-19.3,-19.62,-21.01,-21.33])tube([-5.08,1.15,z],[-4.31,2.34,z],.095,.12,edge,1,8)
- pad([-5.76,-.89,-15.38],[1.09,2.13,.72],0x424952,1,.34)
+ pad([-5.76,-.89,-15.38],[1.09,2.13,.72],0x827053,1,.34)
  pad([-5.75,-.72,-14.87],[.82,1.53,.38],rubber,1,.34)
  for(let i=0;i<6;i++)tube([-6.87+i*.13,-2.65+i*.57,-15.35],[-6.8+i*.13,-2.39+i*.57,-15.35],.068,.068,0x989992,1,6)
  return new Float32Array(buf)
@@ -235,7 +297,16 @@ void main(){
  color+=vec3(.85,.93,1.)*(rim*.16+spec*(.09+.29*metal)+stripe*.11*metal);
  float noise=fract(sin(dot(floor(local*20.),vec3(12.9898,78.233,35.22)))*43758.54);
  color+=(noise-.5)*(.058-.023*metal);
- if(material>.5)color+=.014*sin((local.y+local.z)*54.)*sin(local.x*46.);
+ if(material>.5){
+  float weave=sin(dot(local,vec3(21.,32.,8.)))*sin(dot(local,vec3(-26.,15.,13.)));
+  color+=.023*weave;
+  float patternValue=sin(local.x*1.45+sin(local.y*2.))+cos(local.z*1.34+local.y)+sin(local.z*2.+local.x);
+  if(local.y < -11.)color*=.82+.26*step(-.25,patternValue)+.19*step(1.6,patternValue);
+ }else{
+  float wear=smoothstep(.72,.96,abs(n.y))*.08+rim*.13;
+  color+=vec3(1.,.91,.72)*wear*(.4+noise);
+  color*=.77+.23*smoothstep(1.,3.6,abs(local.x)+abs(local.y-3.));
+ }
  color+=vec3(.13,.57,.83)*flash*smoothstep(5.,36.,-local.z);
  if(material>1.5)color=base*1.23;
  gl_FragColor=vec4(color,1.);
@@ -246,12 +317,12 @@ export function positions(g,kick,load,sw,time,ads,sx=0,sy=0){
  const p=1-sat(load),take=smooth(p/.25),back=smooth((p-.68)/.32)
  const lift=take-back,drop=smooth((p-.19)/.23)-smooth((p-.48)/.23)
  const reach=drop*(smooth((p-.36)/.17)*10-6)
- const roll=sx*1.3+.105*(1-ads)-.98*lift+.24*sw
- const yaw=-sx+.119*(1-ads)-.33*lift
+ const roll=sx*1.3+.078*(1-ads)-.98*lift+.24*sw
+ const yaw=-sx+.16*(1-ads)-.33*lift
  const pitch=-sy+.046*(1-ads)+kick*[.094,.047,.12][g]+.12*lift-.46*sw
- const offset=[(13.5+sin(time*.00165)*.29)*(1-ads)+3*lift,
- (-15.8+sin(time*.00245)*.28)*(1-ads)-8*ads+5*lift-31*sw,
- -51+ads*1+kick*2.7-6*lift]
+ const offset=[(14.1+sin(time*.00165)*.29)*(1-ads)+3*lift,
+ (-14.62+sin(time*.00245)*.28)*(1-ads)-8*ads+5*lift-31*sw,
+ -49-ads*2+kick*2.7-6*lift]
  function matrix(x,y,z,a=0){
  const m=axes.flatMap(v=>[...turn(turn(v,0,0,a),pitch,yaw,roll),0])
  return [...m,...add(offset,turn([x,y,z],pitch,yaw,roll)),1]
@@ -259,7 +330,7 @@ export function positions(g,kick,load,sw,time,ads,sx=0,sy=0){
  const slide=kick*3.7+2.7*sin(PI*smooth((p-.73)/.2))
  const hand=take-smooth((p-.76)/.24)
  const shift=[hand*1.7+reach,-hand*6-drop*24,hand*15+drop*5]
- const wrist=[-7,-7,-18],arm=.86*lift-.2*drop
+ const wrist=[-7,-6,-17],arm=.86*lift-.2*drop
  const pivot=add(shift,sub(turn(wrist,0,0,-.2*drop),turn(wrist,0,0,arm)))
  return [...matrix(0,0,0),...matrix(0,0,slide),
  ...matrix(reach,-drop*24,drop*5,-.2*drop),
@@ -286,7 +357,7 @@ function makeRig(){
  let ads=0,last=0
  const draw=(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0)=>{
  if(gl.isContextLost())return null
- const scale=Math.min(devicePixelRatio||1,980/w,600/h)
+ const scale=Math.min(devicePixelRatio||1,1240/w,1160/h)
  const W=Math.round(w*scale),H=Math.round(h*scale)
  if(surface.width!==W||surface.height!==H){surface.width=W;surface.height=H;gl.viewport(0,0,W,H)}
  if(!models[g]){
@@ -300,8 +371,8 @@ function makeRig(){
  }
  const aim=zoom>1&&!load&&!sw?1:0
  ads+=(aim-ads)*(1-Math.exp(-Math.max(0,time-last)/52));last=time
- let m=positions(g,kick,load,sw,time,ads,sx,sy),f=Math.min(h*1.11,w*.6)*(1+ads*.5)
- const dx=(ax-w/2)*ads-(h>w?w*.123*(1-ads):0),dy=(ay-h/2)*ads+(h>w?h*.19*(1-ads):0)
+ let m=positions(g,kick,load,sw,time,ads,sx,sy),f=Math.min(h*1.01,w*.6)*(1+ads*.5)
+ const dx=(ax-w/2)*ads-(h>w?w*.114*(1-ads):0),dy=(ay-h/2)*ads+(h>w?h*.158*(1-ads):0)
  gl.uniform2f(offset,2*dx/w,-2*dy/h)
  gl.uniformMatrix4fv(pose,false,m)
  gl.uniform2f(lens,2*f/w,2*f/h);gl.uniform1f(flash,kick*kick)
@@ -326,8 +397,8 @@ export function viewModel(...args){
 }
 // Software depth buffer for browsers with hardware acceleration unavailable.
 // Cache discrete poses, not camera frames. Store only the lower centre of the view.
-export function raster(mesh,m,ads,H=430){
- const W=Math.round(H*1.6),f=H*1.11*(1+ads*.5),top=Math.floor(.27*H)
+export function raster(mesh,m,ads,H=430,aspect=1.6,portrait=false){
+ const W=Math.round(H*aspect),f=H*(!portrait?(m.length===48?1.11:1.01):Math.min(1.11,aspect*.6))*(1+ads*.5),top=Math.floor(.27*H)
  const pixels=new Uint8ClampedArray(W*(H-top)*4),depth=new Float32Array(pixels.length/4)
  const v=new Float32Array(18)
  for(let i=0;i<mesh.length;i+=33){
@@ -335,7 +406,7 @@ export function raster(mesh,m,ads,H=430){
  for(let j=0;j<3;j++){
  let q=i+j*11,b=j*6,x=mesh[q],y=mesh[q+1],z=mesh[q+2]
  const X=x*m[t]+y*m[t+4]+z*m[t+8]+m[t+12],Y=x*m[t+1]+y*m[t+5]+z*m[t+9]+m[t+13],Z=-(x*m[t+2]+y*m[t+6]+z*m[t+10]+m[t+14])
- v[b]=W/2+f*X/Z;v[b+1]=H/2-f*Y/Z-top;v[b+2]=1/Z
+ v[b]=W/2+f*X/Z-(portrait?W*.114*(1-ads):0);v[b+1]=H/2-f*Y/Z-top+(portrait?H*.158*(1-ads):0);v[b+2]=1/Z
  x=mesh[q+3];y=mesh[q+4];z=mesh[q+5]
  let a=x*m[t]+y*m[t+4]+z*m[t+8],c=x*m[t+1]+y*m[t+5]+z*m[t+9],d=x*m[t+2]+y*m[t+6]+z*m[t+10]
  let eye=(-X*a-Y*c+Z*d)/Math.sqrt(X*X+Y*Y+Z*Z)
@@ -374,11 +445,12 @@ function cpu(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx=0,sy=0){
  aimLevel+=(aim-aimLevel)*(1-Math.exp(-Math.max(0,time-stamp)/55));stamp=time
  const ads=Math.round(aimLevel*5)/5
  const K=Math.round(kick*4)/4,L=Math.round(load*16)/16,S=Math.round(sw*6)/6
- const key=[g,K,L,S,ads].join('/')
+ const aspect=h>w?Math.round(w/h*100)/100:1.6
+ const key=[g,K,L,S,ads,aspect].join('/')
  const m=positions(g,K,L,S,0,ads)
  let entry=cache.get(key)
  if(!entry){
- const {W,H,top,pixels}=raster(meshes[g]??=model(g),m,ads)
+ const {W,H,top,pixels}=raster(meshes[g]??=model(g),m,ads,h>w?760:430,aspect,h>w)
  const img=document.createElement('canvas')
  img.width=W;img.height=H-top
  img.getContext('2d').putImageData(new ImageData(pixels,W,H-top),0,0)
@@ -387,10 +459,10 @@ function cpu(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx=0,sy=0){
  cache.set(key,entry)
  }
  const {img,W,H,top}=entry
- const s=(h>w?h*(.62+.38*ads):h)/H
- const dx=(ax-w/2)*ads-(h>w?w*.123*(1-ads):0)+sx*h,dy=(ay-h/2)*ads+(h>w?h*.19*(1-ads):0)+sy*h+sin(time*.00245)*1.7*(1-ads)
+ const s=h/H
+ const dx=(ax-w/2)*ads-(h>w?w*.114*(1-ads):0)+sx*h,dy=(ay-h/2)*ads+(h>w?h*.158*(1-ads):0)+sy*h+sin(time*.00245)*1.7*(1-ads)
  const x=w/2+dx,y=h/2+dy
- ctx.drawImage(img,x-W*s/2,y+(top-H/2)*s,W*s,(H-top)*s+2+Math.max(0,-dy))
- const z=[-34,-49,-56][g],f=H*1.11*s*(1+ads*.5)/(-m[14]-z*m[10])
+ ctx.drawImage(img,x-W*s/2+(h>w?w*.114*(1-ads):0),y+(top-H/2)*s-(h>w?h*.158*(1-ads):0),W*s,(H-top)*s+2+Math.max(0,-dy))
+ const z=[-34,-49,-56][g],f=(h>w?w*.6:H*1.01*s)*(1+ads*.5)/(-m[14]-z*m[10])
  return [x+f*(m[12]+z*m[8]),y-f*(m[13]+z*m[9])]
 }
