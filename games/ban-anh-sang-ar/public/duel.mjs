@@ -1,6 +1,6 @@
 import {makeWave,locate,selectTarget,threat,damage,drawShip} from './swarm.mjs?v=61'
 let campaign=true,wave=1,fleet=[],attacker=null,intermission=0,victory=false
-import * as feel from './feedback.mjs?v=50'
+import * as feel from './feedback.mjs?v=62'
 let muted=localStorage.photonMuted==='1',stats,droneSide=0
 function cue(name,g,pan){if(!muted)feel.play(ac,name,g,pan)}
 function confirmHit(target){
@@ -19,23 +19,46 @@ import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
 const images=guns.map((_,i)=>{let a=new Image();a.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weapon(i));return a})
 const names=()=>({arm:T('Tay','Arm'),leg:T('Chân','Leg'),head:'HEADSHOT',body:T('Thân','Torso'),ammo:T('Đạn +24','Ammo +24'),heal:T('Máu +35','Health +35'),gun:T('Nhặt súng','Pick up'),ion:T('Đạn ion ×10','Ion ×10'),mod:T('Nâng cấp','Upgrade')})
+let demo=0
+function openAudio(){
+ try{
+ ac??=new AudioContext({latencyHint:'interactive'})
+ if(ac.state!=='running')ac.resume().catch(()=>{})
+ return feel.prepare(ac)
+ }catch{return Promise.resolve(false)}
+}
+document.addEventListener('pointerdown',openAudio,{once:true,capture:true})
+function cancelDemo(){demo++;feel.stopSounds()}
 function home(){
+ cancelDemo()
  document.documentElement.lang=en?'en':'vi'
  $('lang').textContent=en?'EN / VI':'VI / EN'
  $('title').innerHTML=T('BẮN <em>ÁNH SÁNG</em>','PHOTON <em>DUEL</em>')
  $('art').innerHTML=weapon(sel)
- $('name').textContent='0'+(sel+1)+'  /  '+guns[sel][0]
+ $('name').textContent='▶ '+guns[sel][0]+T(' · Nghe thử',' · Listen')
  let [,n,d,l,b]=guns[sel]
  $('stats').textContent=T(n+' viên  •  Tay chân '+l+'  •  Thân '+b+'  •  Đầu 100',n+' rounds  •  Limbs '+l+'  •  Torso '+b+'  •  Head 100')
  for(let [id,v,e] of [['drone','◈   Săn drone 360°','◈   Drone hunt 360°'],['solo','◎   Tập bắn ngay','◎   Shooting range'],['create','＋ Tạo phòng','＋ Host duel'],['join','Vào phòng →','Join duel →'],['guide','Cách chơi','How to play'],['note','Đấu 1v1 cần camera. Chỉ chơi ở nơi trống, với người đồng ý tham gia.','1v1 requires a camera. Play in a clear space with a consenting partner.'],['reload','Nạp đạn','Reload'],['fire','BẮN','FIRE']])$(id).textContent=T(v,e)
 }
 home()
+$('name').onclick=async()=>{
+ cancelDemo()
+ const token=demo,g=sel
+ const ready=await openAudio()
+ if(token!==demo||active)return
+ if(!ready){$('name').textContent=T('Thử lại âm thanh','Retry audio');return}
+ const playAt=(ms,name)=>setTimeout(()=>{
+ if(token===demo&&!active)feel.play(ac,name,g)
+ },ms)
+ for(let i=0;i<[2,5,1][g];i++)playAt(i*[400,180,0][g],'shot')
+ playAt(1180,'reload')
+}
 $('lang').onclick=()=>{en=!en;localStorage.duelLang=en?'en':'vi';home()}
 $('prev').onclick=()=>{sel=(sel+2)%3;home()}
 $('next').onclick=()=>{sel=(sel+1)%3;home()}
-function modal(html){$('panel').hidden=false;box.innerHTML=html+'<button id="back">'+T('Quay lại','Back')+'</button>';$('back').onclick=stop}
-function sound(f){try{ac??=new AudioContext();ac.resume();if(muted)return;let q=ac.createOscillator(),v=ac.createGain();q.connect(v).connect(ac.destination);q.frequency.value=f;q.frequency.exponentialRampToValueAtTime(65,ac.currentTime+.15);v.gain.value=.11;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);q.start();q.stop(ac.currentTime+.2)}catch{}}
-function stop(){detach();pauseAt=0;control='touch';window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());video.srcObject=null;model?.close();model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
+function modal(html){cancelDemo();$('panel').hidden=false;box.innerHTML=html+'<button id="back">'+T('Quay lại','Back')+'</button>';$('back').onclick=stop}
+function sound(f){try{openAudio();if(muted||!ac||f===420)return;let q=ac.createOscillator(),v=ac.createGain();q.connect(v).connect(ac.destination);q.frequency.value=f;q.frequency.exponentialRampToValueAtTime(65,ac.currentTime+.15);v.gain.value=.11;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);q.start();q.stop(ac.currentTime+.2)}catch{}}
+function stop(){cancelDemo();detach();pauseAt=0;control='touch';window.removeEventListener('devicemotion',track);fireDrag=null;cancelAnimationFrame(raf);held=false;window.removeEventListener('deviceorientation',motion);video.style.transform='';epoch++;active=false;clearInterval(loop);stream?.getTracks().forEach(t=>t.stop());video.srcObject=null;model?.close();model=null;pose=null;$('game').hidden=$('panel').hidden=true;$('home').hidden=false;busy=false;code='';rev=-1;start=0;offset=0;failures=0;msg=fx=hurt=0;$('bang').textContent=''}
 $('exit').onclick=()=>{
  release()
  popupHelp($('notice').textContent+' · '+$('foe').textContent+'<br>'+guns[me.g][0]+' · '+$('info').textContent+(online?'<br>'+T('Trận vẫn tiếp tục','Match remains live'):''))
@@ -54,7 +77,7 @@ $('exit').onclick=()=>{
  }
  const audio=document.createElement('button')
  const label=()=>audio.textContent=muted?T('Âm thanh • Tắt','Sound • Off'):T('Âm thanh • Bật','Sound • On')
- label();audio.onclick=()=>{muted=!muted;localStorage.photonMuted=muted?'1':'0';label();sound(420)}
+ label();audio.onclick=()=>{muted=!muted;if(muted)feel.stopSounds();localStorage.photonMuted=muted?'1':'0';label();sound(420)}
  box.append(audio)
  const quit=document.createElement('button')
  quit.textContent=T('Thoát trận','Leave match');quit.onclick=stop;box.append(quit)
@@ -244,6 +267,7 @@ function solo(type){
  other=player();start=Date.now();sound(420);begin()
 }
 function begin(){
+ cancelDemo()
  stats={shots:0,hits:0,kills:0,head:0};feel.reset();droneSide=0;fx=0
 
  sequence=0;wave=1;fleet=[];attacker=null;intermission=0;victory=false;fireDrag=null;
@@ -307,7 +331,7 @@ async function action(a,z){
  else if(a==='loot'&&now()<me.d)return
  else if(a==='load'){
  if(!me.res||me.n===guns[me.g][1])return
- cue('reload')
+ cue('reload',me.g)
  }else sound(560)
  let prev=me.g,priorHP=other.hp
  if(online){busy=true;await request(a,z);busy=false;if(!active)return}
