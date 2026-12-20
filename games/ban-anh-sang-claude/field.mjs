@@ -54,8 +54,15 @@ export function monster(c,b,t,alert){
  const width=tall*(giant?.65:1.034)
  shadow(c,foot.x,foot.y,width*(giant?.62:.32),tall*.045)
  c.save()
- c.beginPath();c.rect(x-width,topY-8,width*2,foot.y-topY+9);c.clip()
+ // Body sways with the gait, the head jerks now and then, a hit snaps it backwards.
+ const hitAge=t-(b.hitAt||0),hit=hitAge<260?1-hitAge/260:0
+ const twitch=Math.sin(t/61+(b.phase||0)*7)>.93?Math.sin(t/9)*.07:0
+ const sway=(giant?.025:.06)*Math.sin((b.step||0)*Math.PI)+twitch-hit*.16*(b.side||1)
+ c.translate(foot.x,foot.y);c.rotate(sway);c.translate(-foot.x,-foot.y)
+ if(c.fall){c.translate(foot.x,foot.y);c.rotate(c.fall);c.scale(1+(1-c.squash)*.25,c.squash);c.translate(-foot.x,-foot.y)}
+ c.beginPath();c.rect(x-width*1.2,topY-tall*.2,width*2.4,foot.y-topY+tall*.21);c.clip()
  if(alert){c.shadowColor='#ff3e13';c.shadowBlur=12}
+ if(hit>.3){c.shadowColor='#ffffff';c.shadowBlur=22*hit}
  if(!giant&&b.lunge>.075&&slash.naturalWidth){
  const width=tall*slash.naturalWidth/slash.naturalHeight
  c.drawImage(slash,x-width*.51,topY,width,tall)
@@ -66,8 +73,14 @@ export function monster(c,b,t,alert){
  const w=mobs.naturalWidth*.45,h=mobs.naturalHeight
  c.drawImage(mobs,giant?w:0,giant?h*.034:h*.09,giant?mobs.naturalWidth-w:w,giant?h*.92:h*.9,x-width/2,topY,width,tall)
  }
+ // Glowing eyes, brighter when lunging.
+ if(!c.fall&&rise>.9&&!b.behind){
+  const ey=topY+tall*(giant?.1:.085),ex=x+(b.lunge>.075?0:tall*.004),gap=tall*(giant?.03:.022),r=Math.max(1.2,tall*.008)
+  c.shadowColor='#ff2a10';c.shadowBlur=10+b.lunge*30;c.fillStyle=b.lunge>.075||alert?'#ff3b1a':'#ffb347'
+  c.globalAlpha=.85;for(const s of [-1,1]){c.beginPath();c.arc(ex+s*gap,ey,r,0,7);c.fill()}
+ }
  c.restore()
- if(rise<1){
+ if(rise<1&&!c.fall){
  c.save();c.translate(foot.x,foot.y)
  for(let i=0;i<20;i++){
  const u=(rise*2+i*.31)%1
@@ -127,4 +140,15 @@ export function impact(c,w,h,kind,age,side){
  }
  }
  c.restore()
+}
+
+// A killed zombie keels over backwards and sinks into the floor.
+export function corpse(c,b,age){
+ const u=Math.min(1,age/700)
+ c.save();c.globalAlpha=1-Math.max(0,(age-750)/450)
+ // Knees buckle, then the body drops backwards (seen from the front it flattens onto the floor).
+ const drop=u<.25?u*.4:.1+((u-.25)/.75)**2*.9
+ c.fall=-(.08+u*.32)*(b.side||1);c.squash=Math.max(.12,1-drop*.88)
+ monster(c,{...b,lunge:0,hitAt:0},performance.now(),false)
+ c.fall=0;c.squash=1;c.restore()
 }

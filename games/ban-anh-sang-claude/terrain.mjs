@@ -10,22 +10,27 @@ export function walker(b,t,yaw,pitch,w,h,z){
  const height=b.boss?2.48:giant?1.99:1.78
  const emergence=clamp(age/.68),rise=emergence**2*(3-2*emergence)
  const elapsed=Math.max(0,age-.68)
- const travel=clamp(elapsed/(b.kind==='A'?1.08:giant?1.65:1.45))
+ // Lurching gait: surges forward on each step, then drags. Runners (A) stop, twitch, then burst.
+ const lurch=(giant?.05:.12)*Math.sin(elapsed*(b.kind==='A'?10:8)*Math.PI)
+ const pause=b.kind==='A'?Math.max(0,Math.sin(elapsed*1.9+(b.phase||0)))**6*.22:0
+ const travel=clamp((elapsed+lurch-pause)/(b.kind==='A'?1.08:giant?1.65:1.45))
  const step=elapsed*(b.kind==='A'?10:8)
  const lunge=rush(b,t)
- const distance=(b.boss?8:6.8)-(b.boss?4.8:4.35)*travel-lunge*(b.boss?1.1:.98)
+ const knock=(b.push||0)*Math.exp(-Math.max(0,t-(b.pushAt||0))/260)
+ const distance=(b.boss?8:6.8)-(b.boss?4.8:4.35)*travel-lunge*(b.boss?1.1:.98)+knock
  const foot=floorPoint(b.base,distance,yaw,pitch,w,h,z)
  const top=project(b.base,Math.atan2(height-eye,distance)*deg,yaw,pitch,w,h,z)
  const behind=foot.behind||top.behind
  const tall=Math.max(1,foot.y-top.y)
- const y=foot.y-tall*rise,x=foot.x*(1-rise)+top.x*rise
+ const shuffle=Math.sin(step*Math.PI*.5+(b.phase||0))*tall*(giant?.02:.04)*(1-lunge)
+ const y=foot.y-tall*rise,x=foot.x*(1-rise)+top.x*rise+shuffle
  const dx=(w/2-x)/tall,dy=(h/2-y)/tall
  const head=giant?.14:.101
  const aimed=!behind&&rise>.15&&dy>=0&&dy<=rise&&
  (dy<.19?Math.hypot(dx,dy-head)<(giant?.12:.09):Math.abs(dx)<(giant?.265:dy<.56?.155:.121))
  const core=aimed&&Math.hypot(dx,dy-head)<.081
  const center=y+tall*Math.min(rise*.5,.33)
- Object.assign(b,{lunge,giant,step,travel,rise,foot,topY:y,tall,distance,x,y:center,behind,
+ Object.assign(b,{knock,lunge,giant,step,travel,rise,foot,topY:y,tall,distance,x,y:center,behind,
  delta:foot.delta,scale:tall/152,aimed,core,exposed:true,
  progress:b.boss?(b.hp<=b.life/3?3:b.hp<=b.life*2/3?2:1):1,
  outside:behind||x<w*.13||x>w*.87||center<h*.12||center>h*.85})

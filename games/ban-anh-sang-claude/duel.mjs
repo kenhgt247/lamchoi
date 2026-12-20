@@ -1,7 +1,7 @@
 import {requestSensor,cameraTurn} from './turn.mjs?v=120'
 let samples=0,tracker=null
-import {preview,resetRack,drawLoot,monster,incoming,impact} from './field.mjs?v=160'
-import {walker,floorPoint,supplySite,roof} from './terrain.mjs?v=130'
+import {preview,resetRack,drawLoot,monster,corpse,incoming,impact} from './field.mjs?v=c24'
+import {walker,floorPoint,supplySite,roof} from './terrain.mjs?v=c24'
 let siteIndex=0
 import {model as meshOf,equip} from './rig.mjs?v=162'
 import {outfit,alike,colors,shirt} from './teams.mjs'
@@ -321,7 +321,7 @@ let nextPing=0,verticalTrim=0
 const showControls=$('guide').onclick
 $('guide').onclick=()=>{
  showControls()
- box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v1.9.3</small>')
+ box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.0</small>')
  const button=document.createElement('button')
  const label=T('♫ Nghe thử trận đấu','♫ Preview battle audio')
  button.textContent=label
@@ -535,7 +535,7 @@ function begin(){
  cancelDemo()
  stats={shots:0,hits:0,kills:0,head:0};feel.reset();droneSide=0;fx=0
 
- strikeEffect=null;sequence=0;wave=1;fleet=[];attacker=null;intermission=0;victory=false;fireDrag=null;
+ strikeEffect=null;corpses=[];sequence=0;wave=1;fleet=[];attacker=null;intermission=0;victory=false;fireDrag=null;
  $('hint').classList.remove('danger')
  $('game').classList.toggle('hunt',mode==='drone');$('radar').hidden=mode!=='drone'
  $('game').classList.toggle('duel',online);$('full').hidden=online
@@ -624,7 +624,7 @@ async function action(a,z){
  if(mode==='drone'&&(intermission||victory||!bot?.hp))return
  if(!me.n){cue('empty');return tell(me.res?T('Nạp đạn','Reload'):T('Nhặt đạn','Get ammo'))}
  if(now()<me.t)return
- z=mode==='drone'?(bot.aimed?(bot.core?'core':'body'):'miss'):zone();fx=Date.now();stats.shots++;feel.fired(fx,me.g,ax,ay);cue('shot',me.g);vfx.vibrate(9);if(me.g===6){vfx.boom(ax,ay,1.4,'#ffb347');vfx.vibrate([40,30,70])}
+ z=mode==='drone'?(bot.aimed?(bot.core?'core':'body'):'miss'):zone();fx=Date.now();stats.shots++;feel.fired(fx,me.g,ax,ay);if(zoom===1){const k=[3,2,5,2,6,2,8][me.g]||3;vfx.shake(k,70+k*12);vfx.flash('#ffc070',.05+k*.006)}cue('shot',me.g);vfx.vibrate(9);if(me.g===6){vfx.boom(ax,ay,1.4,'#ffb347');vfx.vibrate([40,30,70])}
  }else if(a==='swap'){swapAt=Date.now();locked=swapAt+330;held=false;cue("swap")}
  else if(a==='loot'&&now()<me.d)return
  else if(a==='load'){
@@ -638,9 +638,11 @@ async function action(a,z){
  const loss=damage(bot,other.loss)
  // act clamps HP at zero, use the pre-shot value when applying armor.
  other.hp=Math.max(0,priorHP-loss);if(coop&&bot.boss)coop.dmg+=Math.min(loss,priorHP)
+ if(horde){const crit=z==='core'||z==='head';bot.hitAt=bot.pushAt=now();bot.push=(bot.boss?.15:bot.giant?.25:.45)*(crit?1.4:1);bot.side=ax<bot.x?1:-1;vfx.sparks(ax,ay,'#5a0a0a',crit?16:9);vfx.sparks(ax,ay,'#2b1a12',6)}
  other.loss=loss;other.hit=z
  }
- if(z!=='miss')confirmHit(other)
+ if(z!=='miss'){confirmHit(other);vfx.vibrate(other.hp?12:[25,20,40])
+  if(!other.hp){vfx.shake(bot?.boss?12:5,bot?.boss?420:170);if(mode==='drone'&&(z==='core'||z==='head'))vfx.text(ax,ay-46,horde?'HEADSHOT!':'CRITICAL!','#ffde76')}}
  if(z==='miss')streak=0
  else if(mode==='drone'){
  streak++;stats.best=Math.max(stats.best||0,streak);let mult=streak>=10?5:streak>=6?3:streak>=3?2:1
@@ -655,7 +657,8 @@ async function action(a,z){
  siteIndex++
  lootAt=0
  }
- explode(bot.x,bot.y,!!bot.boss)
+ if(horde){if(bot.boss&&stats)stats.boss=(stats.boss||0)+1;corpses.push({b:{...bot},t:Date.now(),yaw,pitch});cue('step',0,0)}
+ else explode(bot.x,bot.y,!!bot.boss)
  bot.aimed=false
  fleet=fleet.filter(b=>b.hp>0)
  if(attacker===bot)attacker=null
@@ -730,7 +733,12 @@ function range(){
  line(pt(-.26,-1.65),pt(.26,-1.65),s*.12,'#ff8050')
  ring(x,y,s*.27,'#56f6ff',3);ring(x,y,s*.12,'white')
 }
-let lastGrowl=0,lastFoot=0
+let lastGrowl=0,lastFoot=0,corpses=[]
+function drawCorpses(){
+ if(!horde||!corpses.length)return
+ const now2=Date.now(),f=focalWidth(w,h)*.67*zoom/57.3;corpses=corpses.filter(k=>now2-k.t<1200)
+ for(const k of corpses){ctx.save();ctx.translate(-angle(yaw-k.yaw)*f,(pitch-k.pitch)*f);corpse(ctx,k.b,now2-k.t);ctx.restore()}
+}
 function spawn(){
  if(horde)cue('earth')
  const t=Date.now()
@@ -964,7 +972,7 @@ function drones(t){
  if(intermission){
  feel.stopEngine()
  $('hint').textContent='';$('dodge').hidden=true
- debris(t);return
+ drawCorpses();debris(t);return
  }
  for(const b of fleet)(horde?walker:locate)(b,t,yaw,pitch,w,h,zoom)
  bot=selectTarget(fleet);other=bot
@@ -1011,6 +1019,7 @@ function drones(t){
  attacker=null;left=Infinity
  }
  $('radar').hidden=true;$('dodge').hidden=left>warningMs||!!attacker?.avoided
+drawCorpses()
  for(const b of fleet.slice().sort((a,b)=>a.scale-b.scale)){
  const {x,y,behind,scale}=b
  if(behind||x< -80*scale||x>w+80*scale||y< -65*scale||y>h+65*scale)continue
@@ -1023,6 +1032,10 @@ function drones(t){
  line([x-26,top],[x-26+52*b.hp/b.life,top],3,b.color)
  }
  }
+ // Danger vignette: the screen edges bleed red as zombies get close, pulsing like a heartbeat.
+ if(horde){const near=Math.min(...fleet.map(b=>b.distance??9));const k=Math.max(0,Math.min(1,(3.4-near)/2))
+  if(k>0){const beat=.75+.25*Math.max(0,Math.sin(Date.now()/150))**8,g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.32,w/2,h/2,Math.max(w,h)*.75)
+   g.addColorStop(0,'#ff000000');g.addColorStop(1,'rgba(150,0,0,'+(.5*k*beat).toFixed(3)+')');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}}
  if(left<=warningMs)incoming(ctx,attacker,left,w,h)
  const {delta,x,y,outside,behind}=bot
  if(outside){
@@ -1168,8 +1181,8 @@ function frame(){
   ctx.font='900 13px Arial';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#000b';const tx=foe?T('ĐỐI THỦ','OPPONENT'):T('KHÔNG PHẢI ĐỐI THỦ','NOT A TARGET')
   ctx.strokeText(tx,ax,ay-30);ctx.fillStyle=c;ctx.fillText(tx,ax,ay-30);ctx.textAlign='start'}
  if(zoom===2&&!load){ring(ax,ay,3,'#081421cc',3);ring(ax,ay,2,c)}else{
- ring(ax,ay,13,'#00111a99',4);ring(ax,ay,13,c);ring(ax,ay,2,c)
- for(let i=0;i<4;i++){let a=Math.cos(i*1.571),b=Math.sin(i*1.571);line([ax+a*8,ay+b*8],[ax+a*20,ay+b*20],2,c)}}
+ const bl=Math.max(0,1-(Date.now()-fx)/240)*9;ring(ax,ay,13+bl,'#00111a99',4);ring(ax,ay,13+bl,c);ring(ax,ay,2,c)
+ for(let i=0;i<4;i++){let a=Math.cos(i*1.571),b=Math.sin(i*1.571);line([ax+a*(8+bl),ay+b*(8+bl)],[ax+a*(20+bl),ay+b*(20+bl)],2,c)}}
  if(load){ctx.beginPath();ctx.arc(ax,ay,27,-Math.PI/2,Math.PI*(1.5-2*load));ctx.strokeStyle='#ffcb44';ctx.lineWidth=4;ctx.stroke()}
  if(d-hurt<340){
  const x=w*(.5+droneSide*.38)
