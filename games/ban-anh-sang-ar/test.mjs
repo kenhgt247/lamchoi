@@ -160,3 +160,51 @@ for(const [w,h] of [[390,844],[320,568],[430,932],[768,1024],[844,390]]){
 }
 assert.equal(gyroStep({beta:0,gamma:-90},0,.1).yaw,9)
 console.log('Portrait, landscape, yaw continuity, center aim and loot visibility passed')
+import {makeWave,locate,threat,resolveStrike,rush,dodgeStrike} from './public/swarm.mjs'
+import {synth} from './public/feedback.mjs'
+for(const kind of ['claw','crash','snarl','ram','bolt']){
+ const audio=synth(kind,0,44100)
+ assert.ok(audio.every(Number.isFinite)&&audio.some(n=>Math.abs(n)>.05))
+}
+for(const horde of [false,true]){
+ const fleet=makeWave(1,0,0),me={hp:100}
+ if(horde)fleet[0].period=1800
+ let current=null,hits=[]
+ for(let t=0;t<19000&&me.hp;t+=10){
+ const b=fleet[0]
+ const yaw=t>500?180:0
+ ;(horde?walker:locate)(b,t,yaw,0,390,844,1)
+ current=threat(fleet,current,t,false,horde)
+ if(t===1000)assert.ok(b.behind)
+ const hit=resolveStrike(current,me,t)
+ if(hit){
+ hits.push([t,hit.kind,hit.loss])
+ assert.equal(resolveStrike(current,me,t),null)
+ current=null
+ }
+ }
+ assert.equal(hits[0][0],horde?2450:1680)
+ assert.equal(hits[0][1],horde?'claw':'bolt')
+ assert.equal(hits[1][1],horde?'claw':'ram')
+ assert.equal(me.hp,0)
+ console.log('Idle round',hits)
+}
+const pack=makeWave(2,0,0),victim={hp:100}
+const foe=threat(pack,null,0,false)
+assert.equal(dodgeStrike(foe,0,0),false)
+assert.equal(dodgeStrike(foe,foe.attack-740,0),true)
+assert.equal(dodgeStrike(foe,foe.attack-300,0),false)
+assert.equal(resolveStrike(foe,victim,foe.attack).loss,0)
+assert.equal(victim.hp,100)
+const next=threat(pack,null,1900,false)
+assert.notEqual(next,foe)
+assert.equal(threat(pack,next,1950,true),null)
+assert.equal(next.attack,Infinity)
+assert.equal(resolveStrike(next,victim,6000),null)
+const charger=makeWave(3,0,0)[1]
+threat([charger],null,0,false)
+assert.equal(charger.strike,'ram')
+assert.ok(rush(charger,charger.attack-50)>.75)
+charger.hp=0
+assert.equal(resolveStrike(charger,victim,charger.attack),null)
+console.log('Dodge, interrupted strike, sensor loss and ram passed')
