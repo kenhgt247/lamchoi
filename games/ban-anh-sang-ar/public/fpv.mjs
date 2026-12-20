@@ -8,6 +8,10 @@ import {GLTFLoader} from './vendor/GLTFLoader.js'
 // grip.pos = wrist, grip.fingers = direction of the straight fingers, grip.thumb = thumb side.
 export const FP={
  shoulder:[0.2,-0.26,0.18],       // right shoulder in view space (arm root follows the gun)
+ // Screen shape: a tall phone sees much more above and below than a wide one (same horizontal
+ // framing), so each orientation moves the gun and the shoulder (metres, view space).
+ portrait:{move:[0.02,-0.08,0.05],shoulder:[0.02,-0.12,0]},
+ landscape:{move:[0.09,-0.03,-0.2],shoulder:[0.08,-0.03,-0.15]},
  pole:[0.9,-1,0.5],               // elbow direction
  tint:[0.86,0.88,0.95],              // cool night grade
  guns:[
@@ -87,10 +91,10 @@ function rotateWorld(b,q){
  b.quaternion.copy(parent.invert().multiply(q.clone().multiply(world)));b.updateMatrixWorld(true)
 }
 
-function place(hide){
+function place(hide,O){
  for(const b of Object.values(bones)){b.quaternion.copy(b.userData.rest);b.scale.setScalar(1)}
  arms.position.set(0,0,0);arms.updateMatrixWorld(true)
- const sh=wp(bones.UpperArmR),want=V(FP.shoulder).add(hide)
+ const sh=wp(bones.UpperArmR),want=V(FP.shoulder).add(V(O.shoulder)).add(hide)
  arms.position.add(want.sub(sh));arms.updateMatrixWorld(true)
 }
 // Two-bone IK to the wrist target, then the hand turned to the grip frame and the fingers curled.
@@ -134,12 +138,13 @@ export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
  // Motion: breathe, recoil (kick 0..1), reload (load 1..0), swap (sw 0..1), aim sway.
  const p=1-sat(load),dip=load>0?smooth(p/.2)-smooth((p-.75)/.25):0
  const b=Math.sin(time*.0021),c=Math.sin(time*.0013)
- holder.position.set(G.pos[0]+c*.0015-sx*.05,G.pos[1]+b*.002-dip*.13-sw*.25-sy*.05,G.pos[2]+kick*.035)
+ const O=h>w?FP.portrait:FP.landscape
+ holder.position.set(O.move[0]+G.pos[0]+c*.0015-sx*.05,O.move[1]+G.pos[1]+b*.002-dip*.13-sw*.25-sy*.05,O.move[2]+G.pos[2]+kick*.035)
  holder.rotation.set(G.pitch+kick*.07+dip*.12-sw*.6+b*.004-sy,G.yaw-sx-dip*.2,G.roll+dip*.8+c*.006,'YXZ')
  holder.updateMatrixWorld(true)
  const toW=v=>holder.localToWorld(v.clone()),o=toW(new THREE.Vector3())
  const dir=v=>toW(V(v)).sub(o)
- place(new THREE.Vector3())
+ place(new THREE.Vector3(),O)
  const grip=toW(V(G.grip.pos))
  reach('R',G,grip,dir(G.grip.fingers),dir(G.grip.thumb))
  if(G.left){reach('L',G.left,toW(V(G.left.pos)),dir(G.left.fingers),dir(G.left.thumb))}
