@@ -180,7 +180,7 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy){
  const scale=Math.min(devicePixelRatio||1,1240/w,1160/h)
  const W=Math.round(w*scale),H=Math.round(h*scale)
  if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
- renderer.setViewport(0,0,W,H);showCache=null
+ renderer.setViewport(0,0,W,H);showCache=null;if(renderer.domElement.parentNode)renderer.domElement.remove()
  // Viewmodel lens: a tall phone gets a longer lens so arms are not stretched by a 100°+ vertical view.
  const f=h>w?w*(FP.lensP||.78):Math.min(h*1.01,w*.78)
  camera.fov=2*Math.atan(h/2/f)*180/Math.PI;camera.aspect=w/h;camera.updateProjectionMatrix()
@@ -238,14 +238,41 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy){
 const listeners=[]
 export function onReady(f){if(state==='ready')f();else{listeners.push(f);load()}}
 const _ready=()=>{for(const f of listeners.splice(0))try{f()}catch{}}
+// Menu turntable shown by putting the WebGL canvas itself into the page (no slow copy into a 2D
+// canvas). Only one place at a time: the home picture or the armory.
+let presented=0
+export function present(el,g,angle,cls=''){
+ if(state!=='ready')return false
+ const c=renderer.domElement
+ if(c.parentNode!==el){el.append(c);c.className=cls;c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'}
+ const now=performance.now()
+ if(now-presented<40)return true
+ presented=now
+ const r=el.getBoundingClientRect();if(r.width<2||r.height<2)return true
+ const k=Math.min(2,devicePixelRatio||1),W=Math.round(r.width*k),H=Math.round(r.height*k)
+ if(c.width!==W||c.height!==H)renderer.setSize(W,H,false)
+ renderer.setViewport(0,0,W,H);showCache=null
+ const gun=guns[g]||guns[0],box=gun.box,size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3())
+ guns.forEach(o=>o.obj.visible=o===gun);arms.visible=false
+ const keep={p:holder.position.clone(),r:holder.rotation.clone(),s:holder.scale.x}
+ holder.scale.setScalar(1);holder.position.set(0,0,0);holder.rotation.set(0.06*Math.sin(angle*1.7),angle,0.04);holder.updateMatrixWorld(true)
+ const w=r.width,h=r.height,cam=new THREE.PerspectiveCamera(26,w/h,.01,20),dist=Math.max(size.z*h/w,size.y)*(w/h>1.7?2.7:2.15),cc=holder.localToWorld(center.clone())
+ cam.position.set(cc.x-dist,cc.y+dist*.1,cc.z);cam.lookAt(cc)
+ renderer.render(scene,cam)
+ holder.position.copy(keep.p);holder.rotation.copy(keep.r);holder.scale.setScalar(keep.s);arms.visible=true
+ return true
+}
+// Take the canvas back out of the page (the game copies it into its own canvas instead).
+export function unpresent(){const c=renderer?.domElement;if(c?.parentNode)c.remove()}
 let lastShow=0,showCache=null
 const BUF=[900,720]
 export function showcase(ctx,w,h,g,angle){
  if(state!=='ready')return false
  if(!(w>1&&h>1))return true
- // ~30 fps is plenty for a slow turntable, and keeps weak phones responsive.
  const now=performance.now()
- if(showCache&&now-lastShow<33&&showCache.w===w&&showCache.h===h&&showCache.g===g){ctx.clearRect(0,0,w,h);ctx.drawImage(renderer.domElement,0,BUF[1]-showCache.vh,BUF[0],showCache.vh,0,0,w,h);return true}
+ // Copying a WebGL picture into a 2D canvas is the slow part on phones, so between redraws
+ // the target canvas simply keeps its last picture (~20 fps turntable).
+ if(showCache&&showCache.ctx===ctx&&now-showCache.at<50&&showCache.w===w&&showCache.h===h&&showCache.g===g)return true
  lastShow=now
  const gun=guns[g]||guns[0],box=gun.box,size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3())
  // One fixed drawing buffer for every menu picture (home and armory): resizing a WebGL canvas
@@ -263,6 +290,6 @@ export function showcase(ctx,w,h,g,angle){
  ctx.clearRect(0,0,w,h);ctx.drawImage(renderer.domElement,0,BUF[1]-vh,vw,vh,0,0,w,h)
  renderer.setViewport(0,0,BUF[0],BUF[1])
  holder.position.copy(keep.p);holder.rotation.copy(keep.r);holder.scale.setScalar(keep.s);arms.visible=true
- showCache={w,h,g,vh}
+ showCache={w,h,g,vh,ctx,at:now}
  return true
 }
