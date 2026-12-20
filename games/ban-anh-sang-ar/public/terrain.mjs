@@ -1,4 +1,4 @@
-import {project,wrap} from './aim.mjs?v=30'
+import {focalWidth,project,wrap} from './aim.mjs?v=120'
 // Approximate a flat plane with the camera at standing height. No depth sensor.
 const eye=1.45, deg=180/Math.PI
 const clamp=v=>Math.max(0,Math.min(1,v))
@@ -31,7 +31,7 @@ export function walker(b,t,yaw,pitch,w,h,z){
 }
 export function supplySite(yaw,sequence,kind){
  const lane=sequence%4
- return {a:wrap(yaw+[-17,19,-26,24][lane]),distance:[5.6,5.2,4.7,5.4][lane],kind}
+ return {a:wrap(yaw+[-14,15,-21,20][lane]),distance:[5.6,5.2,4.7,5.4][lane],kind}
 }
 export function shadow(c,x,y,r,depth){
  c.save();c.translate(x,y);c.scale(r,depth)
@@ -41,7 +41,7 @@ export function shadow(c,x,y,r,depth){
 }
 // Rooftop paving in the camera-free practice scene.
 export function roof(c,w,h,yaw,pitch,z){
- const f=w*.67*z,line=h/2+Math.tan(pitch/deg)*f
+ const f=focalWidth(w,h)*.67*z,line=h/2+Math.tan(pitch/deg)*f
  if(line>=h)return
  const gradient=c.createLinearGradient(0,line,0,h)
  gradient.addColorStop(0,'#283345');gradient.addColorStop(.33,'#526077');gradient.addColorStop(1,'#1a2536')
