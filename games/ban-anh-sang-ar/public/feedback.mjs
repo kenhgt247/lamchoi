@@ -29,7 +29,7 @@ export function stopSounds(){
 // Sound design uses short generated PCM samples, shared between shots.
 const sounds=new Map()
 export function synth(cue,g,rate){
- const length={shot:[.36,.23,.59][g],reload:.95,swap:.32,hit:.12,kill:.49,empty:.1,alert:.48,hurt:.32}[cue]
+ const length={shot:[.36,.23,.59][g],reload:.95,swap:.32,hit:.12,kill:.49,empty:.1,alert:.48,hurt:.32,bolt:.4,ram:.58,claw:.44,snarl:.8,crash:.55}[cue]
  const samples=new Float32Array(Math.ceil(rate*length))
  function pulse(at,len,f0,f1,gain,noise=0){
  let phase=0,low=0
@@ -61,6 +61,18 @@ export function synth(cue,g,rate){
  else if(cue==='swap'){clack(.045,.24,.75);clack(.24,.32)}
  else if(cue==='empty')clack(0,.25,1.55)
  else if(cue==='alert'){pulse(0,.23,640,820,.15);pulse(.21,.24,840,960,.15)}
+ else if(cue==='bolt'){
+ pulse(0,.39,2350,180,.32,.09);pulse(.02,.35,830,90,.22,.32)
+ }else if(cue==='ram'){
+ for(let i=0;i<16;i++)pulse(i*.03,.108,100+i*38,170+i*41,.045+.008*i,.29)
+ }else if(cue==='snarl'){
+ for(let i=0;i<24;i++)pulse(i*.029,.095,124+36*Math.sin(i*.3),73,.11+.06*Math.sin(i*.12),.2)
+ }else if(cue==='claw'){
+ for(let i=0;i<3;i++)pulse(.052*i,.3,1540-i*230,155,.23,.84)
+ pulse(.055,.32,190,50,.29)
+ }else if(cue==='crash'){
+ pulse(0,.53,220,44,.42,.28);pulse(.01,.4,1160,81,.27,.94);clack(.022,.2,.54)
+ }
  else if(cue==='hurt')pulse(0,.31,200,49,.4,.23)
  return samples
 }
