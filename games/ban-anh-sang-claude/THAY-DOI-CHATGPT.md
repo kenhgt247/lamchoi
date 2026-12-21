@@ -1,3 +1,53 @@
+# PHOTON 3.0 · Bộ tay và bảy khẩu súng
+
+[Chơi thử bản ChatGPT](https://photon-bac-gpt-c51.vnasking.chatgpt.site) · [So sánh với bản 2.9 của Thỏ](https://github.com/kenhgt247/lamchoi/compare/3752a087ca8f30d87ea2f3e3ed09695ff8dba3bb...chatgpt-ban-anh-sang)
+
+Giữ ⇄ để xem thân súng. Bắn hoặc nạp để ngắt. Ảnh dưới đây dựng từ hình học và phép chiếu của game trên CPU bằng Blender Cycles, nền xám dùng riêng cho kiểm thử. Ánh sáng, bề mặt, kính và giao diện sẽ khác khi chạy WebGL. Chưa đo FPS hay kiểm tra camera trên điện thoại thật.
+
+| M4A1 | AK-47 |
+|---|---|
+| ![M4](docs/photon3/gun-5.jpg) | ![AK](docs/photon3/gun-0.jpg) |
+| **VECTOR** | **MOSIN** |
+| ![VECTOR](docs/photon3/gun-1.jpg) | ![MOSIN](docs/photon3/gun-2.jpg) |
+| **P38** | **SHOTGUN 500** |
+| ![P38](docs/photon3/gun-3.jpg) | ![Shotgun](docs/photon3/gun-4.jpg) |
+| **RPG-7** | |
+| ![RPG](docs/photon3/gun-6.jpg) | |
+
+## M4A1 trên màn hình dọc
+
+| Cầm | Ngắm | Rút băng |
+|---|---|---|
+| ![Cầm](docs/photon3/m4-0.jpg) | ![Ngắm](docs/photon3/m4-1.jpg) | ![Rút](docs/photon3/m4-2.jpg) |
+| **Lắp xong** | **Hạ súng** | **Xem súng** |
+| ![Lắp](docs/photon3/m4-6.jpg) | ![Hạ](docs/photon3/m4-4.jpg) | ![Xem](docs/photon3/m4-3.jpg) |
+
+## Mã và phạm vi
+
+- `surface.mjs` tạo vật liệu PBR, vân vải, gỗ và kim loại. Gộp chi tiết cố định theo vật liệu để giảm số lượt vẽ.
+- `arsenal.mjs` dựng bảy khẩu bằng hình học Three.js. AK, VECTOR, P38 và M4 có băng rời. MOSIN có khóa nòng chuyển động, shotgun có tay kéo, P38 có trượt khóa nòng và RPG có đầu đạn di chuyển. Đây là các động tác mô phỏng trong game.
+- `gloves.mjs` dựng lại phần nhìn thấy của hai cánh tay, găng, ngón, tay áo và đồng hồ. Tái sử dụng xương từ `arms_military.glb`, giữ giấy phép ở `models/CREDITS.md`. Không cần tải bảy GLB súng cũ.
+- `fpv.mjs` điều khiển tư thế, nhịp thở, độ trễ khi xoay, giật, hạ, rút, ngắm, nạp, xem, đẩy và ánh chớp. Hai tay cùng đỡ P38. Băng rời gắn vào xương cổ tay trái khi tháo lắp.
+- `duel.mjs` sử dụng mẫu sáng camera 16 × 9 đã có trong Săn 360° để chỉnh độ sáng và hướng đèn. `index.html` và `sw.js` cập nhật bộ nhớ đệm c54. Giữ nguyên bản đồ, luật chơi, máy chủ và Three.js r179.
+
+## Kiểm tra bản 3.0
+
+Chạy `node --test combat.test.mjs models.test.mjs` được 10/10. Kiểm tra riêng bằng Node với phần xuất hình WebGL được thay bằng bộ ghi tọa độ, 1.750 lần cập nhật tư thế gồm 101 mốc nạp cho mỗi súng và mỗi chiều. Kiểm tra ma trận hữu hạn, băng rời theo tay, hồi về ổ, trục nòng hướng tâm lúc cầm thường và kích thước kính red dot khi ngắm. Đây là phép kiểm hình học. Chưa thử lại đấu online, săn chung, quay clip và bảng xếp hạng trên máy thật.
+
+Chiều cao tính từ mép dưới tới đỉnh lưới nhìn thấy tại một nhịp đứng yên.
+
+| Mẫu | Dọc 390 × 844 | Ngang 844 × 390 |
+|---|---:|---:|
+| AK-47 | 28,6% | 29,3% |
+| VECTOR | 25,9% | 29,0% |
+| MOSIN | 27,3% | 27,2% |
+| P38 | 29,3% | 21,5% |
+| SHOTGUN 500 | 28,8% | 28,9% |
+| M4A1 | 28,8% | 28,1% |
+| RPG-7 | 28,9% | 28,5% |
+
+---
+
 # Bắn Ánh Sáng 2.9 · Tư thế tay và súng
 
 Nhánh `chatgpt-ban-anh-sang` đã cập nhật thẳng đến `c9d3a3e` trước khi chỉnh tư thế. [So sánh mã với Claude](https://github.com/kenhgt247/lamchoi/compare/claude-ban-anh-sang...chatgpt-ban-anh-sang).
