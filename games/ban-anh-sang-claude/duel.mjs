@@ -1,4 +1,4 @@
-import {burst} from './cadence.mjs?v=c46'
+import {burst} from './cadence.mjs?v=c51'
 import {requestSensor,cameraTurn} from './turn.mjs?v=120'
 let samples=0,tracker=null
 import {preview,resetRack,drawLoot,monster,corpse,incoming,impact} from './field.mjs?v=c47'
@@ -639,7 +639,7 @@ function repeatFire(){
   action('fire',undefined,due) // local action is synchronous up to the network branch
   return me.n<n
  })
- if(held&&me.n&&guns[me.g][5])triggerTimer=setTimeout(repeatFire,Math.max(16,me.t-now()))
+ if(held&&me.n&&guns[me.g][5])triggerTimer=setTimeout(repeatFire,Math.max(16,me.t-now(),me.r-now(),locked-Date.now()))
 }
 window.addEventListener('blur',release)
 document.addEventListener('visibilitychange',()=>{
