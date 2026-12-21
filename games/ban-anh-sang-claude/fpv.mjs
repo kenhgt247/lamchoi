@@ -20,17 +20,17 @@ export const FP={
  pole:[0.9,-1,0.5],               // elbow direction
  tint:[0.86,0.88,0.95],              // cool night grade
  guns:[
-  {file:'rifle_ak',sight:{rear:[0,0.147,-0.14],front:[0,0.158,-0.49],relief:0.14,drop:0.03,kind:'low'},left:{pos:[-0.035,0.02,-0.26],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.56],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
+  {file:'rifle_ak',sight:{rear:[0,0.147,-0.14],front:[0,0.158,-0.49],relief:.325,drop:.004,kind:'low'},left:{pos:[-0.035,0.02,-0.26],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.56],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.035,0.1],fingers:[0,-0.35,-0.94],thumb:[0,0.94,-0.35]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'smg',sight:{rear:[0,0.225,-0.07],front:[0,0.225,-0.19],relief:0.16,kind:'dot'},left:{pos:[-0.035,0.02,-0.2],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.44],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
+  {file:'smg',sight:{rear:[0,0.225,-0.07],front:[0,0.225,-0.19],relief:.26,kind:'dot'},left:{pos:[-0.035,0.02,-0.2],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.44],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.058,0.09],fingers:[0,-0.5,-0.87],thumb:[0,0.87,-0.5]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'sniper',sight:{rear:[0,0.133,-0.03],front:[0,0.133,-0.25],relief:0.09,kind:'scope'},left:{pos:[-0.035,0.02,-0.24],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.75],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
+  {file:'sniper',sight:{rear:[0,0.133,-0.03],front:[0,0.133,-0.25],relief:.31,kind:'scope'},left:{pos:[-0.035,0.02,-0.24],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.75],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.04,0.1],fingers:[0,-0.4,-0.92],thumb:[0,0.92,-0.4]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
   {file:'pistol',sight:{rear:[0,0.079,0.04],front:[0,0.083,-0.15],relief:0.2,kind:'iron'},muzzle:[0,0.072,-0.17],pos:[0.08,-0.1,-0.26],yaw:0.18,pitch:0.08,roll:-0.05,
    grip:{pos:[0.022,0.006,0.055],fingers:[0,-0.45,-0.89],thumb:[0,0.89,-0.45]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
   {file:'shotgun',sight:{rear:[0,0.123,-0.02],front:[0,0.126,-0.6],relief:0.14,kind:'iron'},left:{pos:[-0.035,0.02,-0.27],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.104,-0.64],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.075,0.1],fingers:[0,-0.4,-0.92],thumb:[0,0.92,-0.4]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'rifle_m4',sight:{rear:[0,0.158,0.11],front:[0,0.167,-0.33],relief:0.08,kind:'iron'},left:{pos:[-0.035,0.02,-0.21],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.51],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
+  {file:'rifle_m4',sight:{rear:[0,.198,0],front:[0,.198,-.11],relief:.275,kind:'dot'},left:{pos:[-0.035,0.02,-0.21],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.51],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.022,0.12],fingers:[0,-0.35,-0.94],thumb:[0,0.94,-0.35]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
   {file:'rpg',sight:{rear:[-0.0095,0.158,0.12],front:[-0.0095,0.162,-0.17],relief:0.1,kind:'iron'},left:{pos:[-0.045,0.0,-0.15],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.35],pos:[0.12,-0.15,-0.4],yaw:0.25,pitch:0.05,roll:-0.05,
    grip:{pos:[0.022,0.035,0.05],fingers:[0,-0.3,-0.95],thumb:[0,0.95,-0.3]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
@@ -84,7 +84,60 @@ function detachMagazine(root,file){
  piece.setIndex(mag);geo.setIndex(body)
  const clip=new THREE.Mesh(piece,mesh.material)
  clip.frustumCulled=false;mesh.add(clip)
- return {clip,z}
+ return {clip,spare:clip.clone(),z,socket:mesh}
+}
+// The renderer also serves menu thumbnails. Always dock before handing it
+// to another view, even when a reload was interrupted between two frames.
+let carried=null
+function dock(){
+ if(!carried)return
+ const {socket,clip}=carried
+ socket.add(clip)
+ clip.position.set(0,0,0);clip.quaternion.identity();clip.scale.setScalar(1)
+ carried=null
+}
+function magazinePose(p,z){
+ const pulse=(a,b)=>smooth((p-a)/(b-a))
+ const down=pulse(.16,.31)-pulse(.55,.7)
+ const left=pulse(.26,.43)-pulse(.48,.59)
+ const turn=left*.36
+ const base=V([-.052,-.045,z+.047])
+ const wrist=base.clone().add(V([-.29*left,-.17*down+.06*left,.05*left]))
+ return {base,wrist,turn,fresh:p>=.465,grasp:pulse(0,.16)-pulse(.7,.83)}
+}
+// Bind in the closed-hand pose, including when the first displayed frame
+// falls halfway through removal. Once attached the hand is the only driver.
+function carry(mag,pose){
+ // Switch to a fresh instance at the outermost point of the wrist arc.
+ if(pose.fresh&&!mag.fresh){
+  const {clip,spare}=mag
+  spare.position.copy(clip.position);spare.quaternion.copy(clip.quaternion);spare.scale.copy(clip.scale)
+  clip.parent.add(spare);clip.removeFromParent()
+  mag.clip=spare;mag.spare=clip;mag.fresh=true
+ }
+ if(carried===mag)return
+ dock()
+ const wrist=bones.WristL
+ const socket=mag.socket
+ socket.updateWorldMatrix(true,false)
+ const grip=new THREE.Matrix4().makeRotationZ(pose.turn)
+ grip.setPosition(pose.wrist.clone().sub(pose.base.clone().applyMatrix4(grip)))
+ mag.clip.matrix.copy(wrist.matrixWorld).invert().multiply(socket.matrixWorld).multiply(grip)
+ mag.clip.matrix.decompose(mag.clip.position,mag.clip.quaternion,mag.clip.scale)
+ wrist.add(mag.clip)
+ carried=mag
+}
+function redDot(root){
+ // Transparent aperture. The centre is empty, so the camera remains visible.
+ const body=new THREE.MeshStandardMaterial({color:0x282a30,metalness:.4,roughness:.48,side:THREE.DoubleSide})
+ const tube=new THREE.Mesh(new THREE.CylinderGeometry(.032,.032,.084,36,1,true),body)
+ tube.rotation.x=Math.PI/2;tube.position.set(0,.198,-.042);root.add(tube)
+ const foot=new THREE.Mesh(new THREE.BoxGeometry(.033,.044,.055),body)
+ foot.position.set(0,.146,-.042);root.add(foot)
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(.032,.0035,6,36),body)
+ rim.position.set(0,.198,0);root.add(rim)
+ const lens=new THREE.Mesh(new THREE.CircleGeometry(.029,32),new THREE.MeshBasicMaterial({color:0xffbb62,transparent:true,opacity:.06,depthWrite:false}))
+ lens.position.set(0,.198,-.002);root.add(lens)
 }
 function setup(a,gs){
  const canvas=document.createElement('canvas')
@@ -101,6 +154,14 @@ function setup(a,gs){
  guns=gs.map((g,i)=>{
   const o=g.scene,box=new THREE.Box3().setFromObject(o)
   o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;grade(m.material)}})
+  if(i===1)o.traverse(m=>{
+   // The two glass surfaces in the bundled VECTOR share the sight axis.
+   if(m.isMesh&&[11,48].includes(m.geometry.attributes.position.count)){
+    m.material=m.material.clone()
+    Object.assign(m.material,{transparent:true,opacity:.045,depthWrite:false,alphaTest:0})
+   }
+  })
+  if(i===5)redDot(o)
   o.visible=false;holder.add(o)
   return {obj:o,box,mag:detachMagazine(o,FP.guns[i].file)}
  })
@@ -204,6 +265,7 @@ function slide(U,T,k){
 }
 // Aim down sights: 0 = hip, 1 = looking through the gun's own sight (eased over ~0.18 s).
 let ads=0,adsTime=0
+export function resetPose(){dock();ads=adsTime=0}
 export function aiming(){return {ads,kind:adsKind}}
 let adsKind='iron'
 const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
@@ -214,7 +276,8 @@ export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0,in
 }
 function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail){
  if(!(w>1&&h>1))return null
- const G=FP.guns[g]||FP.guns[0],gun=guns[g]||guns[0]
+ if(!FP.guns[g])g=0
+ const G=FP.guns[g],gun=guns[g]
  const scale=Math.min(devicePixelRatio||1,1080/w,1080/h,Math.sqrt((lowDetail?320000:650000)/(w*h)))
  const W=Math.round(w*scale),H=Math.round(h*scale)
  if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
@@ -227,12 +290,31 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  const p=1-sat(load),dip=load>0?smooth(p/.2)-smooth((p-.75)/.25):0
  const b=Math.sin(time*.0021),c=Math.sin(time*.0013)
  const O=h>w?FP.portrait:FP.landscape
- holder.position.set(O.move[0]+G.pos[0]+c*.0025-sx*.09-inspect*.095-shove*.085,O.move[1]+G.pos[1]+b*.003+dip*.03-sw*.38-sy*.09+inspect*.145+shove*.14,O.move[2]+G.pos[2]+kick*.042-shove*.14)
+ const portrait=h>w
+ // Offsets follow FP.guns order, calibrated at 390 × 844 and 844 × 390.
+ const idleDrop=portrait
+  ? Math.max(.03,[.235,.226,.35,.05,.26,.20,.15][g]+.23*(1.88-h/f))
+  : [.07,.073,.117,.05,.073,.065,.065][g]
+ const actionPose=Math.max(inspect,dip,shove)
+ const latch=smooth((p-.74)/.055)-smooth((p-.795)/.065)
+ holder.position.set(
+  O.move[0]+G.pos[0]+c*.0025-sx*.09-inspect*(portrait?.10:.21)-shove*.13-dip*(portrait?-.008+.135*smooth((p-.48)/.22):.145),
+  O.move[1]+G.pos[1]+b*.003-idleDrop*(1-actionPose)+dip*(portrait?.19:.17)-sw*.38-sy*.09+inspect*(portrait?.215:.19)+shove*.12-latch*.013,
+  O.move[2]+G.pos[2]+kick*.042-shove*.14+dip*.043+inspect*(portrait?-.09:.03))
  // The barrel points at a spot on the line of sight (FP.converge metres ahead), so on screen the
  // barrel, the laser and the crosshair line up. G.yaw/G.pitch only fine-tune when FP.converge is 0.
  let yawA=G.yaw,pitchA=G.pitch
- if(FP.converge){const P=holder.position,dx=-P.x,dy=-(P.y+G.muzzle[1]),dz=-FP.converge-P.z;yawA=Math.atan2(-dx,-dz);pitchA=Math.atan2(dy,Math.hypot(dx,dz))}
- let rx=pitchA+kick*.07+dip*.1-sw*.6+b*.004-sy,ry=yawA-sx+dip*.14+inspect*.86+shove*.24,rz=G.roll-dip*.22+c*.009+inspect*.42+sx*.8,size=O.size||1
+ const rz0=G.roll+c*.009+sx*.8,size0=O.size||1
+ if(FP.converge){
+  // Solve in YXZ order, including the rolled bore offset above the grip.
+  const P=holder.position,dz=FP.converge+P.z,up=G.muzzle[1]*size0
+  const span=Math.hypot(P.x,dz)
+  yawA=Math.atan2(P.x,dz)-Math.asin(up*Math.sin(rz0)/span)
+  const depth=P.x*Math.sin(yawA)+dz*Math.cos(yawA)
+  pitchA=Math.atan2(-P.y,depth)-Math.asin(up*Math.cos(rz0)/Math.hypot(P.y,depth))
+ }
+ let rx=pitchA+kick*.07+dip*.22-sw*.52,ry=yawA+dip*.58+inspect*1.38+shove*.24
+ let rz=rz0-dip*.26+inspect*.11,size=size0*(portrait?1-.22*inspect:1)
  // Aiming down sights: the rear sight sits on the line of sight `relief` metres from the eye and
  // the sight line is levelled, so the front sight / red dot / scope lands on the crosshair.
  const dt=Math.min(100,Math.max(0,time-(adsTime||time)));adsTime=time
@@ -241,7 +323,7 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  if(ads>0&&G.sight){
   const S=G.sight,e=Math.atan2(S.front[1]-S.rear[1],S.rear[2]-S.front[2]),k=smooth(ads)
   const R=V(S.rear).applyEuler(new THREE.Euler(-e,0,0,'YXZ'))
-  const ax_=-R.x+sx*.01,ay_=-R.y-(S.drop||0)+b*.0006-dip*.02-sy*.01,az_=-S.relief*(h>w&&S.kind!=='iron'?1.7:1)-R.z+kick*.018
+  const ax_=-R.x+sx*.01,ay_=-R.y-(S.drop||0)+b*.0006-dip*.02-sy*.01,az_=-Math.max(S.relief,S.kind==='dot'?.30*f/w+.025:0)-R.z+kick*.018
   holder.position.lerp(new THREE.Vector3(ax_,ay_,az_),k)
   rx+=(-e+kick*.025-sy*.2-rx)*k;ry+=(-sx*.2-ry)*k;rz+=(0-rz)*k;size+=(1-size)*k
  }
@@ -252,25 +334,34 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  const dir=v=>toW(V(v)).sub(o)
  place(new THREE.Vector3(),O)
  const grip=toW(V(G.grip.pos))
- if(FP.slideR)slide(bones.UpperArmR,grip,FP.slideR)
+ slide(bones.UpperArmR,grip,FP.slideR||.96)
  reach('R',G,grip,dir(G.grip.fingers),dir(G.grip.thumb))
  if(FP.thick)for(const n of ['LowerArmR','LowerArmL','UpperArmR']){const b=bones[n];if(b&&b.scale.x>.01)b.scale.set(FP.thick,1,FP.thick)}
  if(FP.thick&&FP.fixHand)for(const n of ['WristR','WristL']){const b=bones[n];if(b)b.scale.set(1/FP.thick,1,1/FP.thick)}
- const pull=smooth((p-.17)/.24)-smooth((p-.5)/.22)
- if(gun.mag)gun.mag.clip.position.set(-.026*pull,-.215*pull,.034*pull)
+ const inHand=gun.mag&&load>0&&p>=.16&&p<.7
+ if(!inHand||carried!==gun.mag)dock()
+ if(gun.mag&&(!inHand||p<.465))gun.mag.fresh=false
  if(G.left){
-  // Viewmodel cheat used by every FPS: the support arm's shoulder slides forward so the hand
-  // can reach the handguard without stretching (the shoulder itself is never on screen).
-  let T=toW(V(G.left.pos))
-  if(load>0){
-   const M=V([-.032,-.025,gun.mag?.z??-.05]),H=V(G.left.pos)
-   if(gun.mag)M.add(gun.mag.clip.position)
-   else M.y-=.09*pull
-   const k=smooth(p/.17)-smooth((p-.72)/.28)
-   T=toW(H.lerp(M,k))
+  const H=V(G.left.pos),fingers=V(G.left.fingers),thumb=V(G.left.thumb)
+  let pose
+  if(load>0&&gun.mag){
+   pose=magazinePose(p,gun.mag.z)
+   const k=pose.grasp
+   H.lerp(pose.wrist,k)
+   const twist=new THREE.Quaternion().setFromAxisAngle(V([0,0,1]),pose.turn)
+   fingers.lerp(V([.69,.04,-.72]).applyQuaternion(twist),k)
+   thumb.lerp(V([0,1,0]).applyQuaternion(twist),k)
+   // Follow through at the receiver and settle back under the handguard.
+   const slap=smooth((p-.7)/.09)-smooth((p-.82)/.18)
+   H.lerp(V([-.053,.063,.015+.066*latch]),slap)
+  }else if(load>0){
+   const k=smooth(p/.2)-smooth((p-.7)/.3)
+   H.lerp(V([-.04,-.03-.09*Math.sin(p*Math.PI),-.05]),k)
   }
+  const T=toW(H)
   slide(bones.UpperArmL,T,G.left.reach||FP.reachL||.88)
-  reach('L',G.left,T,dir(G.left.fingers),dir(G.left.thumb))
+  reach('L',G.left,T,dir(fingers.toArray()),dir(thumb.toArray()))
+  if(inHand)carry(gun.mag,pose)
  }
  else bones.UpperArmL.scale.setScalar(1e-4)
  if(FP.cam){camera.position.set(...FP.cam);camera.lookAt(grip)}else{camera.position.set(0,0,0);camera.rotation.set(0,0,0)}
@@ -307,7 +398,7 @@ export function present(el,g,angle,cls='',every=40){
  if(c.width!==W||c.height!==H)renderer.setSize(W,H,false)
  renderer.setViewport(0,0,W,H);showCache=null
  const gun=guns[g]||guns[0],box=gun.box,size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3())
- gun.mag?.clip.position.set(0,0,0)
+ dock()
  guns.forEach(o=>o.obj.visible=o===gun);arms.visible=false
  const keep={p:holder.position.clone(),r:holder.rotation.clone(),s:holder.scale.x}
  holder.scale.setScalar(1);holder.position.set(0,0,0);holder.rotation.set(0.06*Math.sin(angle*1.7),angle,0.04);holder.updateMatrixWorld(true)
@@ -335,7 +426,7 @@ export function showcase(ctx,w,h,g,angle){
  if(renderer.domElement.width!==BUF[0]||renderer.domElement.height!==BUF[1])renderer.setSize(BUF[0],BUF[1],false)
  const vw=BUF[0],vh=Math.min(BUF[1],Math.round(BUF[0]*h/w))
  renderer.setViewport(0,0,vw,vh)
- gun.mag?.clip.position.set(0,0,0)
+ dock()
  guns.forEach(o=>o.obj.visible=o===gun);arms.visible=false
  const keep={p:holder.position.clone(),r:holder.rotation.clone(),s:holder.scale.x}
  holder.scale.setScalar(1);holder.position.set(0,0,0);holder.rotation.set(0.06*Math.sin(angle*1.7),angle,0.04)

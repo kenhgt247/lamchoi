@@ -148,7 +148,7 @@ let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=fa
 import {viewModel} from './rig.mjs?v=162'
 import * as vfx from './fx.mjs?v=c29'
 import * as music from './music.mjs?v=c1'
-import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming} from './fpv.mjs?v=c52'
+import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming,resetPose} from './fpv.mjs?v=c53'
 realLoad()
 import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
@@ -564,6 +564,7 @@ function solo(type){
  other=player();start=Date.now();sound(420);begin()
 }
 function begin(){
+ resetPose()
  lowDetail=false;slowWindows=0;diag.frames=0;diag.fpsAt=performance.now()
  pushAt=-Infinity;$('push').hidden=true;$('push').textContent=T('ĐẨY','PUSH')
  inspectAt=0;clearTimeout(inspectTimer);oldGun=me.g
@@ -822,8 +823,8 @@ function range(){
 }
 // Sniper scope: black surround, round lens with a thin crosshair and a little recoil wobble.
 function scopeView(kick){
- const r=Math.min(w,h)*.46,x=w/2+kick*6,y=h/2+kick*10
- ctx.save();ctx.fillStyle='#000';ctx.beginPath();ctx.rect(0,0,w,h);ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,Math.PI*2,true);ctx.fill('evenodd')
+ const r=Math.min(w*.152,h*.32),x=w/2+kick*6,y=h/2+kick*10
+ ctx.save();ctx.strokeStyle='#101417';ctx.lineWidth=6;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke()
  const g=ctx.createRadialGradient(x,y,r*.75,x,y,r);g.addColorStop(0,'#0000');g.addColorStop(1,'#000c');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()
  ctx.strokeStyle='#000';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);ctx.stroke()
  ctx.lineWidth=4;for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(x+s*r,y);ctx.lineTo(x+s*r*.35,y);ctx.moveTo(x,y+s*r);ctx.lineTo(x,y+s*r*.35);ctx.stroke()}
@@ -1329,14 +1330,16 @@ function frameBody(){
  if(me.n)empty=0
  else if(empty&&me.res&&d-empty>1000)action('load')
  const f=feel.recoil(me.g,d-fx)*(!online&&profile.kit.grip?.65:1),load=Math.max(0,(me.r-t)/(me.duration||950)),swapProgress=Math.min(1,(d-swapAt)/330)
- const sw=swapProgress<1?Math.sin(Math.PI*swapProgress)**2:0
+ const pushPhase=Math.min(1,Math.max(0,(d-pushAt)/310))
+ const lower=pushPhase>.5?Math.sin((pushPhase-.5)*Math.PI*2)**2*.38:0
+ const sw=swapProgress<1?Math.sin(Math.PI*swapProgress)**2:lower
  const shown=swapProgress<.5?oldGun:me.g
- const inspect=zoom===1&&!load&&!sw&&d-inspectAt<1450?Math.sin(Math.PI*Math.min(1,(d-inspectAt)/1450))**2:0
+ const inspect=zoom===1&&!load&&!sw&&d-inspectAt<1500?Math.min(1,1.35*Math.sin(Math.PI*(d-inspectAt)/1500)**2):0
  const [swayX,swayY]=feel.inertia(d,yaw,pitch,zoom)
  // Real 3D guns once loaded; aiming down sights shows only the sight ring.
  // Real 3D guns: at the hip, or raised to the eye when aiming (the gun's own sight is the reticle).
  const aim=realReady()?aiming():{ads:0},scoped=zoom>1&&!load&&!sw&&aim.kind==='scope'&&aim.ads>.92
- const thrust=d-pushAt<310?Math.sin(Math.PI*(d-pushAt)/310)**2:0
+ const thrust=pushPhase<.62?Math.sin(Math.PI*pushPhase/.62)**2:0
  const fallback=!realReady()&&(inspect>.001||thrust>.001)
  if(fallback){ctx.save();ctx.translate(w*(.5-.08*thrust),h*(.7-.13*thrust));ctx.rotate(-inspect*.38);ctx.translate(-w*(.5+.08*inspect),-h*(.7+.1*inspect))}
  let origin=realReady()?(scoped?[w/2,h/2]:realGun(ctx,w,h,shown,f*(zoom>1?.6:1),load,sw,d,zoom,ax,ay,swayX,swayY,inspect,thrust,lowDetail)):viewModel(ctx,w,h,shown,f,load,sw,d,zoom,ax,ay,swayX,swayY)
