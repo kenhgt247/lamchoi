@@ -208,14 +208,14 @@ export function aiming(){return {ads,kind:adsKind}}
 let adsKind='iron'
 const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
 // Same signature as rig.viewModel. Returns the muzzle point on screen, or null when not ready.
-export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0,inspect=0,shove=0){
+export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0,inspect=0,shove=0,lowDetail=false){
  if(state!=='ready')return null
- try{return drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove)}catch(e){console.warn('fpv',e);return null}
+ try{return drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail)}catch(e){console.warn('fpv',e);return null}
 }
-function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove){
+function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail){
  if(!(w>1&&h>1))return null
  const G=FP.guns[g]||FP.guns[0],gun=guns[g]||guns[0]
- const scale=Math.min(devicePixelRatio||1,1080/w,1080/h,Math.sqrt(650000/(w*h)))
+ const scale=Math.min(devicePixelRatio||1,1080/w,1080/h,Math.sqrt((lowDetail?320000:650000)/(w*h)))
  const W=Math.round(w*scale),H=Math.round(h*scale)
  if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
  renderer.setViewport(0,0,W,H);showCache=null;if(renderer.domElement.parentNode)renderer.domElement.remove()

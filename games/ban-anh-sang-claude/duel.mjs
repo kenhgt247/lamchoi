@@ -148,7 +148,7 @@ let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=fa
 import {viewModel} from './rig.mjs?v=162'
 import * as vfx from './fx.mjs?v=c29'
 import * as music from './music.mjs?v=c1'
-import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming} from './fpv.mjs?v=c48'
+import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming} from './fpv.mjs?v=c50'
 realLoad()
 import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
@@ -564,6 +564,7 @@ function solo(type){
  other=player();start=Date.now();sound(420);begin()
 }
 function begin(){
+ lowDetail=false;slowWindows=0;diag.frames=0;diag.fpsAt=performance.now()
  pushAt=-Infinity;$('push').hidden=true;$('push').textContent=T('ĐẨY','PUSH')
  inspectAt=0;clearTimeout(inspectTimer);oldGun=me.g
  siteIndex=0;ground=pickup=null;earn=xp=0
@@ -591,6 +592,20 @@ function begin(){
  {const tk=horde?'tipsZ':'tips';if(!online&&mode==='drone'&&!profile[tk]){profile[tk]=1;save();const tips=horde?[T('Kéo màn hình để xoay, đưa zombie vào tâm ngắm','Drag to turn, put the zombie in the crosshair'),T('Bấm BẮN • nhắm vào đầu để x2 sát thương','Tap FIRE • aim at the head for 2× damage'),T('Áp sát bấm ĐẨY • Báo đỏ bấm NÉ','PUSH up close • DODGE on red')]:[T('Kéo màn hình để xoay, đưa drone vào tâm ngắm','Drag to turn, put the drone in the crosshair'),T('Bấm BẮN • nhắm vào lõi sáng để x2 sát thương','Tap FIRE • aim at the glowing core for 2× damage'),T('Thấy cảnh báo đỏ thì bấm NÉ','PUSH up close • DODGE on red')];tips.forEach((m,i)=>setTimeout(()=>{if(active)tell(m),msg=Date.now()+2600},300+i*3000))}}
  expiry=campaign?Infinity:Date.now()+90000;if(mode==="drone")spawn();lastFrame=Date.now();frame()
 }
+// At most one downgrade per match. Avoid oscillation and repeated GPU reallocations.
+let lowDetail=false,slowWindows=0
+function sampleFrames(n){
+ diag.lastFrame=n
+ if(pauseAt){diag.frames=0;diag.fpsAt=n;return}
+ diag.frames++
+ const span=n-diag.fpsAt
+ if(span<1000)return
+ diag.fps=Math.round(1000*diag.frames/span)
+ diag.frames=0;diag.fpsAt=n
+ if(mode!=='drone'||!horde||lowDetail)return
+ slowWindows=diag.fps<28?slowWindows+1:0
+ if(slowWindows>=2){lowDetail=true;resize()}
+}
 function resize(){
  const changed=w&&((w>h)!==(innerWidth>innerHeight))
  if(active&&changed){
@@ -600,7 +615,7 @@ function resize(){
  }
  w=innerWidth;h=innerHeight
  // Limit transparent overlay bandwidth without reducing camera resolution.
- const k=mode==='drone'&&horde?Math.min(devicePixelRatio,1.75,Math.sqrt(1050000/(w*h))):Math.min(devicePixelRatio,2)
+ const k=mode==='drone'&&horde?Math.min(devicePixelRatio,lowDetail?1.15:1.75,Math.sqrt((lowDetail?540000:1050000)/(w*h))):Math.min(devicePixelRatio,2)
  cv.width=w*k;cv.height=h*k;ctx.setTransform(k,0,0,k,0,0);ax=w/2;ay=h/2}
 window.addEventListener('resize',resize)
 window.addEventListener('orientationchange',()=>{
@@ -613,9 +628,9 @@ $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():expan
 $('dodge').onpointerdown=e=>{e.preventDefault();dodge()}
 $('dodge').onclick=e=>{if(e.detail===0)dodge()}
 let triggerAt=0,triggerTimer=0
-function release(){held=false;drag=null;clearTimeout(triggerTimer)}
+function release(){held=false;drag=null;clearTimeout(triggerTimer);triggerTimer=0;clearTimeout(inspectTimer)}
 function repeatFire(){
- clearTimeout(triggerTimer)
+ clearTimeout(triggerTimer);triggerTimer=0
  if(!held||online||!active||pauseAt||document.hidden||!me.hp||!guns[me.g][5]||!me.n)return
  const t=now()
  burst(me,t,Math.max(triggerAt,me.r,locked,start),due=>{
@@ -624,7 +639,7 @@ function repeatFire(){
   action('fire',undefined,due) // local action is synchronous up to the network branch
   return me.n<n
  })
- if(held&&me.n)triggerTimer=setTimeout(repeatFire,Math.max(16,me.t-now()))
+ if(held&&me.n&&guns[me.g][5])triggerTimer=setTimeout(repeatFire,Math.max(16,me.t-now()))
 }
 window.addEventListener('blur',release)
 document.addEventListener('visibilitychange',()=>{
@@ -649,7 +664,7 @@ $('swap').onpointerdown=e=>{
  if(online)return
  $('swap').setPointerCapture(e.pointerId)
  inspectTimer=setTimeout(()=>{
-  if(!active||pauseAt||held||now()<me.r||Date.now()<locked)return
+  if(!active||pauseAt||held||Date.now()-pushAt<310||now()<me.r||Date.now()<locked)return
   inspected=true;setZoom(1);inspectAt=Date.now()
  },420)
 }
@@ -1237,6 +1252,7 @@ function supplies(t){
  drawLoot(ctx,x,y,t,z,g,label,lootAt?(t-lootAt)/700:0,h,kScale)
 }
 function capacity(){return gunStats(me.g,me.mods?.[me.g]).cap+(me.extra||0)}
+let swapKey=''
 function hud(t){
  let key=[realReady(),me.hp,other.hp,me.n,me.g,me.spare.g,me.spare.n,me.res,me.l,me.b,slot,score,me.r>t].join(',')
  if(key!==cache){
@@ -1248,10 +1264,14 @@ function hud(t){
  $('ammo').querySelector('b').textContent=me.n+'/'+cap
  $('ammo').querySelector('span').style.height=100*me.n/cap+'%'
  $('ammo').querySelector('small').textContent='+'+me.res
+ const nextSwap=[me.spare.g,realReady(),en].join('/')
+ if(swapKey!==nextSwap){
+ swapKey=nextSwap
  $('swap').ariaLabel=T('Đổi sang ','Switch to ')+guns[me.spare.g][0]
  $('swap').innerHTML=(thumb(me.spare.g)?'<img src="'+thumb(me.spare.g)+'" alt="">':weapon(me.spare.g).replaceAll('id="','id="sp').replaceAll('url(#','url(#sp'))+'<small>⇄</small>'
+ }
  $('info').textContent=(guns[me.g][5]?'AUTO':T('ĐƠN','SINGLE'))+'   •   LV '+(me.l+1)+'   •   ION '+me.b
- $('reload').disabled=t<me.r||!me.res||me.n===capacity()
+ $('reload').disabled=t<me.r||!me.res||me.n===cap
  $('reload').innerHTML=reloadIcon+(t<me.r?'…':T('NẠP','LOAD'))
  }
  $('notice').textContent=online?(t<start?Math.ceil((start-t)/1000):code+' • '+(pose?T('Đã ngắm','Locked'):T('Tìm đối thủ','Find rival'))):mode==='range'?T('TẬP BẮN','RANGE')+'  •  '+score+' KO':campaign?T('ĐỢT ','WAVE ')+wave+'/10':(control==='gyro'?'360°':'DRONE')+' · '+Math.max(0,Math.ceil((expiry-Date.now())/1000))+'s'
@@ -1272,7 +1292,7 @@ function frame(){
 }
 var frameErrors=0
 function frameBody(){
- {const n=performance.now();diag.lastFrame=n;diag.frames++;if(n-diag.fpsAt>1000){diag.fps=diag.frames;diag.frames=0;diag.fpsAt=n}}
+ sampleFrames(performance.now())
  {const [sx,sy]=vfx.offset();cv.style.transform=sx||sy?`translate(${sx}px,${sy}px)`:''}
  if(pauseAt){raf=requestAnimationFrame(frame);return}
  let d=Date.now(),t=now()
@@ -1300,25 +1320,28 @@ function frameBody(){
  if(u>=1)pickup=null
  else{ctx.save();ctx.globalAlpha=1-u;ring(pickup.x,pickup.y,18+u*24,'#bfffea',2);ctx.restore()}
  }
- if(online&&held&&guns[me.g][5]&&me.n&&t>=me.t)action('fire')
+ if(held&&guns[me.g][5]&&me.n&&t>=me.t){
+  if(online)action('fire')
+  else if(!triggerTimer)repeatFire()
+ }
  if(me.n)empty=0
  else if(empty&&me.res&&d-empty>1000)action('load')
  const f=feel.recoil(me.g,d-fx)*(!online&&profile.kit.grip?.65:1),load=Math.max(0,(me.r-t)/(me.duration||950)),swapProgress=Math.min(1,(d-swapAt)/330)
- const sw=Math.sin(Math.PI*swapProgress)**2
+ const sw=swapProgress<1?Math.sin(Math.PI*swapProgress)**2:0
  const shown=swapProgress<.5?oldGun:me.g
- const inspect=zoom===1&&!load&&!sw?Math.sin(Math.PI*Math.min(1,(d-inspectAt)/1450))**2:0
+ const inspect=zoom===1&&!load&&!sw&&d-inspectAt<1450?Math.sin(Math.PI*Math.min(1,(d-inspectAt)/1450))**2:0
  const [swayX,swayY]=feel.inertia(d,yaw,pitch,zoom)
  // Real 3D guns once loaded; aiming down sights shows only the sight ring.
  // Real 3D guns: at the hip, or raised to the eye when aiming (the gun's own sight is the reticle).
  const aim=realReady()?aiming():{ads:0},scoped=zoom>1&&!load&&!sw&&aim.kind==='scope'&&aim.ads>.92
- const thrust=Math.sin(Math.PI*Math.min(1,(d-pushAt)/310))**2
+ const thrust=d-pushAt<310?Math.sin(Math.PI*(d-pushAt)/310)**2:0
  const fallback=!realReady()&&(inspect>.001||thrust>.001)
  if(fallback){ctx.save();ctx.translate(w*(.5-.08*thrust),h*(.7-.13*thrust));ctx.rotate(-inspect*.38);ctx.translate(-w*(.5+.08*inspect),-h*(.7+.1*inspect))}
- let origin=realReady()?(scoped?[w/2,h/2]:realGun(ctx,w,h,shown,f*(zoom>1?.6:1),load,sw,d,zoom,ax,ay,swayX,swayY,inspect,thrust)):viewModel(ctx,w,h,shown,f,load,sw,d,zoom,ax,ay,swayX,swayY)
+ let origin=realReady()?(scoped?[w/2,h/2]:realGun(ctx,w,h,shown,f*(zoom>1?.6:1),load,sw,d,zoom,ax,ay,swayX,swayY,inspect,thrust,lowDetail)):viewModel(ctx,w,h,shown,f,load,sw,d,zoom,ax,ay,swayX,swayY)
  if(fallback)ctx.restore()
  if(scoped)scopeView(f)
  if(!origin){origin=[w*.55,h*.67]
- if(zoom===1||load)origin=fps(ctx,w,h,shown,f,Math.sin(load*Math.PI),sw,d)
+ if(zoom===1||load)origin=fps(ctx,w,h,shown,Math.max(0,f),Math.sin(load*Math.PI),sw,d)
  else ring(w/2,h/2,h*.38,'#081421cc',7)}
  feel.effects(ctx,w,h,d,origin,zoom)
  // Laser sight: a thin green beam from the muzzle to the aim point, brighter near the gun.
@@ -1347,7 +1370,7 @@ function frameBody(){
  ctx.save();ctx.globalAlpha=1-(d-hurt)/340;ctx.fillStyle=burn;ctx.fillRect(0,0,w,h);ctx.restore()
  }
  if(mode==='drone'&&strikeEffect&&d-hurt<470)impact(ctx,w,h,strikeEffect,d-hurt,droneSide)
- if(d>msg)$('bang').textContent=''
+ if(d>msg&&$('bang').textContent)$('bang').textContent=''
  hud(t)
  if(online&&team&&start){
  $('notice').textContent=t<start?Math.ceil((start-t)/1000):'A '+team.points[0]+' : '+team.points[1]+' B  ·  '+teamName(team.index)+'  ·  '+Math.ceil((start+420000-t)/1000)+'s'
