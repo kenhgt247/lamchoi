@@ -166,7 +166,7 @@ export const colors=['#67faff','#ffbc51','#d5a1ff','#9dffb0','#ff7a5c']
 export function recoil(g,age){
  g=kind(g)
  const u=Math.max(0,age)/[39,26,55][g]
- return u>6?0:u*Math.exp(1-u)
+ return u>8?0:u*Math.exp(1-u)-.105*Math.max(0,u-2.4)**2*Math.exp(-Math.max(0,u-3.5))
 }
 export function approach(age){
  const phase=(age%4700)/4700

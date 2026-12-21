@@ -60,6 +60,32 @@ function warm(){
   guns.forEach((g,i)=>g.obj.visible=was[i])
  }catch(e){console.warn('warm',e)}
 }
+// Disconnected magazine triangles in the bundled GLBs (index offsets/counts).
+// Split once, sharing vertex buffers/materials. Ignore a replaced asset.
+const magazines={
+ rifle_ak:[15966,-.108,[[11247,222],[11622,3],[12318,222],[12687,3]]],
+ smg:[2916,-.166,[[0,1764]]],
+ rifle_m4:[7413,-.076,[[4938,1863]]]
+}
+function detachMagazine(root,file){
+ const spec=magazines[file]
+ if(!spec)return
+ const [count,z,ranges]=spec
+ let mesh
+ root.traverse(m=>{if(m.isMesh&&m.geometry.index?.count===count)mesh=m})
+ if(!mesh)return
+ const geo=mesh.geometry,idx=geo.index.array,body=[],mag=[]
+ for(let i=0;i<count;i++){
+  const part=ranges.some(([start,n])=>i>=start&&i<start+n)?mag:body
+  part.push(idx[i])
+ }
+ const piece=new THREE.BufferGeometry()
+ for(const [name,attr] of Object.entries(geo.attributes))piece.setAttribute(name,attr)
+ piece.setIndex(mag);geo.setIndex(body)
+ const clip=new THREE.Mesh(piece,mesh.material)
+ clip.frustumCulled=false;mesh.add(clip)
+ return {clip,z}
+}
 function setup(a,gs){
  const canvas=document.createElement('canvas')
  renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,premultipliedAlpha:true})
@@ -76,7 +102,7 @@ function setup(a,gs){
   const o=g.scene,box=new THREE.Box3().setFromObject(o)
   o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;grade(m.material)}})
   o.visible=false;holder.add(o)
-  return {obj:o,box}
+  return {obj:o,box,mag:detachMagazine(o,FP.guns[i].file)}
  })
  arms=a.scene;scene.add(arms)
  arms.traverse(o=>{if(o.isBone)bones[o.name.replace('.','')]=o;if(o.isMesh){o.frustumCulled=false;grade(o.material)}})
@@ -182,14 +208,14 @@ export function aiming(){return {ads,kind:adsKind}}
 let adsKind='iron'
 const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
 // Same signature as rig.viewModel. Returns the muzzle point on screen, or null when not ready.
-export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0){
- if(state!=='ready'){if(state==='idle')load();return null}
- try{return drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy)}catch(e){console.warn('fpv',e);return null}
+export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0,inspect=0,shove=0){
+ if(state!=='ready')return null
+ try{return drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove)}catch(e){console.warn('fpv',e);return null}
 }
-function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy){
+function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove){
  if(!(w>1&&h>1))return null
  const G=FP.guns[g]||FP.guns[0],gun=guns[g]||guns[0]
- const scale=Math.min(devicePixelRatio||1,1240/w,1160/h)
+ const scale=Math.min(devicePixelRatio||1,1080/w,1080/h,Math.sqrt(650000/(w*h)))
  const W=Math.round(w*scale),H=Math.round(h*scale)
  if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
  renderer.setViewport(0,0,W,H);showCache=null;if(renderer.domElement.parentNode)renderer.domElement.remove()
@@ -201,16 +227,16 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy){
  const p=1-sat(load),dip=load>0?smooth(p/.2)-smooth((p-.75)/.25):0
  const b=Math.sin(time*.0021),c=Math.sin(time*.0013)
  const O=h>w?FP.portrait:FP.landscape
- holder.position.set(O.move[0]+G.pos[0]+c*.0015-sx*.05,O.move[1]+G.pos[1]+b*.002-dip*.04-sw*.25-sy*.05,O.move[2]+G.pos[2]+kick*.035)
+ holder.position.set(O.move[0]+G.pos[0]+c*.0025-sx*.09-inspect*.095-shove*.085,O.move[1]+G.pos[1]+b*.003+dip*.095-sw*.38-sy*.09+inspect*.145+shove*.14,O.move[2]+G.pos[2]+kick*.042-shove*.14)
  // The barrel points at a spot on the line of sight (FP.converge metres ahead), so on screen the
  // barrel, the laser and the crosshair line up. G.yaw/G.pitch only fine-tune when FP.converge is 0.
  let yawA=G.yaw,pitchA=G.pitch
  if(FP.converge){const P=holder.position,dx=-P.x,dy=-(P.y+G.muzzle[1]),dz=-FP.converge-P.z;yawA=Math.atan2(-dx,-dz);pitchA=Math.atan2(dy,Math.hypot(dx,dz))}
- let rx=pitchA+kick*.07+dip*.1-sw*.6+b*.004-sy,ry=yawA-sx-dip*.08,rz=G.roll+dip*.38+c*.006,size=O.size||1
+ let rx=pitchA+kick*.07+dip*.1-sw*.6+b*.004-sy,ry=yawA-sx+dip*.32+inspect*.86+shove*.24,rz=G.roll-dip*.42+c*.009+inspect*.42+sx*.8,size=O.size||1
  // Aiming down sights: the rear sight sits on the line of sight `relief` metres from the eye and
  // the sight line is levelled, so the front sight / red dot / scope lands on the crosshair.
  const dt=Math.min(100,Math.max(0,time-(adsTime||time)));adsTime=time
- const want=zoom>1&&!load&&!sw&&G.sight?1:0;ads+=(want-ads)*Math.min(1,dt/70);if(Math.abs(want-ads)<.002)ads=want
+ const want=zoom>1&&!load&&!sw&&!shove&&G.sight?1:0;ads+=(want-ads)*(1-Math.exp(-dt/49));if(Math.abs(want-ads)<.002)ads=want
  adsKind=G.sight?.kind||'iron'
  if(ads>0&&G.sight){
   const S=G.sight,e=Math.atan2(S.front[1]-S.rear[1],S.rear[2]-S.front[2]),k=smooth(ads)
@@ -230,15 +256,18 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy){
  reach('R',G,grip,dir(G.grip.fingers),dir(G.grip.thumb))
  if(FP.thick)for(const n of ['LowerArmR','LowerArmL','UpperArmR']){const b=bones[n];if(b&&b.scale.x>.01)b.scale.set(FP.thick,1,FP.thick)}
  if(FP.thick&&FP.fixHand)for(const n of ['WristR','WristL']){const b=bones[n];if(b)b.scale.set(1/FP.thick,1,1/FP.thick)}
+ const pull=smooth((p-.17)/.24)-smooth((p-.5)/.22)
+ if(gun.mag)gun.mag.clip.position.set(-.026*pull,-.215*pull,.034*pull)
  if(G.left){
   // Viewmodel cheat used by every FPS: the support arm's shoulder slides forward so the hand
   // can reach the handguard without stretching (the shoulder itself is never on screen).
   let T=toW(V(G.left.pos))
   if(load>0){
-   const M=V(G.mag||[0,-0.03,-0.05]),D=M.clone().add(new THREE.Vector3(-0.015,-0.1,0.02)),H=V(G.left.pos)
-   const k=p<.18?smooth(p/.18):p<.62?1:1-smooth((p-.62)/.38)       // hand at the magazine
-   const pull=p<.18?0:p<.38?smooth((p-.18)/.2):p<.5?1:1-smooth((p-.5)/.14) // magazine out and back in
-   T=toW(H.clone().lerp(M.clone().lerp(D,pull),k))
+   const M=V([-.032,-.025,gun.mag?.z??-.05]),H=V(G.left.pos)
+   if(gun.mag)M.add(gun.mag.clip.position)
+   else M.y-=.09*pull
+   const k=smooth(p/.17)-smooth((p-.72)/.28)
+   T=toW(H.lerp(M,k))
   }
   slide(bones.UpperArmL,T,G.left.reach||FP.reachL||.88)
   reach('L',G.left,T,dir(G.left.fingers),dir(G.left.thumb))
@@ -278,6 +307,7 @@ export function present(el,g,angle,cls='',every=40){
  if(c.width!==W||c.height!==H)renderer.setSize(W,H,false)
  renderer.setViewport(0,0,W,H);showCache=null
  const gun=guns[g]||guns[0],box=gun.box,size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3())
+ gun.mag?.clip.position.set(0,0,0)
  guns.forEach(o=>o.obj.visible=o===gun);arms.visible=false
  const keep={p:holder.position.clone(),r:holder.rotation.clone(),s:holder.scale.x}
  holder.scale.setScalar(1);holder.position.set(0,0,0);holder.rotation.set(0.06*Math.sin(angle*1.7),angle,0.04);holder.updateMatrixWorld(true)
@@ -305,6 +335,7 @@ export function showcase(ctx,w,h,g,angle){
  if(renderer.domElement.width!==BUF[0]||renderer.domElement.height!==BUF[1])renderer.setSize(BUF[0],BUF[1],false)
  const vw=BUF[0],vh=Math.min(BUF[1],Math.round(BUF[0]*h/w))
  renderer.setViewport(0,0,vw,vh)
+ gun.mag?.clip.position.set(0,0,0)
  guns.forEach(o=>o.obj.visible=o===gun);arms.visible=false
  const keep={p:holder.position.clone(),r:holder.rotation.clone(),s:holder.scale.x}
  holder.scale.setScalar(1);holder.position.set(0,0,0);holder.rotation.set(0.06*Math.sin(angle*1.7),angle,0.04)

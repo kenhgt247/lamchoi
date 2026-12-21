@@ -130,7 +130,7 @@ function missions(){
  }
 }
 let campaign=true,wave=1,fleet=[],attacker=null,intermission=0,victory=false
-import * as feel from './feedback.mjs?v=141'
+import * as feel from './feedback.mjs?v=c48'
 let muted=localStorage.photonMuted==='1',stats,droneSide=0
 function cue(name,g,pan){if(!muted)feel.play(ac,name,g,pan,!online&&profile.kit.silencer,!online&&profile.kit.fast)}
 function confirmHit(target){
@@ -148,7 +148,7 @@ let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=fa
 import {viewModel} from './rig.mjs?v=162'
 import * as vfx from './fx.mjs?v=c29'
 import * as music from './music.mjs?v=c1'
-import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming} from './fpv.mjs?v=c42'
+import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming} from './fpv.mjs?v=c48'
 realLoad()
 import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
@@ -318,7 +318,7 @@ async function duel(join){expand();
 }
 $('join').onclick=(e,pre='')=>{modal('<input inputmode="numeric" maxlength="6" placeholder="000000" value="'+pre+'"><button class="primary" id="go">'+T('Vào phòng','Join room')+'</button>');$('go').onclick=()=>{code=box.querySelector('input').value.trim();if(/^\d{6}$/.test(code))coopOk?coopEnter('join',0,code):duel(true);else box.querySelector('input').style.borderColor='coral'}}
 $('create').onclick=host
-$('guide').onclick=()=>modal('<h2>'+T('Điều khiển','Controls')+'</h2><p>'+T('Cầm dọc hoặc ngang. Có thể xoay máy giữa trận. Chạm bia để tập bắn. Cho phép chuyển động, xoay thử rồi săn drone theo mũi tên vàng. Bắn lõi sáng gây sát thương gấp đôi. Drone đỏ sắp bắn, nghiêng máy hoặc chạm NÉ. Đứng tại chỗ, tránh cầu thang và xe cộ.','Play upright or sideways. Rotate at any time. Tap targets to practice. Allow motion, test your turn and follow the amber arrow. Hit the glowing core for double damage. Tilt or tap DODGE when a drone turns red. Stay still away from stairs and traffic.')+'</p><p>'+T('Giữ BẮN với VECTOR. Chạm ⇄ để chuyển, bấm NẠP để nạp đạn. Chạm vật phẩm hoặc ngắm 0,7 giây. Thùng súng thay khẩu đang cầm. Khi đấu mạng, chạm trực tiếp vào vật phẩm.','Hold FIRE with VECTOR. Tap ⇄ to switch, tap LOAD to reload. Tap a crate or aim at it for 0.7s. A new gun replaces the active one. In multiplayer, tap the item.')+'</p><p>'+T('Đấu 1v1 bằng mã 6 số. AI ước lượng vùng trúng. Trúng đầu mất 100 máu.','Join a duel with six digits. AI estimates hit zones. Headshots deal 100.')+'</p><p><b>🤝 '+T('Cùng săn drone','Co-op hunt')+'</b><br>'+T('Tạo phòng → Cùng săn drone (2–4 người), gửi mã cho bạn. Cả đội qua từng đợt cùng nhau, boss có máu chung nên càng đông bắn càng nhanh. Ai gục thì đồng đội hạ 3 drone để cứu.','Host → Co-op hunt (2–4 players) and share the code. The team clears each wave together and bosses share one health bar. If you go down, teammates revive you with 3 kills.')+'</p><p><b>🎬 Clip</b><br>'+T('Bật “Quay clip khoảnh khắc” trước trận: game tự giữ đoạn ~12 giây hay nhất để bạn lưu hoặc đăng TikTok, Zalo.','Turn on the clip option before a hunt: the game keeps your best ~12 seconds to save or post.')+'</p><p><b>📌 '+T('Ghi đối thủ','Mark opponent')+'</b><br>'+T('Khi đông người, ngắm vào đối thủ rồi bấm 📌 một lần để game nhớ quần áo người đó. Tâm ngắm sẽ hiện ĐỐI THỦ (đỏ) hoặc KHÔNG PHẢI ĐỐI THỦ (xám, bắn không tính). Nhiều đối thủ thì ngắm từng người và bấm thêm. Giữ 📌 1 giây để xoá. Nên mặc áo khác màu nhau.','With other people around, aim at your opponent and tap 📌 once so the game remembers their clothes. The crosshair shows OPPONENT (red) or NOT A TARGET (grey, shots don\'t count). Tap again for each opponent. Hold 📌 for 1s to clear. Wear different coloured tops.')+'</p>')
+$('guide').onclick=()=>modal('<h2>'+T('Điều khiển','Controls')+'</h2><p>'+T('Cầm dọc hoặc ngang. Có thể xoay máy giữa trận. Chạm bia để tập bắn. Cho phép chuyển động, xoay thử rồi săn drone theo mũi tên vàng. Bắn lõi sáng gây sát thương gấp đôi. Drone đỏ sắp bắn, nghiêng máy hoặc chạm NÉ. Đứng tại chỗ, tránh cầu thang và xe cộ.','Play upright or sideways. Rotate at any time. Tap targets to practice. Allow motion, test your turn and follow the amber arrow. Hit the glowing core for double damage. Tilt or tap DODGE when a drone turns red. Stay still away from stairs and traffic.')+'</p><p>'+T('Giữ BẮN với VECTOR. Giữ ⇄ để xem súng khi chơi đơn. Chạm ⇄ để chuyển, bấm NẠP để nạp đạn. Chạm vật phẩm hoặc ngắm 0,7 giây. Thùng súng thay khẩu đang cầm. Khi đấu mạng, chạm trực tiếp vào vật phẩm.','Hold ⇄ to inspect in solo play. Hold FIRE with VECTOR. Tap ⇄ to switch, tap LOAD to reload. Tap a crate or aim at it for 0.7s. A new gun replaces the active one. In multiplayer, tap the item.')+'</p><p>'+T('Đấu 1v1 bằng mã 6 số. AI ước lượng vùng trúng. Trúng đầu mất 100 máu.','Join a duel with six digits. AI estimates hit zones. Headshots deal 100.')+'</p><p><b>🤝 '+T('Cùng săn drone','Co-op hunt')+'</b><br>'+T('Tạo phòng → Cùng săn drone (2–4 người), gửi mã cho bạn. Cả đội qua từng đợt cùng nhau, boss có máu chung nên càng đông bắn càng nhanh. Ai gục thì đồng đội hạ 3 drone để cứu.','Host → Co-op hunt (2–4 players) and share the code. The team clears each wave together and bosses share one health bar. If you go down, teammates revive you with 3 kills.')+'</p><p><b>🎬 Clip</b><br>'+T('Bật “Quay clip khoảnh khắc” trước trận: game tự giữ đoạn ~12 giây hay nhất để bạn lưu hoặc đăng TikTok, Zalo.','Turn on the clip option before a hunt: the game keeps your best ~12 seconds to save or post.')+'</p><p><b>📌 '+T('Ghi đối thủ','Mark opponent')+'</b><br>'+T('Khi đông người, ngắm vào đối thủ rồi bấm 📌 một lần để game nhớ quần áo người đó. Tâm ngắm sẽ hiện ĐỐI THỦ (đỏ) hoặc KHÔNG PHẢI ĐỐI THỦ (xám, bắn không tính). Nhiều đối thủ thì ngắm từng người và bấm thêm. Giữ 📌 1 giây để xoá. Nên mặc áo khác màu nhau.','With other people around, aim at your opponent and tap 📌 once so the game remembers their clothes. The crosshair shows OPPONENT (red) or NOT A TARGET (grey, shots don\'t count). Tap again for each opponent. Hold 📌 for 1s to clear. Wear different coloured tops.')+'</p>')
 const icon=path=>'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
 const fireIcon=icon('M5 22L17 10L22 15L10 27ZM19 8Q23 3 29 3Q29 9 24 13ZM4 25L7 28M3 16L11 8M16 29L24 21')
 const reloadIcon=icon('M26 12A11 11 0 1 0 26 21M26 4V12H18M14 13L16 10L18 13V21H14Z')
@@ -537,6 +537,7 @@ function solo(type){
  other=player();start=Date.now();sound(420);begin()
 }
 function begin(){
+ inspectAt=0;clearTimeout(inspectTimer);oldGun=me.g
  siteIndex=0;ground=pickup=null;earn=xp=0
  equip(online?{}:profile.kit);resetRack()
  cancelDemo()
@@ -612,7 +613,22 @@ $('fire').onpointermove=e=>{
  }}
 for(let n of ['pointerup','pointercancel','lostpointercapture'])$('fire').addEventListener(n,()=>held=false)
 $('reload').onclick=()=>action('load')
-$('swap').onclick=()=>action('swap')
+// A short tap still swaps. Hold to inspect, without spending ammo or
+// interrupting a shot. Keep the original online controls.
+let inspectAt=0,inspectTimer=0,inspected=false,oldGun=0
+$('swap').onpointerdown=e=>{
+ inspected=false;clearTimeout(inspectTimer)
+ if(online)return
+ $('swap').setPointerCapture(e.pointerId)
+ inspectTimer=setTimeout(()=>{
+  if(!active||pauseAt||held||now()<me.r||Date.now()<locked)return
+  inspected=true;setZoom(1);inspectAt=Date.now()
+ },420)
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture'])
+ $('swap').addEventListener(event,()=>clearTimeout(inspectTimer))
+$('swap').oncontextmenu=e=>e.preventDefault()
+$('swap').onclick=()=>{if(!inspected)action('swap');inspected=false}
 // 📌 Save the person in the crosshair as an opponent. Hold to forget everyone saved.
 function markLabel(){$('mark').innerHTML='📌 '+(foes.length?T('Đối thủ','Opponents')+' · '+foes.length:T('Ghi đối thủ','Mark opponent'))}
 let markHold=0
@@ -644,12 +660,13 @@ cv.onpointercancel=()=>drag=null
 async function action(a,z,shotAt){
  const why=!active?'inactive':!me.hp?'hp':pauseAt?'pause':busy?'busy':!start||now()<start?'start':now()<me.r?'reload':Date.now()<locked?'swap':''
  if(why){if(a==='fire')blocked(why,me.r-now());return}
+ if(a==='fire'||a==='load'||a==='swap')inspectAt=0
  if(a==='fire'){
  if(mode==='drone'&&(intermission||victory||!bot?.hp)){blocked(intermission?'wave':victory?'won':'target',0);return}
  if(!me.n){cue('empty');return tell(me.res?T('Nạp đạn','Reload'):T('Nhặt đạn','Get ammo'))}
  if(now()<me.t)return
  z=mode==='drone'?(bot.aimed?(bot.core?'core':'body'):'miss'):zone();fx=Date.now();stats.shots++;feel.fired(fx,me.g,ax,ay);if(zoom===1){const k=[3,2,5,2,6,2,8][me.g]||3;vfx.shake(k,70+k*12);vfx.flash('#ffc070',.05+k*.006)}cue('shot',me.g);vfx.vibrate(9);if(me.g===6){vfx.boom(ax,ay,1.4,'#ffb347');vfx.vibrate([40,30,70])}
- }else if(a==='swap'){swapAt=Date.now();locked=swapAt+330;held=false;cue("swap")}
+ }else if(a==='swap'){oldGun=me.g;swapAt=Date.now();locked=swapAt+330;held=false;cue("swap")}
  else if(a==='loot'&&now()<me.d)return
  else if(a==='load'){
  if(!me.res||me.n>=capacity())return
@@ -700,7 +717,7 @@ async function action(a,z,shotAt){
  }else{if(z==='head'||!other.hp)tell(names()[z]);if(!other.hp){score++;other=player()}}
  }
  if(a==='swap'&&me.g!==prev){slot=1-slot;tell(guns[me.g][0])}
- if(a==='loot'){if(crate)pickup={...crate,b:now(),z};ground=null;lootAt=0;cue('swap');tell(z==='gun'?guns[me.g][0]:names()[z]);if(z==='ammo'){lowTold=false;toast(T('+1 BĂNG ĐẠN','+1 MAGAZINE'),'good')}else if(z==='heal')toast(T('+ MÁU','+ HEALTH'),'good');else if(z==='gun')toast(T('SÚNG MỚI: ','NEW GUN: ')+guns[me.g][0],'good');if(z==='gun')swapAt=Date.now()}
+ if(a==='loot'){if(crate)pickup={...crate,b:now(),z};ground=null;lootAt=0;cue('swap');tell(z==='gun'?guns[me.g][0]:names()[z]);if(z==='ammo'){lowTold=false;toast(T('+1 BĂNG ĐẠN','+1 MAGAZINE'),'good')}else if(z==='heal')toast(T('+ MÁU','+ HEALTH'),'good');else if(z==='gun')toast(T('SÚNG MỚI: ','NEW GUN: ')+guns[me.g][0],'good');if(z==='gun'){oldGun=prev;swapAt=Date.now();inspectAt=0}}
  if(me.n===0&&!empty)empty=Date.now()
 }
 function dist(x,y,a,b){let u=b[0]-a[0],v=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*u+(y-a[1])*v)/(u*u+v*v||1)));return Math.hypot(x-a[0]-u*t,y-a[1]-v*t)}
@@ -1256,15 +1273,21 @@ function frameBody(){
  if(online&&held&&guns[me.g][5]&&me.n&&t>=me.t)action('fire')
  if(me.n)empty=0
  else if(empty&&me.res&&d-empty>1000)action('load')
- const f=feel.recoil(me.g,d-fx)*(!online&&profile.kit.grip?.65:1),load=Math.max(0,(me.r-t)/(me.duration||950)),sw=Math.max(0,1-(d-swapAt)/350)
+ const f=feel.recoil(me.g,d-fx)*(!online&&profile.kit.grip?.65:1),load=Math.max(0,(me.r-t)/(me.duration||950)),swapProgress=Math.min(1,(d-swapAt)/330)
+ const sw=Math.sin(Math.PI*swapProgress)**2
+ const shown=swapProgress<.5?oldGun:me.g
+ const inspect=zoom===1&&!load&&!sw?Math.sin(Math.PI*Math.min(1,(d-inspectAt)/1450))**2:0
  const [swayX,swayY]=feel.inertia(d,yaw,pitch,zoom)
  // Real 3D guns once loaded; aiming down sights shows only the sight ring.
  // Real 3D guns: at the hip, or raised to the eye when aiming (the gun's own sight is the reticle).
- const aim=realReady()?aiming():{ads:0},scoped=zoom>1&&aim.kind==='scope'&&aim.ads>.92
- let origin=realReady()?(scoped?[w/2,h/2]:realGun(ctx,w,h,me.g,f*(zoom>1?.6:1),load,sw,d,zoom,ax,ay,swayX,swayY)):viewModel(ctx,w,h,me.g,f,load,sw,d,zoom,ax,ay,swayX,swayY)
+ const aim=realReady()?aiming():{ads:0},scoped=zoom>1&&!load&&!sw&&aim.kind==='scope'&&aim.ads>.92
+ const fallback=!realReady()&&inspect>.001
+ if(fallback){ctx.save();ctx.translate(w*.5,h*.7);ctx.rotate(-inspect*.38);ctx.translate(-w*(.5+.08*inspect),-h*(.7+.1*inspect))}
+ let origin=realReady()?(scoped?[w/2,h/2]:realGun(ctx,w,h,shown,f*(zoom>1?.6:1),load,sw,d,zoom,ax,ay,swayX,swayY,inspect)):viewModel(ctx,w,h,shown,f,load,sw,d,zoom,ax,ay,swayX,swayY)
+ if(fallback)ctx.restore()
  if(scoped)scopeView(f)
  if(!origin){origin=[w*.55,h*.67]
- if(zoom===1||load)origin=fps(ctx,w,h,me.g,f,Math.sin(load*Math.PI),sw,d)
+ if(zoom===1||load)origin=fps(ctx,w,h,shown,f,Math.sin(load*Math.PI),sw,d)
  else ring(w/2,h/2,h*.38,'#081421cc',7)}
  feel.effects(ctx,w,h,d,origin,zoom)
  // Laser sight: a thin green beam from the muzzle to the aim point, brighter near the gun.
