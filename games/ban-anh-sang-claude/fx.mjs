@@ -80,7 +80,7 @@ export function draw(c,w,h){
   c.beginPath();c.arc(s.x,s.y,s.r*Math.sqrt(u),0,6.283);c.stroke()
  }
  const f=(t-flashAt)/160
- if(f<1&&flash.s){c.globalAlpha=flash.s*(1-f);c.fillStyle=flashColor;c.fillRect(0,0,w,h)}
+ if(f<1&&flash.s){c.globalAlpha=flash.s*(1-f);c.fillStyle=flashColor;c.fillRect(-w-h,-w-h,3*(w+h),3*(w+h))}
  c.restore()
 }
 

@@ -131,6 +131,7 @@ function missions(){
 }
 let campaign=true,wave=1,fleet=[],attacker=null,intermission=0,victory=false
 import * as feel from './feedback.mjs?v=c48'
+import * as sway from './sway.mjs?v=c58'
 let muted=localStorage.photonMuted==='1',stats,droneSide=0
 function cue(name,g,pan){if(!muted)feel.play(ac,name,g,pan,!online&&profile.kit.silencer,!online&&profile.kit.fast)}
 function confirmHit(target){
@@ -146,9 +147,9 @@ import {weapon} from './gun.mjs'
 const $=id=>document.getElementById(id),video=document.querySelector('video'),cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),box=document.querySelector('article')
 let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=false,me,other,code='',key,rev=-1,start=0,offset=0,pose=null,seen=0,model,stream,loop,busy=false,fx=0,hurt=0,msg=0,w,h,ax,ay,score=0,ac,epoch=0,failures=0
 import {viewModel} from './rig.mjs?v=162'
-import * as vfx from './fx.mjs?v=c55'
+import * as vfx from './fx.mjs?v=c58'
 import * as music from './music.mjs?v=c1'
-import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming,resetPose} from './fpv.mjs?v=c57'
+import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming,resetPose} from './fpv.mjs?v=c58'
 realLoad()
 import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
@@ -318,7 +319,7 @@ async function duel(join){expand();
 }
 $('join').onclick=(e,pre='')=>{modal('<input inputmode="numeric" maxlength="6" placeholder="000000" value="'+pre+'"><button class="primary" id="go">'+T('Vào phòng','Join room')+'</button>');$('go').onclick=()=>{code=box.querySelector('input').value.trim();if(/^\d{6}$/.test(code))coopOk?coopEnter('join',0,code):duel(true);else box.querySelector('input').style.borderColor='coral'}}
 $('create').onclick=host
-$('guide').onclick=()=>modal('<h2>'+T('Điều khiển','Controls')+'</h2><p>'+T('Cầm dọc hoặc ngang. Có thể xoay máy giữa trận. Chạm bia để tập bắn. Cho phép chuyển động, xoay thử rồi săn drone theo mũi tên vàng. Bắn lõi sáng gây sát thương gấp đôi. Drone đỏ sắp bắn, nghiêng máy hoặc chạm NÉ. Đứng tại chỗ, tránh cầu thang và xe cộ.','Play upright or sideways. Rotate at any time. Tap targets to practice. Allow motion, test your turn and follow the amber arrow. Hit the glowing core for double damage. Tilt or tap DODGE when a drone turns red. Stay still away from stairs and traffic.')+'</p><p>'+T('Giữ BẮN với VECTOR. Giữ ⇄ để xem súng khi chơi đơn. Chạm ⇄ để chuyển, bấm NẠP để nạp đạn. Chạm vật phẩm hoặc ngắm 0,7 giây. Thùng súng thay khẩu đang cầm. Khi đấu mạng, chạm trực tiếp vào vật phẩm.','Hold ⇄ to inspect in solo play. Hold FIRE with VECTOR. Tap ⇄ to switch, tap LOAD to reload. Tap a crate or aim at it for 0.7s. A new gun replaces the active one. In multiplayer, tap the item.')+'</p><p>'+T('Đấu 1v1 bằng mã 6 số. AI ước lượng vùng trúng. Trúng đầu mất 100 máu.','Join a duel with six digits. AI estimates hit zones. Headshots deal 100.')+'</p><p><b>🤝 '+T('Cùng săn drone','Co-op hunt')+'</b><br>'+T('Tạo phòng → Cùng săn drone (2–4 người), gửi mã cho bạn. Cả đội qua từng đợt cùng nhau, boss có máu chung nên càng đông bắn càng nhanh. Ai gục thì đồng đội hạ 3 drone để cứu.','Host → Co-op hunt (2–4 players) and share the code. The team clears each wave together and bosses share one health bar. If you go down, teammates revive you with 3 kills.')+'</p><p><b>🎬 Clip</b><br>'+T('Bật “Quay clip khoảnh khắc” trước trận: game tự giữ đoạn ~12 giây hay nhất để bạn lưu hoặc đăng TikTok, Zalo.','Turn on the clip option before a hunt: the game keeps your best ~12 seconds to save or post.')+'</p><p><b>📌 '+T('Ghi đối thủ','Mark opponent')+'</b><br>'+T('Khi đông người, ngắm vào đối thủ rồi bấm 📌 một lần để game nhớ quần áo người đó. Tâm ngắm sẽ hiện ĐỐI THỦ (đỏ) hoặc KHÔNG PHẢI ĐỐI THỦ (xám, bắn không tính). Nhiều đối thủ thì ngắm từng người và bấm thêm. Giữ 📌 1 giây để xoá. Nên mặc áo khác màu nhau.','With other people around, aim at your opponent and tap 📌 once so the game remembers their clothes. The crosshair shows OPPONENT (red) or NOT A TARGET (grey, shots don\'t count). Tap again for each opponent. Hold 📌 for 1s to clear. Wear different coloured tops.')+'</p>')
+$('guide').onclick=()=>modal('<h2>'+T('Điều khiển','Controls')+'</h2><p>'+T('Cầm dọc hoặc ngang. Có thể xoay máy giữa trận. Chạm bia để tập bắn. Cho phép chuyển động, xoay thử rồi săn drone theo mũi tên vàng. Bắn lõi sáng gây sát thương gấp đôi. Drone đỏ sắp bắn, nghiêng máy hoặc chạm NÉ. Đứng tại chỗ, tránh cầu thang và xe cộ.','Play upright or sideways. Rotate at any time. Tap targets to practice. Allow motion, test your turn and follow the amber arrow. Hit the glowing core for double damage. Tilt or tap DODGE when a drone turns red. Stay still away from stairs and traffic.')+'</p><p><b>'+T('Ngó nghiêng','Leaning')+'</b><br>'+T('Khi chơi 360° bằng camera, nghiêng điện thoại sang trái hoặc phải như ngó qua góc tường: súng nghiêng theo tay, quái vẫn đứng thẳng trên nền nhà. Nghiêng mạnh lúc có báo đỏ là né đòn.','In 360° camera mode, tilt the phone left or right as if peeking round a corner: the gun leans with you while enemies stay upright in the room. A strong tilt during a red warning dodges.')+'</p><p>'+T('Giữ BẮN với VECTOR. Giữ ⇄ để xem súng khi chơi đơn. Chạm ⇄ để chuyển, bấm NẠP để nạp đạn. Chạm vật phẩm hoặc ngắm 0,7 giây. Thùng súng thay khẩu đang cầm. Khi đấu mạng, chạm trực tiếp vào vật phẩm.','Hold ⇄ to inspect in solo play. Hold FIRE with VECTOR. Tap ⇄ to switch, tap LOAD to reload. Tap a crate or aim at it for 0.7s. A new gun replaces the active one. In multiplayer, tap the item.')+'</p><p>'+T('Đấu 1v1 bằng mã 6 số. AI ước lượng vùng trúng. Trúng đầu mất 100 máu.','Join a duel with six digits. AI estimates hit zones. Headshots deal 100.')+'</p><p><b>🤝 '+T('Cùng săn drone','Co-op hunt')+'</b><br>'+T('Tạo phòng → Cùng săn drone (2–4 người), gửi mã cho bạn. Cả đội qua từng đợt cùng nhau, boss có máu chung nên càng đông bắn càng nhanh. Ai gục thì đồng đội hạ 3 drone để cứu.','Host → Co-op hunt (2–4 players) and share the code. The team clears each wave together and bosses share one health bar. If you go down, teammates revive you with 3 kills.')+'</p><p><b>🎬 Clip</b><br>'+T('Bật “Quay clip khoảnh khắc” trước trận: game tự giữ đoạn ~12 giây hay nhất để bạn lưu hoặc đăng TikTok, Zalo.','Turn on the clip option before a hunt: the game keeps your best ~12 seconds to save or post.')+'</p><p><b>📌 '+T('Ghi đối thủ','Mark opponent')+'</b><br>'+T('Khi đông người, ngắm vào đối thủ rồi bấm 📌 một lần để game nhớ quần áo người đó. Tâm ngắm sẽ hiện ĐỐI THỦ (đỏ) hoặc KHÔNG PHẢI ĐỐI THỦ (xám, bắn không tính). Nhiều đối thủ thì ngắm từng người và bấm thêm. Giữ 📌 1 giây để xoá. Nên mặc áo khác màu nhau.','With other people around, aim at your opponent and tap 📌 once so the game remembers their clothes. The crosshair shows OPPONENT (red) or NOT A TARGET (grey, shots don\'t count). Tap again for each opponent. Hold 📌 for 1s to clear. Wear different coloured tops.')+'</p>')
 const icon=path=>'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
 const fireIcon=icon('M5 22L17 10L22 15L10 27ZM19 8Q23 3 29 3Q29 9 24 13ZM4 25L7 28M3 16L11 8M16 29L24 21')
 const reloadIcon=icon('M26 12A11 11 0 1 0 26 21M26 4V12H18M14 13L16 10L18 13V21H14Z')
@@ -328,7 +329,7 @@ let nextPing=0,verticalTrim=0
 const showControls=$('guide').onclick
 $('guide').onclick=()=>{
  showControls()
- box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.9.4</small>')
+ box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v3.0</small>')
  const button=document.createElement('button')
  const label=T('♫ Nghe thử trận đấu','♫ Preview battle audio')
  button.textContent=label
@@ -409,6 +410,16 @@ if(window.PHOTON_STATIC){
  }).catch(()=>{})
 }
 let rotatingUntil=0
+let body={x:0,y:0,roll:0,bob:0,lean:0,tilt:0}
+sway.listen()
+// Over the camera, targets stand up with the real room: when the phone leans, they do not.
+const worldTilt=()=>video.srcObject?body.tilt:0
+function inWorld(draw){
+ const a=worldTilt()
+ if(!a)return draw()
+ ctx.save();ctx.translate(w/2,h/2);ctx.rotate(a);ctx.translate(-w/2,-h/2)
+ try{draw()}finally{ctx.restore()}
+}
 const bank=d=>innerHeight>innerWidth?d.side:d.roll
 function motion(e){
  if(!calibrating&&(!active||control!=='gyro'||source!=='pose'))return
@@ -505,7 +516,7 @@ async function probe(camera,which='pose'){
  }catch{if(id===epoch){stop();modal('<p>'+T('Chưa mở được camera. Thử xoay trong cảnh giả lập.','Camera unavailable. Try the virtual arena.')+'</p><button id=virtual>360°</button>')}return}
  }
  if(id!==epoch)return
- calibrating=true
+ calibrating=true;sway.listen()
  window.addEventListener('deviceorientation',motion)
  window.addEventListener('devicemotion',track)
  calibrate(camera,permission,which)
@@ -590,7 +601,7 @@ function begin(){
  try{if(ac)ac.clip=ac.createMediaStreamDestination();reel=record(cv,video,ac?.clip)}catch{if(ac)ac.clip=null;recording=false;tell(T('Không thể quay','Cannot record'))}
  }
  vfx.clear();if(!muted&&!online){openAudio();music.start(ac,null)}
- {const tk=horde?'tipsZ':'tips';if(!online&&mode==='drone'&&!profile[tk]){profile[tk]=1;save();const tips=horde?[T('Kéo màn hình để xoay, đưa zombie vào tâm ngắm','Drag to turn, put the zombie in the crosshair'),T('Bấm BẮN • nhắm vào đầu để x2 sát thương','Tap FIRE • aim at the head for 2× damage'),T('Áp sát bấm ĐẨY • Báo đỏ bấm NÉ','PUSH up close • DODGE on red')]:[T('Kéo màn hình để xoay, đưa drone vào tâm ngắm','Drag to turn, put the drone in the crosshair'),T('Bấm BẮN • nhắm vào lõi sáng để x2 sát thương','Tap FIRE • aim at the glowing core for 2× damage'),T('Thấy cảnh báo đỏ thì bấm NÉ','PUSH up close • DODGE on red')];tips.forEach((m,i)=>setTimeout(()=>{if(active)tell(m),msg=Date.now()+2600},300+i*3000))}}
+ {const tk=horde?'tipsZ':'tips';if(!online&&mode==='drone'&&!profile[tk]){profile[tk]=1;save();const tips=horde?[control==='touch'?T('Kéo màn hình để xoay, đưa zombie vào tâm ngắm','Drag to turn, put the zombie in the crosshair'):T('Xoay người, đưa zombie vào tâm ngắm','Turn around, put the zombie in the crosshair'),T('Bấm BẮN • nhắm vào đầu để x2 sát thương','Tap FIRE • aim at the head for 2× damage'),T('Áp sát bấm ĐẨY • Báo đỏ bấm NÉ','PUSH up close • DODGE on red')]:[T('Kéo màn hình để xoay, đưa drone vào tâm ngắm','Drag to turn, put the drone in the crosshair'),T('Bấm BẮN • nhắm vào lõi sáng để x2 sát thương','Tap FIRE • aim at the glowing core for 2× damage'),T('Thấy cảnh báo đỏ thì bấm NÉ','PUSH up close • DODGE on red')];tips.forEach((m,i)=>setTimeout(()=>{if(active)tell(m),msg=Date.now()+2600},300+i*3000))}}
  expiry=campaign?Infinity:Date.now()+90000;if(mode==="drone")spawn();lastFrame=Date.now();frame()
 }
 // At most one downgrade per match. Avoid oscillation and repeated GPU reallocations.
@@ -843,10 +854,10 @@ function blocked(why,left){
 }
 function screenName(){return active?'trận '+mode:!$('panel').hidden?'menu: '+(box.querySelector('h2')?.textContent||'').slice(0,24):'màn hình chính'}
 {let last=performance.now();setInterval(()=>{const n=performance.now(),gap=n-last-500;last=n
- if(gap>1200&&!document.hidden){const r={s:Math.round(gap/100)/10,w:screenName(),v:'2.9.4',t:new Date().toLocaleTimeString().slice(0,5),fps:diag.fps,g3:realReady()?'ok':'off'};diag.stall=r;try{localStorage.photonStall=JSON.stringify(r)}catch{}}},500)}
+ if(gap>1200&&!document.hidden){const r={s:Math.round(gap/100)/10,w:screenName(),v:'3.0',t:new Date().toLocaleTimeString().slice(0,5),fps:diag.fps,g3:realReady()?'ok':'off'};diag.stall=r;try{localStorage.photonStall=JSON.stringify(r)}catch{}}},500)}
 function stallText(){try{const r=diag.stall||JSON.parse(localStorage.photonStall||'null');return r?'Đơ gần nhất: '+r.s+'s · '+r.w+' · '+r.t+' · 3D '+r.g3+' · '+r.v:''}catch{return ''}}
 function diagText(){
- return (stallText()?stallText()+'<br>':'')+'v2.9.4 · fps '+diag.fps+' · 3D '+(realReady()?'ok':'off')+' · restarts '+diag.restarts+(diag.last?' · blocked '+diag.last:'')+(diag.errors.length?'<br>'+diag.errors.slice(-3).join('<br>'):'')
+ return (stallText()?stallText()+'<br>':'')+'v3.0 · fps '+diag.fps+' · 3D '+(realReady()?'ok':'off')+' · restarts '+diag.restarts+(diag.last?' · blocked '+diag.last:'')+(diag.errors.length?'<br>'+diag.errors.slice(-3).join('<br>'):'')
 }
 // Watchdog: if the game loop stopped while playing, start it again.
 setInterval(()=>{if(active&&!pauseAt&&!document.hidden&&diag.lastFrame&&performance.now()-diag.lastFrame>1500){diag.restarts++;cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}},1000)
@@ -1102,7 +1113,7 @@ function drones(t){
  if(intermission){
  feel.stopEngine()
  $('hint').textContent='';$('dodge').hidden=true
- drawCorpses();debris(t);return
+ inWorld(()=>{drawCorpses();debris(t)});return
  }
  for(const b of fleet)(horde?walker:locate)(b,t,yaw,pitch,w,h,zoom)
  bot=selectTarget(fleet);other=bot
@@ -1149,10 +1160,12 @@ function drones(t){
  attacker=null;left=Infinity
  }
  $('radar').hidden=true;$('dodge').hidden=false;$('dodge').classList.toggle('idle',left>warningMs||!!attacker?.avoided)
-drawCorpses()
+const lean=worldTilt()
+ inWorld(()=>{
+ drawCorpses()
  for(const b of fleet.slice().sort((a,b)=>a.scale-b.scale)){
  const {x,y,behind,scale}=b
- if(behind||x< -80*scale||x>w+80*scale||y< -65*scale||y>h+65*scale)continue
+ if(behind||(lean?Math.hypot(x-w/2,y-h/2)>Math.hypot(w,h)/2+80*scale:x< -80*scale||x>w+80*scale||y< -65*scale||y>h+65*scale))continue
  const alert=b===attacker&&left<=warningMs&&!b.avoided
  if(horde)monster(ctx,b,t,alert)
  else drawShip(ctx,b,t,alert)
@@ -1173,21 +1186,22 @@ drawCorpses()
  line([x-26,top],[x-26+52*b.hp/b.life,top],3,b.color)
  }
  }
+ })
  // Danger vignette: the screen edges bleed red as zombies get close, pulsing like a heartbeat.
  if(horde){const near=Math.min(...fleet.map(b=>b.distance??9));const k=Math.max(0,Math.min(1,(3.4-near)/2))
   if(k>0){const beat=.75+.25*Math.max(0,Math.sin(Date.now()/150))**8,g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.32,w/2,h/2,Math.max(w,h)*.75)
    g.addColorStop(0,'#ff000000');g.addColorStop(1,'rgba(150,0,0,'+(.5*k*beat).toFixed(3)+')');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}}
- if(left<=warningMs)incoming(ctx,attacker,left,w,h)
+ if(left<=warningMs)inWorld(()=>incoming(ctx,attacker,left,w,h))
  const {delta,x,y,outside,behind}=bot
  {const n=Date.now();if(outside){if(!outSince)outSince=n;if(n-outSince>2600&&n-viewTold>9000){viewTold=n;toast(horde?T('GIỮ ZOMBIE TRONG KHUNG HÌNH','KEEP THE ZOMBIE IN VIEW'):T('GIỮ MỤC TIÊU TRONG KHUNG HÌNH','KEEP THE TARGET IN VIEW'))}}else outSince=0}
  if(outside){
  if(!missing&&t>nextPing){ping(delta);nextPing=t+1200}
- const a=behind?(delta>0?0:Math.PI):Math.atan2(y-ay,x-ax)
+ const a=behind?(delta>0?0:Math.PI):Math.atan2(y-ay,x-ax)+lean
  {const danger=attacker===bot,pulse=.75+.25*Math.sin(t/140),R=Math.min(w,h),ex=ax+Math.cos(a)*(w/2-R*.11),ey=ay+Math.sin(a)*(h/2-R*.2),s=R*.045*pulse+10
  ctx.save();ctx.translate(ex,ey);ctx.rotate(a);ctx.shadowColor=danger?'#ff3b2f':'#ffcf4a';ctx.shadowBlur=16;ctx.fillStyle=danger?'#ff5a3c':'#ffd564';ctx.strokeStyle='#1a0e04cc';ctx.lineWidth=3
  ctx.beginPath();ctx.moveTo(s,0);ctx.lineTo(-s*.65,-s*.72);ctx.lineTo(-s*.3,0);ctx.lineTo(-s*.65,s*.72);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore()}
  }
- debris(t)
+ inWorld(()=>debris(t))
  $('dodge').disabled=t<evade;$('dodge').textContent=t<evade?Math.ceil((evade-t)/1000)+'s':T('NÉ','DODGE')
  let guide=''
  const degrees=Math.round(Math.abs(delta))
@@ -1316,13 +1330,16 @@ function frameBody(){
  }
  }
  ctx.clearRect(0,0,w,h)
+ body=sway.update(d,yaw,pitch,zoom)
  if(mode!=='range'){ax=w/2;ay=h/2}
  if(online){try{detect()}catch{stop();modal(T('AI bị gián đoạn. Hãy mở lại phòng.','AI stopped. Reopen the room.'));return}}
  else if(mode==='drone'){autoLight();drones(d)}
  else range()
  const canPush=d-pushAt>=2200&&d>=locked&&t>=me.r&&!!nearZombie()
  if($('push').hidden===canPush)$('push').hidden=!canPush
- supplies(t)
+ inWorld(()=>supplies(t))
+ // Taps arrive in screen coordinates.
+ if(crate&&worldTilt()){const a=worldTilt(),x=crate.x-w/2,y=crate.y-h/2;crate={x:w/2+x*Math.cos(a)-y*Math.sin(a),y:h/2+x*Math.sin(a)+y*Math.cos(a)}}
  if(pickup){
  const u=(t-pickup.b)/320
  if(u>=1)pickup=null
@@ -1340,14 +1357,14 @@ function frameBody(){
  const sw=swapProgress<1?Math.sin(Math.PI*swapProgress)**2:lower
  const shown=swapProgress<.5?oldGun:me.g
  const inspect=zoom===1&&!load&&!sw&&d-inspectAt<1500?Math.min(1,1.35*Math.sin(Math.PI*(d-inspectAt)/1500)**2):0
- const [swayX,swayY]=feel.inertia(d,yaw,pitch,zoom)
+ const swayX=body.x,swayY=body.y
  // Real 3D guns once loaded; aiming down sights shows only the sight ring.
  // Real 3D guns: at the hip, or raised to the eye when aiming (the gun's own sight is the reticle).
  const aim=realReady()?aiming():{ads:0},scoped=zoom>1&&!load&&!sw&&aim.kind==='scope'&&aim.ads>.92
  const thrust=pushPhase<.62?Math.sin(Math.PI*pushPhase/.62)**2:0
  const fallback=!realReady()&&(inspect>.001||thrust>.001)
  if(fallback){ctx.save();ctx.translate(w*(.5-.08*thrust),h*(.7-.13*thrust));ctx.rotate(-inspect*.38);ctx.translate(-w*(.5+.08*inspect),-h*(.7+.1*inspect))}
- let origin=realReady()?(scoped?[w/2,h/2]:realGun(ctx,w,h,shown,f*(zoom>1?.6:1),load,sw,d,zoom,ax,ay,swayX,swayY,inspect,thrust,lowDetail)):viewModel(ctx,w,h,shown,f,load,sw,d,zoom,ax,ay,swayX,swayY)
+ let origin=realReady()?(scoped?[w/2,h/2]:realGun(ctx,w,h,shown,f*(zoom>1?.6:1),load,sw,d,zoom,ax,ay,swayX,swayY,inspect,thrust,lowDetail,body)):viewModel(ctx,w,h,shown,f,load,sw,d,zoom,ax,ay,swayX,swayY)
  if(fallback)ctx.restore()
  if(scoped)scopeView(f)
  if(!origin){origin=[w*.55,h*.67]

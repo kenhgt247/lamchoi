@@ -6,7 +6,7 @@
 import * as THREE from './vendor/three.module.min.js'
 import {dress} from './gloves.mjs?v=c57'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
-import {muzzle as flashAt} from './fx.mjs?v=c55'
+import {muzzle as flashAt} from './fx.mjs?v=c58'
 
 // Per gun: file, hip placement (view space, metres / radians), right-hand grip (weapon space).
 // grip.pos = wrist, grip.fingers = direction of the straight fingers, grip.thumb = thumb side.
@@ -14,8 +14,10 @@ export const FP={
  shoulder:[0.2,-0.26,0.18],       // right shoulder in view space (arm root follows the gun)
  // Screen shape: a tall phone sees much more above and below than a wide one (same horizontal
  // framing), so each orientation moves the gun and the shoulder (metres, view space).
- portrait:{move:[0.04,-0.16,-0.21],shoulder:[0.02,-0.29,-0.05],size:.68},
- landscape:{move:[0.2,-0.12,-0.33],shoulder:[0.17,-0.17,-0.2],size:.66},
+ // arm: direction the left forearm leaves the hand (armMag: while handling a magazine);
+ // twist: rolls that forearm so the watch faces the player.
+ portrait:{move:[0.03,-0.14,-0.2],shoulder:[0.02,-0.29,-0.05],size:.72,arm:[-.4,-.9,-.15],armMag:[-.6,-.78,.1],twist:2.1},
+ landscape:{move:[0.13,-0.085,-0.21],shoulder:[0.17,-0.17,-0.05],size:.86,arm:[-.4,-.8,.3],armMag:[-.85,-.5,.3],twist:3.9},
  reachL:.82,                       // shorter left reach: elbow bends instead of a long straight arm
  lensP:1.15,                       // portrait viewmodel lens (x screen width)
  converge:6,                       // metres: where the barrel crosses the line of sight
@@ -244,6 +246,7 @@ function reach(s,H,gripW,fingersW,thumbW){
  const E=S.clone().add(d.clone().multiplyScalar(cos*a)).add(side.multiplyScalar(sin*a))
  aim(bone('UpperArm'),wp(bone('UpperArm')),wp(bone('LowerArm')),E.clone().sub(S))
  aim(bone('LowerArm'),wp(bone('LowerArm')),wp(bone('Wrist')),T.clone().sub(E))
+ if(s==='L'&&twistL)rotateWorld(bone('LowerArm'),new THREE.Quaternion().setFromAxisAngle(T.clone().sub(E).normalize(),twistL))
  // Hand frame: fingers (wrist -> middle knuckle) and thumb side (pinky -> index knuckle).
  const W=wp(bone('Wrist')),f0=wp(bone('Middle1')).sub(W),t0=wp(bone('Index1')).sub(wp(bone('Pinky1')))
  _q2.setFromRotationMatrix(frame(fingersW,thumbW).multiply(frame(f0,t0).transpose()))
@@ -265,18 +268,21 @@ function slide(U,T,k){
  if(gap.length()<=max)return
  U.parent.updateMatrixWorld(true);U.position.copy(U.parent.worldToLocal(S.add(gap.setLength(gap.length()-max))));U.updateMatrixWorld(true)
 }
+let twistL=0                         // rolls the forearm so the watch faces the player
+function placeShoulder(U,at){U.parent.updateMatrixWorld(true);U.position.copy(U.parent.worldToLocal(at.clone()));U.updateMatrixWorld(true)}
 // Aim down sights: 0 = hip, 1 = looking through the gun's own sight (eased over ~0.18 s).
 let ads=0,adsTime=0
 export function resetPose(){dock();ads=adsTime=0}
 export function aiming(){return {ads,kind:adsKind}}
 let adsKind='iron'
 const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
+const STILL={roll:0,bob:0,lean:0}
 // Same signature as rig.viewModel. Returns the muzzle point on screen, or null when not ready.
-export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0,inspect=0,shove=0,lowDetail=false){
+export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0,inspect=0,shove=0,lowDetail=false,body=STILL){
  if(state!=='ready'){if(state==='idle')load();return null}
- try{return drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail)}catch(e){console.warn('fpv',e);return null}
+ try{return drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail,body)}catch(e){console.warn('fpv',e);return null}
 }
-function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail){
+function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail,body){
  if(!(w>1&&h>1))return null
  if(!FP.guns[g])g=0
  const G=FP.guns[g],gun=guns[g]
@@ -300,13 +306,13 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  const actionPose=Math.max(inspect,dip,shove)
  const latch=smooth((p-.74)/.055)-smooth((p-.795)/.065)
  holder.position.set(
-  O.move[0]+G.pos[0]+c*.0025-sx*.09-inspect*(portrait?.10:.21)-shove*.13-dip*(portrait?-.008+.135*smooth((p-.48)/.22):.145),
-  O.move[1]+G.pos[1]+b*.003-idleDrop*(1-actionPose)+dip*(portrait?.19:.17)-sw*.38-sy*.09+inspect*(portrait?.215:.19)+shove*.12-latch*.013,
+  O.move[0]+G.pos[0]+c*.0025+sx*.45-Math.sin(body.lean)*.028-inspect*(portrait?.10:.21)-shove*.13-dip*(portrait?-.008+.135*smooth((p-.48)/.22):.145),
+  O.move[1]+G.pos[1]+b*.003-idleDrop*(1-actionPose)+dip*(portrait?.19:.17)-sw*.38-sy*.4+body.bob-Math.abs(body.lean)*.012+inspect*(portrait?.215:.19)+shove*.12-latch*.013,
   O.move[2]+G.pos[2]+kick*.042-shove*.14+dip*.043+inspect*(portrait?-.09:.03))
  // The barrel points at a spot on the line of sight (FP.converge metres ahead), so on screen the
  // barrel, the laser and the crosshair line up. G.yaw/G.pitch only fine-tune when FP.converge is 0.
  let yawA=G.yaw,pitchA=G.pitch
- const rz0=G.roll+c*.009+sx*.8,size0=O.size||1
+ const rz0=G.roll+c*.009-body.roll*(1-smooth(ads)),size0=O.size||1
  if(FP.converge){
   // Solve in YXZ order, including the rolled bore offset above the grip.
   const P=holder.position,dz=FP.converge+P.z,up=G.muzzle[1]*size0
@@ -325,10 +331,13 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  if(ads>0&&G.sight){
   const S=G.sight,e=Math.atan2(S.front[1]-S.rear[1],S.rear[2]-S.front[2]),k=smooth(ads)
   const R=V(S.rear).applyEuler(new THREE.Euler(-e,0,0,'YXZ'))
-  const ax_=-R.x+sx*.01,ay_=-R.y-(S.drop||0)+b*.0006-dip*.02-sy*.01,az_=-S.relief*(h>w&&S.kind!=='iron'&&S.kind!=='low'?1.7:1)-R.z+kick*.018
+  const ax_=-R.x+sx*.01,ay_=-R.y-(S.drop||0)+b*.0006-dip*.02-sy*.01,az_=-S.relief*(S.kind==='iron'||S.kind==='low'?1:h>w?1.7:1.45)-R.z+kick*.018
   holder.position.lerp(new THREE.Vector3(ax_,ay_,az_),k)
   rx+=(-e+kick*.025-sy*.2-rx)*k;ry+=(-sx*.2-ry)*k;rz+=(0-rz)*k;size+=(1-size)*k
  }
+ // The barrel trails a turn; raising the gun to the eye swings it up through a short arc.
+ const arc=Math.sin(Math.PI*smooth(ads))*(ads<1?1:0),hip=1-smooth(ads)
+ rx-=sy*.9*hip;ry-=sx*1.1*hip;rz+=arc*.13;holder.position.y-=arc*.012
  holder.rotation.set(rx,ry,rz,'YXZ')
  holder.scale.setScalar(size)
  holder.updateMatrixWorld(true)
@@ -361,12 +370,18 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
    H.lerp(V([-.04,-.03-.09*Math.sin(p*Math.PI),-.05]),k)
   }
   const T=toW(H)
-  slide(bones.UpperArmL,T,G.left.reach||FP.reachL||.88)
+  twistL=O.twist||0
+  if(O.arm){
+   // The forearm runs from the hand straight off the nearest edge, elbow tucked, instead of
+   // stretching back to a far shoulder. It swings out to the side while handling a magazine.
+   const away=V(O.arm).lerp(V(O.armMag||O.arm),pose?pose.grasp:0).normalize()
+   placeShoulder(bones.UpperArmL,T.clone().addScaledVector(away,(bind.upper+bind.lower)*.95))
+  }else slide(bones.UpperArmL,T,G.left.reach||FP.reachL||.88)
   reach('L',G.left,T,dir(fingers.toArray()),dir(thumb.toArray()))
   if(inHand)carry(gun.mag,pose)
  }
  else bones.UpperArmL.scale.setScalar(1e-4)
- if(FP.cam){camera.position.set(...FP.cam);camera.lookAt(grip)}else{camera.position.set(0,0,0);camera.rotation.set(0,0,0)}
+ if(FP.cam){camera.position.set(...FP.cam);camera.lookAt(grip)}else{camera.position.set(0,0,0);camera.rotation.set(0,0,body.roll*(.45+.35*smooth(ads)))}
  renderer.render(scene,camera)
  const dx=h>w?-w*.0:0,dy=0
  ctx.drawImage(renderer.domElement,dx,dy,w,h)
