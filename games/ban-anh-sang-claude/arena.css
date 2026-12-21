@@ -275,3 +275,11 @@ html,body{overscroll-behavior:none}
 #toast.warn{border-color:#ff5a4a;color:#ffd7d2}
 #toast.good{border-color:#53e07a;color:#dfffe7}
 @media(orientation:landscape){#toast{top:calc(max(6px,env(safe-area-inset-top)) + 30px)}}
+
+#game #push{right:calc(var(--edge) + var(--r) + 18px);bottom:30%;color:#fff5d3;font:bold 12px Arial}
+#game #push:before{background:#833104ce;border:2px solid #ffcb69;box-shadow:0 0 12px #ff803050}
+#game #push:active{transform:scale(.94)}
+#game #swap{-webkit-touch-callout:none;user-select:none}
+@media(orientation:portrait){
+ #game #push{bottom:calc(var(--thumb) + var(--r) + 16px);right:calc(var(--edge) + var(--r) + 15px)}
+}
