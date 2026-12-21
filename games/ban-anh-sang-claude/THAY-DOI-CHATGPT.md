@@ -1,3 +1,47 @@
+# PHOTON 4.0 · So sánh với 3.0
+
+[Chơi thử riêng](https://photon-bac-gpt-c51.vnasking.chatgpt.site) · [Thay đổi trên GitHub](https://github.com/kenhgt247/lamchoi/compare/chatgpt-ban-anh-sang...chatgpt-ban-anh-sang-4) · [Nguồn mô hình và giấy phép](models/v4/CREDITS.md)
+
+Chọn M4A1 rồi giữ ⇄ để xem súng. Mục hướng dẫn hiển thị v4.0. Game tải mô hình theo khẩu được chọn và dùng bộ 3.0 trong lúc chờ hoặc khi tải lỗi.
+
+## M4A1 dọc · 390 × 844
+
+| Động tác | 3.0 | 4.0 |
+|---|---|---|
+| Cầm | ![Cầm 3](docs/photon3/m4-0.jpg) | ![Cầm 4](docs/photon4/m4-0.jpg) |
+| Ngắm | ![Ngắm 3](docs/photon3/m4-1.jpg) | ![Ngắm 4](docs/photon4/m4-1.jpg) |
+| Rút băng | ![Rút băng 3](docs/photon3/m4-2.jpg) | ![Rút băng 4](docs/photon4/m4-2.jpg) |
+| Lắp xong | ![Lắp xong 3](docs/photon3/m4-6.jpg) | ![Lắp xong 4](docs/photon4/m4-6.jpg) |
+| Hạ | ![Hạ 3](docs/photon3/m4-4.jpg) | ![Hạ 4](docs/photon4/m4-4.jpg) |
+| Xem | ![Xem 3](docs/photon3/m4-3.jpg) | ![Xem 4](docs/photon4/m4-3.jpg) |
+
+## Xem súng ngang · 844 × 390
+
+| Súng | 3.0 | 4.0 |
+|---|---|---|
+| AK-47 | ![AK-47 3](docs/photon3/gun-0.jpg) | ![AK-47 4](docs/photon4/gun-0.jpg) |
+| VECTOR | ![VECTOR 3](docs/photon3/gun-1.jpg) | ![VECTOR 4](docs/photon4/gun-1.jpg) |
+| MOSIN | ![MOSIN 3](docs/photon3/gun-2.jpg) | ![MOSIN 4](docs/photon4/gun-2.jpg) |
+| P38 | ![P38 3](docs/photon3/gun-3.jpg) | ![P38 4](docs/photon4/gun-3.jpg) |
+| SHOTGUN 500 | ![SHOTGUN 500 3](docs/photon3/gun-4.jpg) | ![SHOTGUN 500 4](docs/photon4/gun-4.jpg) |
+| M4A1 | ![M4A1 3](docs/photon3/gun-5.jpg) | ![M4A1 4](docs/photon4/gun-5.jpg) |
+| RPG-7 | ![RPG-7 3](docs/photon3/gun-6.jpg) | ![RPG-7 4](docs/photon4/gun-6.jpg) |
+
+**Giới hạn ảnh** — Dùng Three.js r179 để tính vị trí đỉnh lưới và mô phỏng khớp, rồi kết xuất bằng Blender Cycles trên CPU. Nền xám dùng cho tài liệu. Chất liệu và ánh sáng xấp xỉ, không có lớp giao diện, chấm ngắm hay hình từ camera. Chưa đo FPS, kiểm tra WebGL trên điện thoại thật hoặc thử lại đấu mạng và quay clip.
+
+## Phạm vi
+
+- Nhánh `chatgpt-ban-anh-sang-4` từ `c16c875`. Không đổi tên, thông số súng, bản đồ, luật chơi, máy chủ hay chế độ.
+- `models/v4/` chứa mô hình M4A1, AK-47 và Remington 870 cho ô shotgun. Bốn ô VECTOR, MOSIN, P38, RPG-7 dùng thân súng 3.0 với găng tay mới. Bộ găng và tư thế gốc lấy từ các mô hình cấp phép trong kho cktang88/3d-fps. Đã tách lưới tay cho những khẩu không trùng mẫu, đổi tông màu, dùng kính red dot riêng cho M4. Không nhập thư viện chuyển động Fab.
+- `field-rig.mjs` và `fpv.mjs` điều khiển tay theo hướng camera, chuyển động khi rút, hạ, ngắm, giật, xem và nạp. Băng rời theo xương điều khiển tay trái, tay đỡ shotgun đi theo tay kéo. `vendor/meshopt_decoder.module.js` giải nén lưới.
+- `duel.mjs`, `index.html`, `sw.js` dùng bản c55. Dung lượng toàn bộ thư mục mô hình mới khoảng 6,5 MiB, không tải tất cả khi cài bộ nhớ đệm.
+- `node --test *.test.mjs` đạt 11/11. `field-rig.test.mjs` giải mã bảy cấu hình, kiểm tra cổ tay ở 101 mốc nạp mỗi khẩu, băng theo tay và chuyển về kho súng. Node thay phần giải mã ảnh bằng đối tượng giả sau khi kiểm tra định dạng WebP. Tại khung cầm thường đã đo, M4 chiếm 29% chiều cao dọc, 27,9% ngang. Cả bảy khẩu đều trong khoảng 21,5–30%.
+
+---
+
+## Lịch sử bản 3.0
+
+
 # PHOTON 3.0 · Bộ tay và bảy khẩu súng
 
 [Chơi thử bản ChatGPT](https://photon-bac-gpt-c51.vnasking.chatgpt.site) · [So sánh với bản 2.9 của Thỏ](https://github.com/kenhgt247/lamchoi/compare/3752a087ca8f30d87ea2f3e3ed09695ff8dba3bb...chatgpt-ban-anh-sang)
