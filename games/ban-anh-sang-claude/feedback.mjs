@@ -245,9 +245,9 @@ export function effects(c,w,h,d,origin,zoom){
  const a=i*2.4+hit.t%17,r=11+(35+i*6)*Math.sqrt(u),x=Math.cos(a),y=Math.sin(a)
  stroke(x*r,y*r+u*u*31,x*(r+6),y*(r+6)+u*u*31,i%2?'#ffe9a0':color,1.65)
  }
- c.font='900 italic '+(hit.kill?24:18)+'px Arial';c.textAlign='center';c.lineWidth=3
- c.strokeStyle='#061225be';c.fillStyle=color
- const label='−'+hit.loss,X=36+u*15,Y=-23-u*54
+ c.globalAlpha=Math.min(1,(1-u)*3);c.font='900 '+(hit.kill||hit.critical?30:24)+'px system-ui,Arial';c.textAlign='left';c.lineWidth=4
+ c.strokeStyle='#05101ccc';c.fillStyle=hit.critical?'#ffd34d':'#ffffff'
+ const label=String(hit.loss),X=22+u*8,Y=22-u*30
  c.strokeText(label,X,Y);c.fillText(label,X,Y)
  c.restore()
  }

@@ -135,8 +135,8 @@ html,body{overscroll-behavior:none}
 #ammo i{mask:repeating-linear-gradient(0deg,#000 0 3px,transparent 3px 4px)}
 #you span,#ammo span{width:100%;background:#fff}
 #ammo small{font-size:11px}
-#game #zoom,#game #fire{bottom:12%}
-#game #reload,#game #swap,#game #dodge{bottom:max(39%,calc(12% + var(--r) + 13px))}
+#game #zoom,#game #fire{bottom:30%}
+#game #reload,#game #swap{bottom:calc(30% + var(--r) + 13px)}
 #game #swap{left:var(--edge)}
 #game #swap svg{width:calc(var(--r)*.64);height:calc(var(--r)*.32)}
 #game #swap small{font:700 13px/10px Arial}
@@ -268,3 +268,10 @@ html,body{overscroll-behavior:none}
 #panel article button,#panel article input,#panel article a,#panel article video,#panel article canvas,#panel article img{touch-action:pan-y}
 #panel article{touch-action:pan-y;-webkit-overflow-scrolling:touch}
 #panel #back{position:sticky;bottom:-18px;z-index:3;background:#16273d;border-color:#5febff88;box-shadow:0 -10px 16px #101d30;margin-top:4px}
+
+/* 2.8: small banner at the top, like +1 MAGAZINE / LOW AMMO */
+#toast{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 44px);transform:translate(-50%,-8px);opacity:0;z-index:7;pointer-events:none;padding:6px 14px 6px 12px;border-left:4px solid #5febff;background:#0b1622d9;color:#eaf6ff;font:800 italic 12px/1.2 system-ui,sans-serif;letter-spacing:.06em;white-space:nowrap;transition:opacity .2s,transform .2s}
+#toast.in{opacity:1;transform:translate(-50%,0)}
+#toast.warn{border-color:#ff5a4a;color:#ffd7d2}
+#toast.good{border-color:#53e07a;color:#dfffe7}
+@media(orientation:landscape){#toast{top:calc(max(6px,env(safe-area-inset-top)) + 30px)}}
