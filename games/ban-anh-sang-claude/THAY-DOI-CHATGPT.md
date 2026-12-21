@@ -1,4 +1,53 @@
-# Bắn Ánh Sáng · Bản so sánh ChatGPT
+# Bắn Ánh Sáng 2.9 · Tư thế tay và súng
+
+Nhánh `chatgpt-ban-anh-sang` đã cập nhật thẳng đến `c9d3a3e` trước khi chỉnh tư thế. [So sánh mã với Claude](https://github.com/kenhgt247/lamchoi/compare/claude-ban-anh-sang...chatgpt-ban-anh-sang).
+
+**Cách đọc ảnh** — Cột mẫu được tách từ tấm sáu tư thế của bố. Hai cột còn lại là khung kiểm thử CPU từ mô hình GLB, xương tay, góc nhìn và phép chiếu của `fpv.mjs`. Bấm ảnh để phóng to. Các ảnh chỉ nằm trong tài liệu, game không tải chúng.
+
+**Giới hạn** — Trình duyệt thử không có WebGL 2. Thỏ dùng Three.js r179 trên Node để tính tư thế rồi dựng hình bằng Blender Cycles trên CPU. Nền xám giúp nhìn khoảng trống. Ảnh bỏ qua lớp kính mờ, chấm đỏ và giao diện 2D, hiệu ứng nhuộm găng và ánh sáng WebGL. Chưa kiểm tra trực tiếp trên điện thoại, camera thật hay đo FPS.
+
+## Dọc · 390 × 844
+
+| Nhịp | Mẫu | AK | M4 |
+|---|---|---|---|
+| 01 · Cầm thường | ![ref Cầm thường](docs/poses/ref-01.jpg) | ![ak Cầm thường](docs/poses/ak-01-v.jpg) | ![m4 Cầm thường](docs/poses/m4-01-v.jpg) |
+| 02 · Ngắm | ![ref Ngắm](docs/poses/ref-02.jpg) | ![ak Ngắm](docs/poses/ak-02-v.jpg) | ![m4 Ngắm](docs/poses/m4-02-v.jpg) |
+| 03 · Rút băng sang trái | ![ref Rút băng sang trái](docs/poses/ref-03.jpg) | ![ak Rút băng sang trái](docs/poses/ak-03-v.jpg) | ![m4 Rút băng sang trái](docs/poses/m4-03-v.jpg) |
+| 04 · Đã lắp, vỗ thân súng | ![ref Đã lắp, vỗ thân súng](docs/poses/ref-04.jpg) | ![ak Đã lắp, vỗ thân súng](docs/poses/ak-04-v.jpg) | ![m4 Đã lắp, vỗ thân súng](docs/poses/m4-04-v.jpg) |
+| 05 · Hạ súng | ![ref Hạ súng](docs/poses/ref-05.jpg) | ![ak Hạ súng](docs/poses/ak-05-v.jpg) | ![m4 Hạ súng](docs/poses/m4-05-v.jpg) |
+| 06 · Xem súng | ![ref Xem súng](docs/poses/ref-06.jpg) | ![ak Xem súng](docs/poses/ak-06-v.jpg) | ![m4 Xem súng](docs/poses/m4-06-v.jpg) |
+
+## Ngang · 844 × 390
+
+| Nhịp | Mẫu | AK | M4 |
+|---|---|---|---|
+| 01 · Cầm thường | ![ref Cầm thường](docs/poses/ref-01.jpg) | ![ak Cầm thường](docs/poses/ak-01-h.jpg) | ![m4 Cầm thường](docs/poses/m4-01-h.jpg) |
+| 02 · Ngắm | ![ref Ngắm](docs/poses/ref-02.jpg) | ![ak Ngắm](docs/poses/ak-02-h.jpg) | ![m4 Ngắm](docs/poses/m4-02-h.jpg) |
+| 03 · Rút băng sang trái | ![ref Rút băng sang trái](docs/poses/ref-03.jpg) | ![ak Rút băng sang trái](docs/poses/ak-03-h.jpg) | ![m4 Rút băng sang trái](docs/poses/m4-03-h.jpg) |
+| 04 · Đã lắp, vỗ thân súng | ![ref Đã lắp, vỗ thân súng](docs/poses/ref-04.jpg) | ![ak Đã lắp, vỗ thân súng](docs/poses/ak-04-h.jpg) | ![m4 Đã lắp, vỗ thân súng](docs/poses/m4-04-h.jpg) |
+| 05 · Hạ súng | ![ref Hạ súng](docs/poses/ref-05.jpg) | ![ak Hạ súng](docs/poses/ak-05-h.jpg) | ![m4 Hạ súng](docs/poses/m4-05-h.jpg) |
+| 06 · Xem súng | ![ref Xem súng](docs/poses/ref-06.jpg) | ![ak Xem súng](docs/poses/ak-06-h.jpg) | ![m4 Xem súng](docs/poses/m4-06-h.jpg) |
+
+## Những điểm thay đổi
+
+- **Cầm và ngắm** trong `fpv.mjs` giữ góc phải dưới, hiệu chỉnh độ cao theo màn hình và tính hướng nòng theo độ nghiêng cùng tỉ lệ mô hình. AK dùng thước ngắm cơ. VECTOR giảm độ đục của kính. M4 gắn thêm vành red dot 3D rỗng trên mô hình hiện có. MOSIN dùng vòng ngắm nhỏ trong `duel.mjs` và để hở vùng xung quanh.
+- **Nạp** trong `fpv.mjs` dùng băng có sẵn của AK, VECTOR và M4. Từ 16% đến 70% thời gian nạp, băng là con của xương `WristL`. Cổ tay rút, xoay ra trái, đổi sang bản sao dùng chung hình học rồi đẩy vào ổ. Tay vỗ thân súng và về vị trí đỡ. Ảnh 03 và 04 lấy ở 45% và 79,5%. Nhịp chạy theo đồng hồ nạp hiện có, mặc định 950 ms hoặc 760 ms khi có nâng cấp nạp nhanh. Không đặt lại thông số súng.
+- **Hạ và xem** trong `duel.mjs` và `fpv.mjs` dùng nhịp đổi 330 ms, thêm nhịp hạ sau ĐẨY. Giữ ⇄ để xem trong 1,5 giây. Bắn hoặc nạp ngắt động tác xem.
+- **Bộ nhớ đệm** dùng `c53` trong `index.html`, `duel.mjs` và `sw.js`.
+
+## Kiểm tra
+
+| Chiều cao từ mép dưới tới điểm cao nhất lúc cầm thường | AK | M4 |
+|---|---:|---:|
+| Dọc | 28,7% | 28,7% |
+| Ngang | 29,1% | 27,5% |
+
+Đo trên đỉnh lưới chiếu vào khung hình, ở một nhịp thở đứng yên. Kiểm tra 101 mốc mỗi lượt nạp trên AK, VECTOR và M4 ở hai chiều, gồm quan hệ cha con với xương, ma trận tương đối cố định khi cầm, đổi băng và trả về ổ. Kiểm tra trục nòng cắt đường tâm ở 6 m khi về tư thế thường. Cả 8 kiểm thử trong `combat.test.mjs` đều đạt. Chưa thử lại toàn bộ chế độ trực tuyến trên máy thật.
+
+---
+
+## Lịch sử bản trước 2.9
+
 
 Nhánh `chatgpt-ban-anh-sang` tách từ `claude-ban-anh-sang` tại `b794629a8b74ede2ecb861a22a0b580d97dfed88`. Mục tiêu là 30 giây đầu của Săn 360° → Zombie → Camera + xoay 360°. Giữ nguyên Three.js r179, tài sản có sẵn và cách chạy ES module. Chưa triển khai lên tên miền đang chơi.
 
