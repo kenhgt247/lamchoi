@@ -41,7 +41,7 @@ export function offset(){
 }
 
 export function draw(c,w,h){
- const t=performance.now()
+ const t=performance.now(),A=v=>Math.max(0,Math.min(1,v)).toFixed(3)
  c.save()
  for(let i=parts.length;i--;)if(t-parts[i].t>parts[i].life)parts.splice(i,1)
  for(const kind of ['smoke','chunk','fire','spark','text'])for(const p of parts){
@@ -56,7 +56,7 @@ export function draw(c,w,h){
   }else if(p.k==='smoke'){
    const x=p.x+p.vx*age,y=p.y+p.vy*age,r=p.r*(1+u*1.6)
    const g=c.createRadialGradient(x,y,0,x,y,r)
-   g.addColorStop(0,`rgba(52,54,62,${.55*(1-u)})`);g.addColorStop(1,'rgba(40,44,52,0)')
+   g.addColorStop(0,`rgba(52,54,62,${A(.55*(1-u))})`);g.addColorStop(1,'rgba(40,44,52,0)')
    c.globalAlpha=1;c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
   }else if(p.k==='chunk'){
    const x=p.x+p.vx*age,y=p.y+p.vy*age+.0006*age*age
@@ -68,8 +68,8 @@ export function draw(c,w,h){
   }else if(p.k==='fire'){
    const r=p.r*(.45+Math.sqrt(u)*.9)
    const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r)
-   g.addColorStop(0,`rgba(255,255,235,${1-u})`);g.addColorStop(.25,`rgba(255,214,110,${.95*(1-u)})`)
-   g.addColorStop(.55,`rgba(255,110,30,${.6*(1-u)})`);g.addColorStop(1,'rgba(120,30,5,0)')
+   g.addColorStop(0,`rgba(255,255,235,${A(1-u)})`);g.addColorStop(.25,`rgba(255,214,110,${A(.95*(1-u))})`)
+   g.addColorStop(.55,`rgba(255,110,30,${A(.6*(1-u))})`);g.addColorStop(1,'rgba(120,30,5,0)')
    c.globalAlpha=1;c.globalCompositeOperation='lighter';c.fillStyle=g;c.fillRect(p.x-r,p.y-r,r*2,r*2);c.globalCompositeOperation='source-over'
   }
  }
@@ -89,7 +89,8 @@ export function muzzle(c,x,y,r,power,angle=-.9){
  if(power<=0)return
  c.save();c.translate(x,y);c.rotate(angle);c.globalCompositeOperation='lighter'
  const g=c.createRadialGradient(0,0,0,0,0,r)
- g.addColorStop(0,`rgba(255,255,240,${power})`);g.addColorStop(.3,`rgba(255,210,120,${.85*power})`);g.addColorStop(1,'rgba(255,120,30,0)')
+ const P=Math.min(1,power).toFixed(3);if(P==='0.000'){c.restore();return}
+ g.addColorStop(0,`rgba(255,255,240,${P})`);g.addColorStop(.3,`rgba(255,210,120,${(.85*P).toFixed(3)})`);g.addColorStop(1,'rgba(255,120,30,0)')
  c.fillStyle=g;c.beginPath()
  const n=7,seed=Math.floor(performance.now()/33)
  for(let i=0;i<n*2;i++){
