@@ -4,6 +4,7 @@
 // Models: see models/CREDITS.md. Falls back to the procedural rig (rig.mjs) until loaded or on error.
 // View space: camera at the origin looking down -z, metres. Weapon space: muzzle towards -z, up +y.
 import * as THREE from './vendor/three.module.min.js'
+import {dress} from './gloves.mjs?v=c56'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {muzzle as flashAt} from './fx.mjs?v=c55'
 
@@ -166,8 +167,8 @@ function setup(a,gs){
   return {obj:o,box,mag:detachMagazine(o,FP.guns[i].file)}
  })
  arms=a.scene;scene.add(arms)
- arms.traverse(o=>{if(o.isBone)bones[o.name.replace('.','')]=o;if(o.isMesh){o.frustumCulled=false;grade(o.material)}})
- blackGloves(arms)
+ arms.traverse(o=>{if(o.isBone)bones[o.name.replace('.','')]=o})
+ dress(arms,bones)
  // Face the arms down -z (the model faces +z): its right arm then lies on +x.
  arms.rotation.y=Math.PI
  arms.updateMatrixWorld(true)
