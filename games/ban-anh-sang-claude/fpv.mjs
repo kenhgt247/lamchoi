@@ -1,7 +1,6 @@
-// Realistic first-person view model: photo-textured guns held two-handed by gloved, skinned arms
-// (pistol one-handed). Placement modelled on mobile FPS (Critical Ops / CS): gun low right, angled
-// towards the crosshair, support hand under the handguard.
-// Models: see models/CREDITS.md. Falls back to the procedural rig (rig.mjs) until loaded or on error.
+// PHOTON 3.0 · procedurally modelled arms and weapons, existing IK skeleton.
+import {weapon} from './arsenal.mjs?v=c54'
+import {dress} from './gloves.mjs?v=c54'
 // View space: camera at the origin looking down -z, metres. Weapon space: muzzle towards -z, up +y.
 import * as THREE from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
@@ -20,19 +19,19 @@ export const FP={
  pole:[0.9,-1,0.5],               // elbow direction
  tint:[0.86,0.88,0.95],              // cool night grade
  guns:[
-  {file:'rifle_ak',sight:{rear:[0,0.147,-0.14],front:[0,0.158,-0.49],relief:.325,drop:.004,kind:'low'},left:{pos:[-0.035,0.02,-0.26],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.56],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
+  {file:'rifle_ak',sight:{rear:[0,0.147,-0.14],front:[0,0.158,-0.49],relief:.39,drop:.004,kind:'low'},left:{pos:[-0.035,0.02,-0.26],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.56],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.035,0.1],fingers:[0,-0.35,-0.94],thumb:[0,0.94,-0.35]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'smg',sight:{rear:[0,0.225,-0.07],front:[0,0.225,-0.19],relief:.26,kind:'dot'},left:{pos:[-0.035,0.02,-0.2],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.44],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
+  {file:'smg',sight:{rear:[0,0.225,-0.07],front:[0,0.225,-0.19],relief:.26,kind:'dot'},left:{pos:[-0.044,0.036,-0.233],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.44],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.058,0.09],fingers:[0,-0.5,-0.87],thumb:[0,0.87,-0.5]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'sniper',sight:{rear:[0,0.133,-0.03],front:[0,0.133,-0.25],relief:.31,kind:'scope'},left:{pos:[-0.035,0.02,-0.24],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.75],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
+  {file:'sniper',sight:{rear:[0,0.182,0.015],front:[0,0.182,-.227],relief:.31,kind:'scope'},left:{pos:[-0.035,0.02,-0.24],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.75],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.04,0.1],fingers:[0,-0.4,-0.92],thumb:[0,0.92,-0.4]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'pistol',sight:{rear:[0,0.079,0.04],front:[0,0.083,-0.15],relief:0.2,kind:'iron'},muzzle:[0,0.072,-0.17],pos:[0.08,-0.1,-0.26],yaw:0.18,pitch:0.08,roll:-0.05,
+  {file:'pistol',left:{pos:[-.048,-.024,.048],fingers:[.62,.12,-.78],thumb:[0,1,0],curl:[82,85,84,88],thumbCurl:[6,20,22],thumbFold:24},sight:{rear:[0,0.101,0.055],front:[0,0.102,-0.104],relief:0.2,kind:'iron'},muzzle:[0,0.072,-0.17],pos:[0.08,-0.1,-0.26],yaw:0.18,pitch:0.08,roll:-0.05,
    grip:{pos:[0.022,0.006,0.055],fingers:[0,-0.45,-0.89],thumb:[0,0.89,-0.45]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'shotgun',sight:{rear:[0,0.123,-0.02],front:[0,0.126,-0.6],relief:0.14,kind:'iron'},left:{pos:[-0.035,0.02,-0.27],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.104,-0.64],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
+  {file:'shotgun',sight:{rear:[0,0.143,-0.02],front:[0,0.133,-0.6],relief:.365,kind:'iron'},left:{pos:[-0.035,0.02,-0.27],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.104,-0.64],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.075,0.1],fingers:[0,-0.4,-0.92],thumb:[0,0.92,-0.4]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
   {file:'rifle_m4',sight:{rear:[0,.198,0],front:[0,.198,-.11],relief:.275,kind:'dot'},left:{pos:[-0.035,0.02,-0.21],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.51],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08,
    grip:{pos:[0.022,0.022,0.12],fingers:[0,-0.35,-0.94],thumb:[0,0.94,-0.35]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
-  {file:'rpg',sight:{rear:[-0.0095,0.158,0.12],front:[-0.0095,0.162,-0.17],relief:0.1,kind:'iron'},left:{pos:[-0.045,0.0,-0.15],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.35],pos:[0.12,-0.15,-0.4],yaw:0.25,pitch:0.05,roll:-0.05,
+  {file:'rpg',sight:{rear:[-0.0095,0.205,0.11],front:[-0.0095,0.205,-0.17],relief:.46,kind:'iron'},left:{pos:[-0.048,-.004,-0.12],fingers:[0.75,0.6,-0.25],thumb:[0,0.45,-0.9],curl:[80,85,85,90],thumbCurl:[5,15,15],thumbFold:15},muzzle:[0,0.1,-0.35],pos:[0.12,-0.15,-0.4],yaw:0.25,pitch:0.05,roll:-0.05,
    grip:{pos:[0.022,0.035,0.05],fingers:[0,-0.3,-0.95],thumb:[0,0.95,-0.3]},curl:[[30,45,35],70,75,80],thumbCurl:[10,25,25],thumbFold:35},
  ]
 }
@@ -47,8 +46,8 @@ export function load(){
  if(state!=='idle')return
  state='loading'
  const L=new GLTFLoader()
- Promise.all(['arms_military',...FP.guns.map(g=>g.file)].map(f=>L.loadAsync(new URL(f+'.glb',base).href)))
- .then(([a,...gs])=>{setup(a,gs);warm();state='ready';_ready()})
+ L.loadAsync(new URL('arms_military.glb',base).href)
+ .then(a=>{setup(a);warm();state='ready';_ready()})
  .catch(e=>{console.warn('FP models unavailable',e);state='failed'})
 }
 
@@ -59,32 +58,6 @@ function warm(){
   renderer.compile(scene,new THREE.PerspectiveCamera(50,1,.01,20))
   guns.forEach((g,i)=>g.obj.visible=was[i])
  }catch(e){console.warn('warm',e)}
-}
-// Disconnected magazine triangles in the bundled GLBs (index offsets/counts).
-// Split once, sharing vertex buffers/materials. Ignore a replaced asset.
-const magazines={
- rifle_ak:[15966,-.108,[[11247,222],[11622,3],[12318,222],[12687,3]]],
- smg:[2916,-.166,[[0,1764]]],
- rifle_m4:[7413,-.076,[[4938,1863]]]
-}
-function detachMagazine(root,file){
- const spec=magazines[file]
- if(!spec)return
- const [count,z,ranges]=spec
- let mesh
- root.traverse(m=>{if(m.isMesh&&m.geometry.index?.count===count)mesh=m})
- if(!mesh)return
- const geo=mesh.geometry,idx=geo.index.array,body=[],mag=[]
- for(let i=0;i<count;i++){
-  const part=ranges.some(([start,n])=>i>=start&&i<start+n)?mag:body
-  part.push(idx[i])
- }
- const piece=new THREE.BufferGeometry()
- for(const [name,attr] of Object.entries(geo.attributes))piece.setAttribute(name,attr)
- piece.setIndex(mag);geo.setIndex(body)
- const clip=new THREE.Mesh(piece,mesh.material)
- clip.frustumCulled=false;mesh.add(clip)
- return {clip,spare:clip.clone(),z,socket:mesh}
 }
 // The renderer also serves menu thumbnails. Always dock before handing it
 // to another view, even when a reload was interrupted between two frames.
@@ -101,7 +74,7 @@ function magazinePose(p,z){
  const down=pulse(.16,.31)-pulse(.55,.7)
  const left=pulse(.26,.43)-pulse(.48,.59)
  const turn=left*.36
- const base=V([-.052,-.045,z+.047])
+ const base=V([-.052,z>0?-.08:-.045,z+.047])
  const wrist=base.clone().add(V([-.29*left,-.17*down+.06*left,.05*left]))
  return {base,wrist,turn,fresh:p>=.465,grasp:pulse(0,.16)-pulse(.7,.83)}
 }
@@ -127,19 +100,12 @@ function carry(mag,pose){
  wrist.add(mag.clip)
  carried=mag
 }
-function redDot(root){
- // Transparent aperture. The centre is empty, so the camera remains visible.
- const body=new THREE.MeshStandardMaterial({color:0x282a30,metalness:.4,roughness:.48,side:THREE.DoubleSide})
- const tube=new THREE.Mesh(new THREE.CylinderGeometry(.032,.032,.084,36,1,true),body)
- tube.rotation.x=Math.PI/2;tube.position.set(0,.198,-.042);root.add(tube)
- const foot=new THREE.Mesh(new THREE.BoxGeometry(.033,.044,.055),body)
- foot.position.set(0,.146,-.042);root.add(foot)
- const rim=new THREE.Mesh(new THREE.TorusGeometry(.032,.0035,6,36),body)
- rim.position.set(0,.198,0);root.add(rim)
- const lens=new THREE.Mesh(new THREE.CircleGeometry(.029,32),new THREE.MeshBasicMaterial({color:0xffbb62,transparent:true,opacity:.06,depthWrite:false}))
- lens.position.set(0,.198,-.002);root.add(lens)
+let fill,flash,room=1,lit=1,sideLight=0
+export function roomLight(mean=110,bias=0){
+ room=Math.max(.5,Math.min(1.4,mean/110))
+ sideLight=Math.max(-1,Math.min(1,bias))
 }
-function setup(a,gs){
+function setup(a){
  const canvas=document.createElement('canvas')
  renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,premultipliedAlpha:true})
  renderer.outputColorSpace=THREE.SRGBColorSpace
@@ -147,27 +113,19 @@ function setup(a,gs){
  canvas.addEventListener('webglcontextrestored',()=>{if(state==='lost')state='ready';showCache=null})
  scene=new THREE.Scene()
  camera=new THREE.PerspectiveCamera(60,1,0.01,10)
- scene.add(new THREE.HemisphereLight(0xdfe6f2,0x2a2f3a,1.4))
+ fill=new THREE.HemisphereLight(0xdfe6f2,0x544e4a,1.75);scene.add(fill)
+ flash=new THREE.PointLight(0xffad55,0,.86,1.4);scene.add(flash)
  light=new THREE.DirectionalLight(0xfff1dc,2.2);light.position.set(-0.6,1.2,0.5);scene.add(light)
  const rim=new THREE.DirectionalLight(0x6fd6ff,1.1);rim.position.set(0.8,0.2,-1);scene.add(rim)
  holder=new THREE.Group();scene.add(holder)
- guns=gs.map((g,i)=>{
-  const o=g.scene,box=new THREE.Box3().setFromObject(o)
-  o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;grade(m.material)}})
-  if(i===1)o.traverse(m=>{
-   // The two glass surfaces in the bundled VECTOR share the sight axis.
-   if(m.isMesh&&[11,48].includes(m.geometry.attributes.position.count)){
-    m.material=m.material.clone()
-    Object.assign(m.material,{transparent:true,opacity:.045,depthWrite:false,alphaTest:0})
-   }
-  })
-  if(i===5)redDot(o)
-  o.visible=false;holder.add(o)
-  return {obj:o,box,mag:detachMagazine(o,FP.guns[i].file)}
+ guns=FP.guns.map((_,i)=>{
+  const g=weapon(i)
+  holder.add(g.obj)
+  return g
  })
  arms=a.scene;scene.add(arms)
- arms.traverse(o=>{if(o.isBone)bones[o.name.replace('.','')]=o;if(o.isMesh){o.frustumCulled=false;grade(o.material)}})
- blackGloves(arms)
+ arms.traverse(o=>{if(o.isBone)bones[o.name.replace('.','')]=o})
+ dress(arms,bones)
  // Face the arms down -z (the model faces +z): its right arm then lies on +x.
  arms.rotation.y=Math.PI
  arms.updateMatrixWorld(true)
@@ -177,35 +135,6 @@ function setup(a,gs){
  bind={upper:S.distanceTo(E),lower:E.distanceTo(W)}
  for(const b of Object.values(bones)){b.userData.rest=b.quaternion.clone();b.userData.at=b.position.clone()}
 }
-// The model's gloves are grey-green cloth; repaint them as black tactical gloves (like most mobile
-// FPS), keeping the stitching and knuckle detail. Glove area of the texture: bottom band, both sides.
-function blackGloves(root){
- root.traverse(o=>{
-  if(!o.isMesh||!o.material?.map?.image)return
-  try{
-   const map=o.material.map,img=map.image,W=img.width,H=img.height,cv=document.createElement('canvas')
-   cv.width=W;cv.height=H;const c=cv.getContext('2d');c.drawImage(img,0,0)
-   const y0=Math.floor(H*.7),d=c.getImageData(0,y0,W,H-y0),p=d.data
-   for(let i=0;i<p.length;i+=4){
-    const x=(i/4)%W/W,r=p[i],g=p[i+1],b=p[i+2]
-    if(x>.39&&x<.61)continue            // boot
-    if(r>g+20&&r>b+35)continue          // bare skin above the cuff
-    const l=(r*.3+g*.59+b*.11)/255,v=8+Math.pow(l,1.4)*85
-    p[i]=v;p[i+1]=v*1.02;p[i+2]=v*1.07
-   }
-   c.putImageData(d,0,y0)
-   const t=new THREE.CanvasTexture(cv);t.flipY=map.flipY;t.colorSpace=map.colorSpace;t.wrapS=map.wrapS;t.wrapT=map.wrapT;t.anisotropy=4
-   o.material.map=t;o.material.needsUpdate=true
-  }catch(e){console.warn('gloves',e)}
- })
-}
-function grade(mat){
- for(const m of [mat].flat()){
-  if(m.color)m.color.multiply(new THREE.Color(...FP.tint))
-  if('metalness'in m)m.envMapIntensity=0.6
- }
-}
-
 // Turn bone b so that its world direction from -> to becomes dir (world).
 function aim(b,from,to,dir){
  const cur=to.clone().sub(from).normalize()
@@ -265,16 +194,16 @@ function slide(U,T,k){
 }
 // Aim down sights: 0 = hip, 1 = looking through the gun's own sight (eased over ~0.18 s).
 let ads=0,adsTime=0
-export function resetPose(){dock();ads=adsTime=0}
+export function resetPose(){dock();ads=adsTime=0;roomLight()}
 export function aiming(){return {ads,kind:adsKind}}
 let adsKind='iron'
 const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
 // Same signature as rig.viewModel. Returns the muzzle point on screen, or null when not ready.
-export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0,inspect=0,shove=0,lowDetail=false){
+export function draw(ctx,w,h,g,kick,reloading,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0,inspect=0,shove=0,lowDetail=false,age=Infinity){
  if(state!=='ready'){if(state==='idle')load();return null}
- try{return drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail)}catch(e){console.warn('fpv',e);return null}
+ try{return drawReal(ctx,w,h,g,kick,reloading,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail,age)}catch(e){console.warn('fpv',e);return null}
 }
-function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail){
+function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail,age){
  if(!(w>1&&h>1))return null
  if(!FP.guns[g])g=0
  const G=FP.guns[g],gun=guns[g]
@@ -293,13 +222,14 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  const portrait=h>w
  // Offsets follow FP.guns order, calibrated at 390 × 844 and 844 × 390.
  const idleDrop=portrait
-  ? Math.max(.03,[.235,.226,.35,.05,.26,.20,.15][g]+.23*(1.88-h/f))
-  : [.07,.073,.117,.05,.073,.065,.065][g]
+  ? Math.max(.03,[.235,.226,.35,.05,.26,.20,.19][g]+.23*(1.88-h/f))
+  : [.07,.081,.117,.05,.073,.065,.065][g]
+ const move=(1-ads)*Math.min(1,Math.hypot(sx,sy)*35)*(1-inspect)*(1-dip)
  const actionPose=Math.max(inspect,dip,shove)
  const latch=smooth((p-.74)/.055)-smooth((p-.795)/.065)
  holder.position.set(
-  O.move[0]+G.pos[0]+c*.0025-sx*.09-inspect*(portrait?.10:.21)-shove*.13-dip*(portrait?-.008+.135*smooth((p-.48)/.22):.145),
-  O.move[1]+G.pos[1]+b*.003-idleDrop*(1-actionPose)+dip*(portrait?.19:.17)-sw*.38-sy*.09+inspect*(portrait?.215:.19)+shove*.12-latch*.013,
+  O.move[0]+G.pos[0]+c*.0025+move*.007*Math.sin(time*.009)-sx*.09-inspect*(portrait?.10:.21)-shove*.13-dip*(portrait?-.008+.135*smooth((p-.48)/.22):.145),
+  O.move[1]+G.pos[1]+b*.003+move*.005*Math.sin(time*.018)-idleDrop*(1-actionPose)+dip*(portrait?.19:.17)-sw*.38-sy*.09+inspect*(portrait?.215:.19)+shove*.12-latch*.013,
   O.move[2]+G.pos[2]+kick*.042-shove*.14+dip*.043+inspect*(portrait?-.09:.03))
  // The barrel points at a spot on the line of sight (FP.converge metres ahead), so on screen the
  // barrel, the laser and the crosshair line up. G.yaw/G.pitch only fine-tune when FP.converge is 0.
@@ -338,11 +268,19 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  reach('R',G,grip,dir(G.grip.fingers),dir(G.grip.thumb))
  if(FP.thick)for(const n of ['LowerArmR','LowerArmL','UpperArmR']){const b=bones[n];if(b&&b.scale.x>.01)b.scale.set(FP.thick,1,FP.thick)}
  if(FP.thick&&FP.fixHand)for(const n of ['WristR','WristL']){const b=bones[n];if(b)b.scale.set(1/FP.thick,1,1/FP.thick)}
+ // Slide and fore-end follow the shot clock even after the recoil has settled.
+ const cycle=smooth((age-105)/126)-smooth((age-250)/156)
+ const pump=g===4?.087*(load>0?latch:cycle):0
+ const extract=g===6&&load>0?smooth(p/.3)-smooth((p-.45)/.31):0
+ gun.action.position.z=pump+(g===3?.038*Math.max(0,kick):0)
+ if(g===6)gun.action.position.z=-.16*extract
+ if(g===2)gun.action.position.z=.068*(load>0?latch:cycle)
  const inHand=gun.mag&&load>0&&p>=.16&&p<.7
  if(!inHand||carried!==gun.mag)dock()
  if(gun.mag&&(!inHand||p<.465))gun.mag.fresh=false
  if(G.left){
   const H=V(G.left.pos),fingers=V(G.left.fingers),thumb=V(G.left.thumb)
+  H.z+=pump
   let pose
   if(load>0&&gun.mag){
    pose=magazinePose(p,gun.mag.z)
@@ -355,8 +293,16 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
    const slap=smooth((p-.7)/.09)-smooth((p-.82)/.18)
    H.lerp(V([-.053,.063,.015+.066*latch]),slap)
   }else if(load>0){
-   const k=smooth(p/.2)-smooth((p-.7)/.3)
-   H.lerp(V([-.04,-.03-.09*Math.sin(p*Math.PI),-.05]),k)
+   if(g===6){
+    const k=smooth(p/.15)-smooth((p-.76)/.24)
+    H.lerp(V([-.056,.033,-.26-.10*extract]),k)
+   }else if(g===4){
+    const k=smooth(p/.23)-smooth((p-.57)/.16)
+    H.lerp(V([-.038,-.015-.065*Math.sin(p*Math.PI*3)**2,-.033]),k)
+   }else{
+    const k=smooth(p/.28)-smooth((p-.74)/.26)
+    H.lerp(V([-.063,.102-.16*Math.sin(p*Math.PI*1.4)**2,-.043]),k)
+   }
   }
   const T=toW(H)
   slide(bones.UpperArmL,T,G.left.reach||FP.reachL||.88)
@@ -365,6 +311,11 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  }
  else bones.UpperArmL.scale.setScalar(1e-4)
  if(FP.cam){camera.position.set(...FP.cam);camera.lookAt(grip)}else{camera.position.set(0,0,0);camera.rotation.set(0,0,0)}
+ lit+=(room-lit)*(1-Math.exp(-dt/260))
+ fill.intensity=1.75*lit;light.intensity=2.35*lit
+ light.position.x+=(-.6+sideLight*1.45-light.position.x)*(1-Math.exp(-dt/315))
+ flash.position.copy(toW(V(G.muzzle)))
+ flash.intensity=age<72?.68*(1-age/72):0
  renderer.render(scene,camera)
  const dx=h>w?-w*.0:0,dy=0
  ctx.drawImage(renderer.domElement,dx,dy,w,h)
@@ -399,6 +350,7 @@ export function present(el,g,angle,cls='',every=40){
  renderer.setViewport(0,0,W,H);showCache=null
  const gun=guns[g]||guns[0],box=gun.box,size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3())
  dock()
+ flash.intensity=0;gun.action.position.z=0
  guns.forEach(o=>o.obj.visible=o===gun);arms.visible=false
  const keep={p:holder.position.clone(),r:holder.rotation.clone(),s:holder.scale.x}
  holder.scale.setScalar(1);holder.position.set(0,0,0);holder.rotation.set(0.06*Math.sin(angle*1.7),angle,0.04);holder.updateMatrixWorld(true)
@@ -427,6 +379,7 @@ export function showcase(ctx,w,h,g,angle){
  const vw=BUF[0],vh=Math.min(BUF[1],Math.round(BUF[0]*h/w))
  renderer.setViewport(0,0,vw,vh)
  dock()
+ flash.intensity=0;gun.action.position.z=0
  guns.forEach(o=>o.obj.visible=o===gun);arms.visible=false
  const keep={p:holder.position.clone(),r:holder.rotation.clone(),s:holder.scale.x}
  holder.scale.setScalar(1);holder.position.set(0,0,0);holder.rotation.set(0.06*Math.sin(angle*1.7),angle,0.04)
