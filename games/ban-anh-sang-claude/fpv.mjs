@@ -1,4 +1,6 @@
-// PHOTON 3.0 · procedurally modelled arms and weapons, existing IK skeleton.
+// PHOTON 4.0 · load the selected rig on demand. Keep the local model
+// available during downloads and on devices without meshopt support.
+import {requestRig} from './field-rig.mjs?v=c55'
 import {weapon} from './arsenal.mjs?v=c54'
 import {dress} from './gloves.mjs?v=c54'
 // View space: camera at the origin looking down -z, metres. Weapon space: muzzle towards -z, up +y.
@@ -51,6 +53,14 @@ export function load(){
  .catch(e=>{console.warn('FP models unavailable',e);state='failed'})
 }
 
+function selectGun(index){
+ const gun=guns[index]
+ if(!gun.pose)requestRig(index,FP.guns[index],gun,rig=>{
+  if(gun.obj.parent===holder)holder.remove(gun.obj)
+  guns[index]=rig;holder.add(rig.obj);showCache=null
+ },()=>{if(carried===gun.mag)dock()})
+ return gun
+}
 function warm(){
  try{
   scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))for(const k of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap','aoMap'])if(m[k])renderer.initTexture(m[k])})
@@ -194,7 +204,7 @@ function slide(U,T,k){
 }
 // Aim down sights: 0 = hip, 1 = looking through the gun's own sight (eased over ~0.18 s).
 let ads=0,adsTime=0
-export function resetPose(){dock();ads=adsTime=0;roomLight()}
+export function resetPose(){dock();guns.forEach(g=>g.dock?.());ads=adsTime=0;roomLight()}
 export function aiming(){return {ads,kind:adsKind}}
 let adsKind='iron'
 const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
@@ -206,7 +216,7 @@ export function draw(ctx,w,h,g,kick,reloading,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy
 function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail,age){
  if(!(w>1&&h>1))return null
  if(!FP.guns[g])g=0
- const G=FP.guns[g],gun=guns[g]
+ const gun=selectGun(g),G=gun.G||FP.guns[g]
  const scale=Math.min(devicePixelRatio||1,1080/w,1080/h,Math.sqrt((lowDetail?320000:650000)/(w*h)))
  const W=Math.round(w*scale),H=Math.round(h*scale)
  if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
@@ -243,7 +253,7 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
   const depth=P.x*Math.sin(yawA)+dz*Math.cos(yawA)
   pitchA=Math.atan2(-P.y,depth)-Math.asin(up*Math.cos(rz0)/Math.hypot(P.y,depth))
  }
- let rx=pitchA+kick*.07+dip*.22-sw*.52,ry=yawA+dip*.58+inspect*1.38+shove*.24
+ let rx=pitchA+kick*.07+dip*.22-sw*.52,ry=yawA+dip*.58+inspect*(g===3?.92:1.38)+shove*.24
  let rz=rz0-dip*.26+inspect*.11,size=size0*(portrait?1-.22*inspect:1)
  // Aiming down sights: the rear sight sits on the line of sight `relief` metres from the eye and
  // the sight line is levelled, so the front sight / red dot / scope lands on the crosshair.
@@ -262,8 +272,13 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  holder.updateMatrixWorld(true)
  const toW=v=>holder.localToWorld(v.clone()),o=toW(new THREE.Vector3())
  const dir=v=>toW(V(v)).sub(o)
- place(new THREE.Vector3(),O)
  const grip=toW(V(G.grip.pos))
+ arms.visible=!gun.pose
+ if(gun.pose){
+  dock()
+  gun.pose(load,kick,age)
+ }else{
+ place(new THREE.Vector3(),O)
  slide(bones.UpperArmR,grip,FP.slideR||.96)
  reach('R',G,grip,dir(G.grip.fingers),dir(G.grip.thumb))
  if(FP.thick)for(const n of ['LowerArmR','LowerArmL','UpperArmR']){const b=bones[n];if(b&&b.scale.x>.01)b.scale.set(FP.thick,1,FP.thick)}
@@ -310,6 +325,7 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
   if(inHand)carry(gun.mag,pose)
  }
  else bones.UpperArmL.scale.setScalar(1e-4)
+ }
  if(FP.cam){camera.position.set(...FP.cam);camera.lookAt(grip)}else{camera.position.set(0,0,0);camera.rotation.set(0,0,0)}
  lit+=(room-lit)*(1-Math.exp(-dt/260))
  fill.intensity=1.75*lit;light.intensity=2.35*lit
@@ -348,9 +364,9 @@ export function present(el,g,angle,cls='',every=40){
  const k=Math.min(1.5,devicePixelRatio||1),W=Math.round(r.width*k),H=Math.round(r.height*k)
  if(c.width!==W||c.height!==H)renderer.setSize(W,H,false)
  renderer.setViewport(0,0,W,H);showCache=null
- const gun=guns[g]||guns[0],box=gun.box,size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3())
+ const gun=selectGun(guns[g]?g:0),box=gun.box,size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3())
  dock()
- flash.intensity=0;gun.action.position.z=0
+ flash.intensity=0;if(gun.menu)gun.menu();else gun.action.position.z=0
  guns.forEach(o=>o.obj.visible=o===gun);arms.visible=false
  const keep={p:holder.position.clone(),r:holder.rotation.clone(),s:holder.scale.x}
  holder.scale.setScalar(1);holder.position.set(0,0,0);holder.rotation.set(0.06*Math.sin(angle*1.7),angle,0.04);holder.updateMatrixWorld(true)
@@ -372,14 +388,14 @@ export function showcase(ctx,w,h,g,angle){
  // the target canvas simply keeps its last picture (~20 fps turntable).
  if(showCache&&showCache.ctx===ctx&&now-showCache.at<50&&showCache.w===w&&showCache.h===h&&showCache.g===g)return true
  lastShow=now
- const gun=guns[g]||guns[0],box=gun.box,size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3())
+ const gun=selectGun(guns[g]?g:0),box=gun.box,size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3())
  // One fixed drawing buffer for every menu picture (home and armory): resizing a WebGL canvas
  // every frame stalls iPhones. The picture is drawn into the bottom-left part of it.
  if(renderer.domElement.width!==BUF[0]||renderer.domElement.height!==BUF[1])renderer.setSize(BUF[0],BUF[1],false)
  const vw=BUF[0],vh=Math.min(BUF[1],Math.round(BUF[0]*h/w))
  renderer.setViewport(0,0,vw,vh)
  dock()
- flash.intensity=0;gun.action.position.z=0
+ flash.intensity=0;if(gun.menu)gun.menu();else gun.action.position.z=0
  guns.forEach(o=>o.obj.visible=o===gun);arms.visible=false
  const keep={p:holder.position.clone(),r:holder.rotation.clone(),s:holder.scale.x}
  holder.scale.setScalar(1);holder.position.set(0,0,0);holder.rotation.set(0.06*Math.sin(angle*1.7),angle,0.04)
