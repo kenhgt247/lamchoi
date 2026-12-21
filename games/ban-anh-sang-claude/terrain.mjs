@@ -1,4 +1,4 @@
-import {rush} from './swarm.mjs?v=130'
+import {rush} from './swarm.mjs?v=c52'
 import {focalWidth,project,wrap} from './aim.mjs?v=120'
 // Approximate a flat plane with the camera at standing height. No depth sensor.
 const eye=1.45, deg=180/Math.PI

@@ -1,7 +1,7 @@
 import {burst} from './cadence.mjs?v=c51'
 import {requestSensor,cameraTurn} from './turn.mjs?v=120'
 let samples=0,tracker=null
-import {preview,resetRack,drawLoot,monster,corpse,incoming,impact} from './field.mjs?v=c47'
+import {preview,resetRack,drawLoot,monster,corpse,incoming,impact} from './field.mjs?v=c52'
 import {react,walker,floorPoint,supplySite,roof} from './terrain.mjs?v=c47'
 let siteIndex=0
 import {model as meshOf,equip} from './rig.mjs?v=162'
@@ -88,7 +88,7 @@ function host(){
  for(const n of [2,4,6])$('p'+n).onclick=()=>{size=n;duel(false)}
  if(coopOk)for(const n of [2,3,4])$('c'+n).onclick=()=>coopEnter('new',n)
 }
-import {makeWave,locate,selectTarget,threat,warningMs,dodgeStrike,resolveStrike,damage,drawShip} from './swarm.mjs?v=c22'
+import {makeWave,locate,selectTarget,threat,warningMs,dodgeStrike,resolveStrike,damage,drawShip} from './swarm.mjs?v=c52'
 let strikeEffect=null
 // Campaign chapters (unlock the next by clearing wave 10) and daily missions.
 const CH=[
@@ -141,14 +141,14 @@ function confirmHit(target){
  if(!target.hp&&mode==='drone')cue(horde?'death':'blast',0,(target.delta||0)/60)
  else cue(target.hp?'hit':'kill')
 }
-import {act,player,guns,kind,price,UPGRADES,upgradeCost,stats as gunStats} from './rules.mjs?v=c41'
+import {act,player,guns,kind,price,UPGRADES,upgradeCost,stats as gunStats} from './rules.mjs?v=c52'
 import {weapon} from './gun.mjs'
 const $=id=>document.getElementById(id),video=document.querySelector('video'),cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),box=document.querySelector('article')
 let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=false,me,other,code='',key,rev=-1,start=0,offset=0,pose=null,seen=0,model,stream,loop,busy=false,fx=0,hurt=0,msg=0,w,h,ax,ay,score=0,ac,epoch=0,failures=0
 import {viewModel} from './rig.mjs?v=162'
 import * as vfx from './fx.mjs?v=c29'
 import * as music from './music.mjs?v=c1'
-import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming} from './fpv.mjs?v=c50'
+import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming} from './fpv.mjs?v=c52'
 realLoad()
 import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
@@ -328,7 +328,7 @@ let nextPing=0,verticalTrim=0
 const showControls=$('guide').onclick
 $('guide').onclick=()=>{
  showControls()
- box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.8 GPT</small>')
+ box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v2.9</small>')
  const button=document.createElement('button')
  const label=T('♫ Nghe thử trận đấu','♫ Preview battle audio')
  button.textContent=label
@@ -559,7 +559,7 @@ function dodge(){
  evade=t+1100;tell(T('NÉ THÀNH CÔNG','EVADED'));sound(320)
 }
 function solo(type){
- team=null;mode=type;online=false;me=player();if(!has(sel))sel=owned()[0];me.g=sel;me.mods=profile.up||{};me.n=gunStats(sel,me.mods[sel]).cap;me.pool=owned();{const b=backup(sel);me.spare=b===undefined?null:{g:b,n:gunStats(b,me.mods[b]).cap}}
+ team=null;mode=type;online=false;me=player();if(!has(sel))sel=owned()[0];me.g=sel;me.mods=profile.up||{};me.n=gunStats(sel,me.mods[sel]).cap;me.res=Math.max(24,me.n*2);me.pool=owned();{const b=backup(sel);me.spare=b===undefined?null:{g:b,n:gunStats(b,me.mods[b]).cap}}
  me.extra=profile.kit.mag?4:0;me.n+=me.extra;if(me.spare)me.spare.n+=me.extra;me.duration=profile.kit.fast?760:950
  other=player();start=Date.now();sound(420);begin()
 }
@@ -720,7 +720,7 @@ async function action(a,z,shotAt){
  if(online){busy=true;await request(a,z);busy=false;if(!active)return}
  else if(act(me,other,a,z==='core'?'body':z,shotAt??now())&&a==='fire'){
  if(mode==='drone'&&z!=='miss'){
- const loss=damage(bot,other.loss)
+ const loss=Math.max(1,Math.round(damage(bot,other.loss)*(.88+Math.random()*.24)))
  // act clamps HP at zero, use the pre-shot value when applying armor.
  other.hp=Math.max(0,priorHP-loss);if(coop&&bot.boss)coop.dmg+=Math.min(loss,priorHP)
  if(horde){const crit=z==='core'||z==='head';react(bot,Date.now());vfx.sparks(ax,ay,'#5a0a0a',crit?16:9);vfx.sparks(ax,ay,'#2b1a12',6)}
@@ -754,7 +754,7 @@ async function action(a,z,shotAt){
  else{
  award(5,15);held=false;intermission=Date.now()+1450;if(coop)coop.cleared=wave
  tell(wave===10?T('ĐÃ HẠ BOSS','BOSS DOWN'):T('QUA ĐỢT ','WAVE CLEAR ')+wave+'  +6 HP')
- if(wave<10){me.hp=Math.min(100,me.hp+6);me.res=Math.min(72,me.res+8)}
+ if(wave<10){me.hp=Math.min(100,me.hp+6);me.res=Math.min(Math.max(72,capacity()*3),me.res+Math.max(8,Math.round(capacity()/3)))}
  }
  }
  }else{if(z==='head'||!other.hp)tell(names()[z]);if(!other.hp){score++;other=player()}}
@@ -842,10 +842,10 @@ function blocked(why,left){
 }
 function screenName(){return active?'trận '+mode:!$('panel').hidden?'menu: '+(box.querySelector('h2')?.textContent||'').slice(0,24):'màn hình chính'}
 {let last=performance.now();setInterval(()=>{const n=performance.now(),gap=n-last-500;last=n
- if(gap>1200&&!document.hidden){const r={s:Math.round(gap/100)/10,w:screenName(),v:'2.8',t:new Date().toLocaleTimeString().slice(0,5),fps:diag.fps,g3:realReady()?'ok':'off'};diag.stall=r;try{localStorage.photonStall=JSON.stringify(r)}catch{}}},500)}
+ if(gap>1200&&!document.hidden){const r={s:Math.round(gap/100)/10,w:screenName(),v:'2.9',t:new Date().toLocaleTimeString().slice(0,5),fps:diag.fps,g3:realReady()?'ok':'off'};diag.stall=r;try{localStorage.photonStall=JSON.stringify(r)}catch{}}},500)}
 function stallText(){try{const r=diag.stall||JSON.parse(localStorage.photonStall||'null');return r?'Đơ gần nhất: '+r.s+'s · '+r.w+' · '+r.t+' · 3D '+r.g3+' · '+r.v:''}catch{return ''}}
 function diagText(){
- return (stallText()?stallText()+'<br>':'')+'v2.8 GPT · fps '+diag.fps+' · 3D '+(realReady()?'ok':'off')+' · restarts '+diag.restarts+(diag.last?' · blocked '+diag.last:'')+(diag.errors.length?'<br>'+diag.errors.slice(-3).join('<br>'):'')
+ return (stallText()?stallText()+'<br>':'')+'v2.9 · fps '+diag.fps+' · 3D '+(realReady()?'ok':'off')+' · restarts '+diag.restarts+(diag.last?' · blocked '+diag.last:'')+(diag.errors.length?'<br>'+diag.errors.slice(-3).join('<br>'):'')
 }
 // Watchdog: if the game loop stopped while playing, start it again.
 setInterval(()=>{if(active&&!pauseAt&&!document.hidden&&diag.lastFrame&&performance.now()-diag.lastFrame>1500){diag.restarts++;cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}},1000)
@@ -1147,7 +1147,7 @@ function drones(t){
  fleet.push(fleet.splice(fleet.indexOf(attacker),1)[0])
  attacker=null;left=Infinity
  }
- $('radar').hidden=true;$('dodge').hidden=left>warningMs||!!attacker?.avoided
+ $('radar').hidden=true;$('dodge').hidden=false;$('dodge').classList.toggle('idle',left>warningMs||!!attacker?.avoided)
 drawCorpses()
  for(const b of fleet.slice().sort((a,b)=>a.scale-b.scale)){
  const {x,y,behind,scale}=b
@@ -1182,7 +1182,9 @@ drawCorpses()
  if(outside){
  if(!missing&&t>nextPing){ping(delta);nextPing=t+1200}
  const a=behind?(delta>0?0:Math.PI):Math.atan2(y-ay,x-ax)
- ctx.save();ctx.translate(ax+Math.cos(a)*w*.29,ay+Math.sin(a)*h*.24);ctx.rotate(a);ctx.fillStyle='#ffd564';ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-8,-9);ctx.lineTo(-4,0);ctx.lineTo(-8,9);ctx.fill();ctx.restore()
+ {const danger=attacker===bot,pulse=.75+.25*Math.sin(t/140),R=Math.min(w,h),ex=ax+Math.cos(a)*(w/2-R*.11),ey=ay+Math.sin(a)*(h/2-R*.2),s=R*.045*pulse+10
+ ctx.save();ctx.translate(ex,ey);ctx.rotate(a);ctx.shadowColor=danger?'#ff3b2f':'#ffcf4a';ctx.shadowBlur=16;ctx.fillStyle=danger?'#ff5a3c':'#ffd564';ctx.strokeStyle='#1a0e04cc';ctx.lineWidth=3
+ ctx.beginPath();ctx.moveTo(s,0);ctx.lineTo(-s*.65,-s*.72);ctx.lineTo(-s*.3,0);ctx.lineTo(-s*.65,s*.72);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore()}
  }
  debris(t)
  $('dodge').disabled=t<evade;$('dodge').textContent=t<evade?Math.ceil((evade-t)/1000)+'s':T('NÉ','DODGE')

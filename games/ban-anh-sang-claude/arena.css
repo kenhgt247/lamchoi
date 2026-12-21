@@ -283,3 +283,6 @@ html,body{overscroll-behavior:none}
 @media(orientation:portrait){
  #game #push{bottom:calc(var(--thumb) + var(--r) + 16px);right:calc(var(--edge) + var(--r) + 15px)}
 }
+
+/* 2.9: NÉ stays on screen, faded until a strike is coming */
+#game #dodge.idle{opacity:.35;filter:saturate(.4)}

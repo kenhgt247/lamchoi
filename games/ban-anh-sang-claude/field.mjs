@@ -64,7 +64,7 @@ export function monster(c,b,t,alert){
  if(c.fall){c.translate(foot.x,foot.y);c.rotate(c.fall);c.scale(1+(1-c.squash)*.25,c.squash);c.translate(-foot.x,-foot.y)}
  c.beginPath();c.rect(x-width*1.2,topY-tall*.2,width*2.4,foot.y-topY+tall*.21);c.clip()
  if(alert){c.shadowColor='#ff3e13';c.shadowBlur=12}
- if(hit>.3){c.shadowColor='#ffffff';c.shadowBlur=9*hit}
+ if(hit>.3){c.shadowColor='#ffffff';c.shadowBlur=18*hit}
  if(!giant&&b.lunge>.075&&slash.naturalWidth){
  const width=tall*slash.naturalWidth/slash.naturalHeight
  c.drawImage(slash,x-width*.51,topY,width,tall)

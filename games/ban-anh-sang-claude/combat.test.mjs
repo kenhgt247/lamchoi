@@ -2,8 +2,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {burst} from './cadence.mjs?v=c51'
-import {player,act,stats} from './rules.mjs?v=c41'
-import {makeWave} from './swarm.mjs?v=c22'
+import {player,act,stats} from './rules.mjs?v=c52'
+import {makeWave} from './swarm.mjs?v=c52'
 import {walker,react} from './terrain.mjs?v=c47'
 
 for(const g of [1,5])for(const rate of [0,5]){

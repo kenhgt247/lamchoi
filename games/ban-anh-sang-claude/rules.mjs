@@ -1,5 +1,5 @@
 // [name, magazine, ms between shots, limb dmg, body dmg, auto]
-export const guns=[['AK-47',12,310,10,22],['VECTOR',24,180,7,15,'auto'],['MOSIN',8,520,15,35],['P38',15,190,9,20],['SHOTGUN 500',6,720,20,46],['M4A1',30,150,8,17,'auto'],['RPG-7',2,1300,60,110]]
+export const guns=[['AK-47',30,300,8,18],['VECTOR',24,180,7,15,'auto'],['MOSIN',8,520,15,35],['P38',15,190,9,20],['SHOTGUN 500',6,720,20,46],['M4A1',30,150,8,17,'auto'],['RPG-7',2,1300,60,110]]
 // Sound / recoil / procedural-model class of each gun (the original 3 designs).
 export const kind=g=>[0,1,2,0,2,1,2][g]??0
 export const price=[0,0,0,60,140,260,420]
@@ -22,7 +22,7 @@ export function act(p,o,a,z,t){
  p.d=t+5500
  if(z==='gun'){const pool=p.pool||[0,1,2],i=pool.indexOf(p.g);p.g=pool[(i+1)%pool.length];if(p.g===p.spare?.g&&pool.length>2)p.g=pool[(i+2)%pool.length];p.n=stats(p.g,p.mods?.[p.g]).cap+(p.extra||0)}
  if(z==='heal')p.hp=Math.min(100,p.hp+35)
- if(z==='ammo')p.res+=24
+ if(z==='ammo')p.res+=Math.max(24,cap)
  if(z==='mod')p.l=Math.min(3,p.l+1)
  if(z==='ion')p.b+=10
  return true}

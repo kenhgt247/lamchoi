@@ -209,7 +209,7 @@ let adsKind='iron'
 const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
 // Same signature as rig.viewModel. Returns the muzzle point on screen, or null when not ready.
 export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0,inspect=0,shove=0,lowDetail=false){
- if(state!=='ready')return null
+ if(state!=='ready'){if(state==='idle')load();return null}
  try{return drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail)}catch(e){console.warn('fpv',e);return null}
 }
 function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail){
@@ -227,12 +227,12 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  const p=1-sat(load),dip=load>0?smooth(p/.2)-smooth((p-.75)/.25):0
  const b=Math.sin(time*.0021),c=Math.sin(time*.0013)
  const O=h>w?FP.portrait:FP.landscape
- holder.position.set(O.move[0]+G.pos[0]+c*.0025-sx*.09-inspect*.095-shove*.085,O.move[1]+G.pos[1]+b*.003+dip*.095-sw*.38-sy*.09+inspect*.145+shove*.14,O.move[2]+G.pos[2]+kick*.042-shove*.14)
+ holder.position.set(O.move[0]+G.pos[0]+c*.0025-sx*.09-inspect*.095-shove*.085,O.move[1]+G.pos[1]+b*.003+dip*.03-sw*.38-sy*.09+inspect*.145+shove*.14,O.move[2]+G.pos[2]+kick*.042-shove*.14)
  // The barrel points at a spot on the line of sight (FP.converge metres ahead), so on screen the
  // barrel, the laser and the crosshair line up. G.yaw/G.pitch only fine-tune when FP.converge is 0.
  let yawA=G.yaw,pitchA=G.pitch
  if(FP.converge){const P=holder.position,dx=-P.x,dy=-(P.y+G.muzzle[1]),dz=-FP.converge-P.z;yawA=Math.atan2(-dx,-dz);pitchA=Math.atan2(dy,Math.hypot(dx,dz))}
- let rx=pitchA+kick*.07+dip*.1-sw*.6+b*.004-sy,ry=yawA-sx+dip*.32+inspect*.86+shove*.24,rz=G.roll-dip*.42+c*.009+inspect*.42+sx*.8,size=O.size||1
+ let rx=pitchA+kick*.07+dip*.1-sw*.6+b*.004-sy,ry=yawA-sx+dip*.14+inspect*.86+shove*.24,rz=G.roll-dip*.22+c*.009+inspect*.42+sx*.8,size=O.size||1
  // Aiming down sights: the rear sight sits on the line of sight `relief` metres from the eye and
  // the sight line is levelled, so the front sight / red dot / scope lands on the crosshair.
  const dt=Math.min(100,Math.max(0,time-(adsTime||time)));adsTime=time

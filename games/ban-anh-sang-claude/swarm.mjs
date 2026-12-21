@@ -16,8 +16,8 @@ export function makeWave(level,yaw,now,quick=0,chapter=1){
  const [life,damage,period,size,speed,arc,color,vi,en]=types[kind]
  const base=quick?patrol(quick-1,yaw,now).base:wrap(yaw+[0,level===2?31:level%2?24:56,-87,161][i]*(level%2?1:-1))
  const hp=Math.round((quick&&quick>8?65:life)*(1+.35*ch))
- const ease=quick?1:level<=2?1.7:level<=4?1.35:1 // early waves attack less often
- return {kind,life:hp,hp,damage:Math.round(damage*(1+.15*ch)),period:Math.round(period*(1-.06*ch)*ease),size,speed,arc:level===1&&i===0?6:arc,color,vi,en,
+ const ease=quick?1:level<=2?2.1:level<=4?1.35:1 // early waves attack less often
+ return {kind,life:hp,hp,damage:Math.round(damage*(1+.15*ch)*(!quick&&level<=2&&!ch?.75:1)),period:Math.round(period*(1-.06*ch)*ease),size,speed,arc:level===1&&i===0?6:arc,color,vi,en,
  boss:kind==='B'||kind==='X',base,born:now,sign:i%2?-1:1,phase:i*1.8,height:quick?[5,12,8,15,6][(quick-1)%5]:'BX'.includes(kind)?9:level===1?5:[8,14,5,11][i],
  attack:Infinity,visible:false,warned:false,hit:false,core:false,progress:1}
  })
