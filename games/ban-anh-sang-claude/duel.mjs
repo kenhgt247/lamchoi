@@ -1,8 +1,8 @@
 import {burst} from './cadence.mjs?v=c46'
 import {requestSensor,cameraTurn} from './turn.mjs?v=120'
 let samples=0,tracker=null
-import {preview,resetRack,drawLoot,monster,corpse,incoming,impact} from './field.mjs?v=c31'
-import {walker,floorPoint,supplySite,roof} from './terrain.mjs?v=c31'
+import {preview,resetRack,drawLoot,monster,corpse,incoming,impact} from './field.mjs?v=c47'
+import {react,walker,floorPoint,supplySite,roof} from './terrain.mjs?v=c47'
 let siteIndex=0
 import {model as meshOf,equip} from './rig.mjs?v=162'
 import {outfit,alike,colors,shirt} from './teams.mjs'
@@ -377,7 +377,7 @@ function popupHelp(msg){
  $('panel').hidden=false
  box.innerHTML='<p>'+msg+'</p><button id="resume">'+T('Tiếp tục','Resume')+'</button><small style="opacity:.5;font-size:11px">'+diagText()+'</small>'
  $('resume').onclick=()=>{
- if(pauseAt){lootAt=0;const dt=Date.now()-pauseAt;if(mode==='drone'){expiry+=dt;if(intermission)intermission+=dt;evade+=dt;for(const b of fleet){b.born+=dt;b.attack+=dt;if(b.recover)b.recover+=dt}}pauseAt=0}
+ if(pauseAt){lootAt=0;const dt=Date.now()-pauseAt;if(mode==='drone'){expiry+=dt;if(intermission)intermission+=dt;evade+=dt;for(const b of fleet){b.born+=dt;b.attack+=dt;if(b.recover)b.recover+=dt;for(const key of ["hitAt","pushAt","legAt","staggerAt","shovedAt"])if(b[key])b[key]+=dt}}pauseAt=0}
  $('panel').hidden=true
  }
 }
@@ -663,7 +663,7 @@ async function action(a,z,shotAt){
  const loss=damage(bot,other.loss)
  // act clamps HP at zero, use the pre-shot value when applying armor.
  other.hp=Math.max(0,priorHP-loss);if(coop&&bot.boss)coop.dmg+=Math.min(loss,priorHP)
- if(horde){const crit=z==='core'||z==='head';bot.hitAt=bot.pushAt=now();bot.push=(bot.boss?.15:bot.giant?.25:.45)*(crit?1.4:1);bot.side=ax<bot.x?1:-1;vfx.sparks(ax,ay,'#5a0a0a',crit?16:9);vfx.sparks(ax,ay,'#2b1a12',6)}
+ if(horde){const crit=z==='core'||z==='head';react(bot,Date.now());vfx.sparks(ax,ay,'#5a0a0a',crit?16:9);vfx.sparks(ax,ay,'#2b1a12',6)}
  other.loss=loss;other.hit=z
  }
  if(a==='fire'){const mag=capacity();if(me.n>0&&me.n<=Math.ceil(mag*.25)&&!lowTold){lowTold=true;toast(T('SẮP HẾT ĐẠN','LOW AMMO'),'warn')}}
@@ -814,7 +814,8 @@ function spawn(){
  if(campaign&&!horde)for(const b of fleet)if(b.boss){b.vi=CH[chapter-1].boss;b.en=CH[chapter-1].bossEn}
  bot=fleet[0];other=bot;attacker=null;intermission=0;lootAt=0
  if(coop)for(const b of fleet)if(b.boss){coop.bossLife=b.life;b.life=b.hp=b.life*Math.max(1,coop.active||1)}
- if(horde)for(const b of fleet){
+ if(horde)for(const [i,b] of fleet.entries()){
+ b.variant=(wave-1+i)%4
  b.vi=b.boss?'Chúa dung nham':b.kind==='G'?'Quỷ đá':'Xác sống'
  b.en=b.boss?'Magma lord':b.kind==='G'?'Golem':'Zombie'
  b.period=b.boss?1940:wave<=2?2700:wave<=4?2200:1800;b.calm=wave<=2?7000:wave<=4?4000:2450 // early zombies give the player time
