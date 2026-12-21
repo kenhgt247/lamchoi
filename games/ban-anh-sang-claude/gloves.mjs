@@ -2,7 +2,7 @@
 // Rounded sections follow the local +X axis of each phalanx and forearm.
 import * as T from './vendor/three.module.min.js'
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js'
-import {batch} from './surface.mjs?v=c56'
+import {batch} from './surface.mjs?v=c57'
 const carbon=0x282831,pad=0x383943,thread=0x717177,olive=0x6b6a48
 function section(b,c,rows,fold=0,n=16,kind='cloth'){
  const pos=[],uv=[],idx=[]
@@ -75,10 +75,10 @@ export function dress(root,bones){
  for(const side of ['L','R']){
   const s=side==='L'?1:-1
   const upper=batch(),arm=batch(),hand=batch()
-  section(upper,olive,[[-120,0],[-91,75],[0,86],[145,82],[211,77],[256,69],[281,68],[306,54],[323,0]],4,16,'camo')
+  section(upper,olive,[[-120,0],[-91,62],[0,70],[145,66],[211,62],[256,56],[281,55],[306,45],[323,0]],4,16,'camo')
   fit('UpperArm'+side,upper)
-  const rows=[[-47,0],[-34,50],[-13,65]]
-  for(let i=0;i<24;i++)rows.push([i*8,68-i*.84+2.7*Math.sin(i*1.37+i*i*.06),62-i*.72+2.5*Math.cos(i*1.18)])
+  const rows=[[-47,0],[-34,42],[-13,53]]
+  for(let i=0;i<24;i++)rows.push([i*8,(54-i*.6+2*Math.sin(i*1.37+i*i*.06)),(50-i*.5+2*Math.cos(i*1.18))])
   section(arm,olive,rows,3,28,'camo')
   section(arm,0x504d36,[[168,48],[174,54],[182,51],[193,51],[201,45],[201,32]],1)
   section(arm,carbon,[[175,36],[199,38],[221,39],[251,37],[268,36],[284,30],[298,0]])

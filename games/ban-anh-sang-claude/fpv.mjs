@@ -4,7 +4,7 @@
 // Models: see models/CREDITS.md. Falls back to the procedural rig (rig.mjs) until loaded or on error.
 // View space: camera at the origin looking down -z, metres. Weapon space: muzzle towards -z, up +y.
 import * as THREE from './vendor/three.module.min.js'
-import {dress} from './gloves.mjs?v=c56'
+import {dress} from './gloves.mjs?v=c57'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {muzzle as flashAt} from './fx.mjs?v=c55'
 
@@ -14,8 +14,9 @@ export const FP={
  shoulder:[0.2,-0.26,0.18],       // right shoulder in view space (arm root follows the gun)
  // Screen shape: a tall phone sees much more above and below than a wide one (same horizontal
  // framing), so each orientation moves the gun and the shoulder (metres, view space).
- portrait:{move:[0.02,-0.19,-0.28],shoulder:[0.01,-0.21,-0.22],size:.85},
- landscape:{move:[0.2,-0.12,-0.36],shoulder:[0.17,-0.12,-0.3],size:.72},
+ portrait:{move:[0.04,-0.16,-0.21],shoulder:[0.02,-0.29,-0.05],size:.68},
+ landscape:{move:[0.2,-0.12,-0.33],shoulder:[0.17,-0.17,-0.2],size:.66},
+ reachL:.82,                       // shorter left reach: elbow bends instead of a long straight arm
  lensP:1.15,                       // portrait viewmodel lens (x screen width)
  converge:6,                       // metres: where the barrel crosses the line of sight
  pole:[0.9,-1,0.5],               // elbow direction
