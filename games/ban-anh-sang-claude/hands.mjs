@@ -22,6 +22,10 @@ export const RIGS=[
 export const LOOK={reach:3.8,bend:.8,lum:0.034,cut:[.03,.16,.24],
  gear:{glove:[.034,.036,.042],skin:[.36,.2,.13],cuff:[.022,.027,.036],sleeve:[.034,.047,.07]},
  watch:{at:.034,size:.92,face:[-.45,.62,.64]}}
+// Grenade throw, view space: [time, wrist position, wrist turn (x,y,z radians)] for each hand.
+export const THROW={armL:[-.45,-.75,.5],armR:[.55,-.7,.45],
+ left:[[0,[-.12,-.42,-.36],[0,0,0]],[.2,[-.085,-.15,-.42],[0,0,0]],[.38,[-.085,-.145,-.42],[0,0,0]],[.54,[-.2,-.1,-.3],[.5,0,.3]],[.69,[-.02,.0,-.58],[-.5,0,0]],[.8,[.03,-.06,-.56],[-.9,0,0]],[1,[-.02,-.5,-.4],[-.6,0,0]]],
+ right:[[0,[.16,-.44,-.34],[0,0,0]],[.2,[.048,-.13,-.40],[0,0,0]],[.27,[.044,-.13,-.40],[0,0,0]],[.38,[.2,-.12,-.32],[0,0,-.4]],[.52,[.34,-.42,-.25],[0,0,-.4]],[1,[.34,-.5,-.25],[0,0,0]]]}
 let sleeve=null                       // one material (and texture set) shared by all rigs
 
 function optic(){
@@ -70,6 +74,19 @@ function dress(skin){
  }
  g.setAttribute('aArm',new T.BufferAttribute(out,1))
 }
+// Hand grenade of our own design (millimetres in, metres out), standing on y, 62 mm across.
+function grenade(){
+ const b=batch(),olive=0x55602f,dark=0x3b4322,steel=0x8b8f94
+ const turn=[[-40,16],[-33,25],[-20,31],[0,33],[18,30],[30,22],[36,15]]
+ for(let i=1;i<turn.length;i++){const [y0,r0]=turn[i-1],[y1,r1]=turn[i];b.tube(i%2?olive:dark,0,(y0+y1)/2,0,r0,y1-y0,'y','poly',r1,false,24)}
+ b.ring(0xd9a52b,0,24,0,27.5,1.6,'y')
+ b.tube(steel,0,42,0,11,14,'y');b.box(steel,0,50,2,18,7,24,2)
+ b.box(0x9fa3a8,0,40,24,13,3,26,1,[.9]);b.box(0x9fa3a8,0,8,36,13,48,3,1,[-.1])
+ return b.build()
+}
+function pin(){
+ const b=batch();b.ring(0xd0d3d6,0,0,0,13,1.7);b.tube(0xd0d3d6,22,0,0,1.5,20,'x');return b.build()
+}
 // One arm. The hand keeps its closed pose; the forearm leaves the wrist along `away` (view space)
 // at its natural length, so it never stretches.
 function limb(get,side,root,open){
@@ -92,7 +109,7 @@ function limb(get,side,root,open){
    if(pull&&/^Bone_[LR]\.?00[56]/.test(o.name))o.quaternion.slerpQuaternions(shut,flat,-pull)
   }
  }
- function move(to,away,roll=0,turnBy=null){
+ function move(to,away,roll=0,turnBy=null,spin=null){
   reset();root.updateWorldMatrix(true,false)
   const wrist=root.localToWorld(to.clone()),k=root.getWorldScale(V()).x
   const elbow=wrist.clone().addScaledVector(away,fore*k),back=away.clone().add(V(0,-.25,LOOK.bend)).normalize(),shoulder=elbow.clone().addScaledVector(back,arm*k*LOOK.reach)
@@ -108,6 +125,7 @@ function limb(get,side,root,open){
   lower.quaternion.copy(upper.getWorldQuaternion(new T.Quaternion()).invert().multiply(turn));lower.updateWorldMatrix(false,true)
   hand.position.copy(hand.parent.worldToLocal(wrist.clone()))
   if(turnBy)hand.quaternion.premultiply(turnBy)
+  if(spin){const q=hand.parent.getWorldQuaternion(new T.Quaternion());hand.quaternion.premultiply(q.clone().invert().multiply(spin).multiply(q))}
   if(roll)hand.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(V(0,0,1),roll))
   return {wrist,k}
  }
@@ -184,6 +202,7 @@ export function fit(root,index,base,gun){
  // sw 0..1 while the gun is lowered to change guns.
  // Reload with a magazine: old one out, new one in, a tap, then the right hand works the bolt.
  function pose(load,kick,age,armL,armMag,armR,sw=0){
+  restore()
   root.visible=true;for(const s of skins)s.visible=true;wrist.visible=true
   const p=1-sat(load),step=(a,b)=>ease((p-a)/(b-a))
   const reach=load&&R.bolt?step(.64,.74)-step(.86,.97):0,latch=load?step(.755,.80)-step(.815,.835):0
@@ -230,12 +249,39 @@ export function fit(root,index,base,gun){
   const out=step(.19,.31)-step(.35,.46),down=step(.13,.24)-.72*step(.38,.47)-.28*step(.485,.52),k=step(0,.12)-step(.58,.68)
   const tap=step(.525,.55)-step(.55,.575)
   const hand=home.clone().lerp(grasp,k)
-  hand.add(V(-.5*out,-1.05*down-.09*tap-.12*out,.1*out))
+  hand.add(V(-.5*out,-1.5*down-.09*tap-.12*out,.1*out))
   const free=(step(0,.05)-step(.09,.125))+(step(.525,.55)-step(.62,.68))
   go(hand,k,.32*out,.6*free)
  }
+ // Throwing a grenade with the gun out of the way. The group stands still in front of the eye (view
+ // space, metres). q 0..1: raise, pull the pin, wind up, throw (open hand at .69), follow through.
+ const metal=[];if(index===5){root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)metal.push([o,o.visible])});obj.children.forEach(o=>{if(o!==root&&o!==wrist)metal.push([o,true])})}
+ let bomb=null,loop=null
+ if(index===5){
+  const heart=(l,re)=>{const c=V();let n=0;l.hand.traverse(o=>{if(re.test(o.name)){c.add(point(o));n++}});return c.divideScalar(n||1)}
+  bomb=grenade();bomb.scale.setScalar(1.12);bomb.position.copy(heart(left,/^Bone_L\.?0(05|06|09|10|13|14|21|22)$/));obj.add(bomb);obj.updateMatrixWorld(true);left.hand.attach(bomb)
+  loop=pin();loop.scale.setScalar(1.3);loop.position.copy(heart(right,/^Bone_R\.?0(06|22)$/));obj.add(loop);obj.updateMatrixWorld(true);right.hand.attach(loop)
+  bomb.visible=loop.visible=false
+ }
+ let thrown=false
+ function restore(){if(!thrown)return;thrown=false;bomb.visible=loop.visible=false;right.reset();for(const [o,v] of metal)o.visible=v}
+ function toss(q,tall){
+  if(!bomb)return
+  dock();thrown=true;root.visible=true;wrist.visible=true
+  for(const s of skins)s.visible=true
+  for(const [o] of metal)o.visible=false
+  const K=THROW,mix=(k,t)=>{let i=0;while(i<k.length-2&&t>k[i+1][0])i++;const [a,...x]=k[i],[b,...y]=k[i+1],e=ease((t-a)/(b-a));return x.map((v,j)=>v.map((n,m)=>n+(y[j][m]-n)*e))}
+  const at=(arm,s,k)=>{const [p,r]=mix(k,q),near=1/obj.getWorldScale(V()).x,to=root.worldToLocal(obj.localToWorld(V(...p).multiplyScalar(near)));if(tall){to.y-=.12;const s=root.worldToLocal(obj.localToWorld(V(0,...p.slice(1)).multiplyScalar(near)));to.x=s.x+(to.x-s.x)*.72}
+   const spin=new T.Quaternion().setFromEuler(new T.Euler(...r,'YXZ'))
+   return arm.move(to,s,0,null,spin)}
+  const al=V(...K.armL).normalize(),ar=V(...K.armR).normalize()
+  wear(at(left,al,K.left),al);at(right,ar,K.right)
+  left.fingers(ease((q-.64)/.06)*.95-ease((q-.85)/.12)*.4);right.fingers(0)
+  bomb.visible=q<.69;loop.visible=q>.26
+ }
  // Gun alone, for the menu.
  function menu(){
+  restore()
   dock();for(const s of skins)s.visible=false;wrist.visible=false
   if(bolt)bolt.position.copy(boltRest)
   if(pump)pump.position.copy(pumpRest)
@@ -244,5 +290,5 @@ export function fit(root,index,base,gun){
  obj.updateMatrixWorld(true)
  const box=new T.Box3().setFromObject(model,true);if(index===5)box.max.y=Math.max(box.max.y,.245)
  obj.visible=false
- return {G,obj,box,pose,menu,dock,root}
+ return {G,obj,box,pose,menu,dock,root,toss}
 }

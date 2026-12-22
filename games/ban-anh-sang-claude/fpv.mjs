@@ -4,7 +4,7 @@
 // Models: see models/CREDITS.md. Falls back to the procedural rig (rig.mjs) until loaded or on error.
 // View space: camera at the origin looking down -z, metres. Weapon space: muzzle towards -z, up +y.
 import * as THREE from './vendor/three.module.min.js'
-import {fit,RIGS} from './hands.mjs?v=c60'
+import {fit,RIGS} from './hands.mjs?v=c61'
 import {MeshoptDecoder} from './vendor/meshopt_decoder.module.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {muzzle as flashAt} from './fx.mjs?v=c58'
@@ -17,8 +17,8 @@ export const FP={
  // move: carried at the hip, close to the eye. act: held further out to reload, inspect or push.
  // arm / armR: direction the left / right forearm leaves the hand (armMag: left, while handling a
  // magazine).
- portrait:{move:[0,-0.07,-0.12],act:[0.03,-0.14,-0.2],size:.72,arm:[-.55,-.6,.6],armMag:[-.6,-.78,.1],armR:[.3,-.85,.45]},
- landscape:{move:[0.04,-0.01,-0.04],act:[0.13,-0.085,-0.21],size:.86,arm:[-.4,-.8,.3],armMag:[-.85,-.5,.3],armR:[.35,-.7,.6]},
+ portrait:{move:[0,-0.1,-0.16],act:[0.03,-0.14,-0.2],size:.55,arm:[-.55,-.6,.6],armMag:[-.6,-.78,.1],armR:[.3,-.85,.45]},
+ landscape:{move:[0.055,-0.04,-0.12],act:[0.13,-0.085,-0.21],size:.65,arm:[-.4,-.8,.3],armMag:[-.85,-.5,.3],armR:[.35,-.7,.6]},
  lensP:1.15,                       // portrait viewmodel lens (x screen width)
  converge:6,                       // metres: where the barrel crosses the line of sight
  tint:[0.86,0.88,0.95],              // cool night grade
@@ -138,11 +138,21 @@ let adsKind='iron'
 const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
 const STILL={roll:0,bob:0,lean:0}
 // Same signature as rig.viewModel. Returns the muzzle point on screen, or null when not ready.
-export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0,inspect=0,shove=0,lowDetail=false,body=STILL,age=Infinity){
+export function draw(ctx,w,h,g,kick,load,sw,time,zoom,ax=w/2,ay=h/2,sx=0,sy=0,inspect=0,shove=0,lowDetail=false,body=STILL,age=Infinity,toss=-1){
  if(state!=='ready'){if(state==='idle')load();return null}
- try{return drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail,body,age)}catch(e){console.warn('fpv',e);return null}
+ try{return drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail,body,age,toss)}catch(e){console.warn('fpv',e);return null}
 }
-function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail,body,age){
+// Part of the throw (0..1) in which the hands are on their own.
+const TOSS=[.14,.74]
+function throwing(q,ctx,w,h,body){
+ ads=0;guns.forEach((o,i)=>o.obj.visible=i===5)
+ holder.position.set(0,body.bob,0);holder.rotation.set(0,0,-body.roll*.6);holder.scale.setScalar(.7);holder.updateMatrixWorld(true)
+ guns[5].toss(q,h>w)
+ if(FP.cam){camera.position.set(...FP.cam);camera.lookAt(V(FP.at))}else{camera.position.set(0,0,0);camera.rotation.set(0,0,body.roll*.45)}
+ renderer.render(scene,camera);ctx.drawImage(renderer.domElement,0,0,w,h)
+ return [w*.5,h*.5]
+}
+function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,lowDetail,body,age,toss){
  if(!(w>1&&h>1))return null
  if(!FP.guns[g])g=0
  const gun=guns[g],G=gun.G
@@ -154,6 +164,11 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  const f=(h>w?w*(FP.lensP||.78):Math.min(h*1.01,w*.78))*(1+ads*((G.sight?.lens||1)-1))
  camera.fov=2*Math.atan(h/2/f)*180/Math.PI;camera.aspect=w/h;camera.updateProjectionMatrix()
  guns.forEach(o=>o.obj.visible=o===gun)
+ // Grenade: the gun drops out of view, both hands do the throw, the gun comes back up.
+ if(toss>=0&&toss<1){
+  if(toss>=TOSS[0]&&toss<TOSS[1])return throwing((toss-TOSS[0])/(TOSS[1]-TOSS[0]),ctx,w,h,body)
+  sw=Math.max(sw,toss<TOSS[0]?smooth(toss/TOSS[0]):1-smooth((toss-TOSS[1])/(1-TOSS[1])));zoom=1
+ }
  // Motion: breathe, recoil (kick 0..1), reload (load 1..0), swap (sw 0..1), aim sway.
  const p=1-sat(load),works=!!RIGS[g].bolt,dip=load>0?smooth(p/.14)-smooth(works?(p-.56)/.12:(p-.78)/.22):0
  // Second half of a reload: the gun swings the other way up, for the right hand on the bolt.
