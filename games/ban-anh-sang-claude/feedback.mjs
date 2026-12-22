@@ -128,9 +128,11 @@ export function synth(cue,g,rate){
  else if(cue==='hurt')pulse(0,.31,200,49,.4,.23)
  return samples
 }
+// Length of a reload in ms: normal, and with the fast-hands kit.
+export const RELOAD=[1650,1200]
 export function play(ac,cue,g=0,pan=0,silenced=false,fast=false){
  if(!ac)return
- g=kind(g)
+ const own=g;g=kind(g)
  try{
  const suffix=variants.has(cue)&&(alternate[cue]=!alternate[cue])===false?'2':''
  const id=cue==='shot'?'shot'+g+(takes[g]++%2):cue==='reload'?'reload'+g:cue+suffix
@@ -144,6 +146,16 @@ export function play(ac,cue,g=0,pan=0,silenced=false,fast=false){
  const data=synth(cue,g,ac.sampleRate)
  const b=ac.createBuffer(1,data.length,ac.sampleRate)
  b.getChannelData(0).set(data);sounds.set(key,b)
+ }
+ if(cue==='reload'&&recording){
+  // Cut the take where the hands are: magazine out, magazine home, bolt back and forward.
+  const D=RELOAD[fast?1:0]/1000,out=[.1,.36],home=[.49,.15],bolt=[.635,.3]
+  const cues=own===4?[[home,.2],[home,.39],[home,.58],[bolt,.8]]:own===3||own===6?[[out,.12],[home,.6]]:[[out,.1],[home,.475],[bolt,.755]]
+  for(const [[from,len],p] of cues){
+   const s=ac.createBufferSource(),v=ac.createGain();s.buffer=recording;v.gain.value=.76
+   playing.add(s);s.onended=()=>playing.delete(s);s.connect(v).connect(master(ac));s.start(ac.currentTime+p*D,from,len)
+  }
+  return
  }
  const source=ac.createBufferSource()
  source.buffer=recording||sounds.get(key)

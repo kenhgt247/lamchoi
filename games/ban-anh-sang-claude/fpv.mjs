@@ -4,7 +4,7 @@
 // Models: see models/CREDITS.md. Falls back to the procedural rig (rig.mjs) until loaded or on error.
 // View space: camera at the origin looking down -z, metres. Weapon space: muzzle towards -z, up +y.
 import * as THREE from './vendor/three.module.min.js'
-import {fit,RIGS} from './hands.mjs?v=c59'
+import {fit,RIGS} from './hands.mjs?v=c60'
 import {MeshoptDecoder} from './vendor/meshopt_decoder.module.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {muzzle as flashAt} from './fx.mjs?v=c58'
@@ -14,20 +14,21 @@ import {muzzle as flashAt} from './fx.mjs?v=c58'
 export const FP={
  // Screen shape: a tall phone sees much more above and below than a wide one (same horizontal
  // framing), so each orientation moves the gun (metres, view space).
+ // move: carried at the hip, close to the eye. act: held further out to reload, inspect or push.
  // arm / armR: direction the left / right forearm leaves the hand (armMag: left, while handling a
  // magazine).
- portrait:{move:[0.03,-0.14,-0.2],size:.72,arm:[-.55,-.6,.6],armMag:[-.6,-.78,.1],armR:[.3,-.85,.45]},
- landscape:{move:[0.13,-0.085,-0.21],size:.86,arm:[-.4,-.8,.3],armMag:[-.85,-.5,.3],armR:[.35,-.7,.6]},
+ portrait:{move:[0,-0.07,-0.12],act:[0.03,-0.14,-0.2],size:.72,arm:[-.55,-.6,.6],armMag:[-.6,-.78,.1],armR:[.3,-.85,.45]},
+ landscape:{move:[0.04,-0.01,-0.04],act:[0.13,-0.085,-0.21],size:.86,arm:[-.4,-.8,.3],armMag:[-.85,-.5,.3],armR:[.35,-.7,.6]},
  lensP:1.15,                       // portrait viewmodel lens (x screen width)
  converge:6,                       // metres: where the barrel crosses the line of sight
  tint:[0.86,0.88,0.95],              // cool night grade
  guns:[
-  {file:'rifle_ak',sight:{rear:[0,0.147,-0.14],front:[0,0.158,-0.49],relief:0.14,drop:0.03,kind:'low'},left:{pos:[-0.035,0.02,-0.26]},muzzle:[0,0.1,-0.56],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08},
-  {file:'smg',sight:{rear:[0,0.225,-0.07],front:[0,0.225,-0.19],relief:0.16,kind:'dot'},left:{pos:[-0.035,0.02,-0.2]},muzzle:[0,0.1,-0.44],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08},
-  {file:'sniper',sight:{rear:[0,0.133,-0.03],front:[0,0.133,-0.25],relief:0.09,kind:'scope'},left:{pos:[-0.035,0.02,-0.24]},muzzle:[0,0.1,-0.75],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08},
+  {file:'rifle_ak',sight:{rear:[0,0.147,-0.14],front:[0,0.158,-0.49],relief:0.14,drop:0.03,kind:'low'},left:{pos:[-0.035,0.02,-0.26]},muzzle:[0,0.1,-0.56],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:0},
+  {file:'smg',sight:{rear:[0,0.225,-0.07],front:[0,0.225,-0.19],relief:0.16,kind:'dot'},left:{pos:[-0.035,0.02,-0.2]},muzzle:[0,0.1,-0.44],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:0},
+  {file:'sniper',sight:{rear:[0,0.133,-0.03],front:[0,0.133,-0.25],relief:0.09,kind:'scope'},left:{pos:[-0.035,0.02,-0.24]},muzzle:[0,0.1,-0.75],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:0},
   {file:'pistol',sight:{rear:[0,0.079,0.04],front:[0,0.083,-0.15],relief:0.2,kind:'iron'},muzzle:[0,0.072,-0.17],pos:[0.08,-0.1,-0.26],yaw:0.18,pitch:0.08,roll:-0.05},
-  {file:'shotgun',sight:{rear:[0,0.13,-0.02],front:[0,0.12,-0.6],relief:0.3,kind:'iron'},left:{pos:[-0.035,0.02,-0.27]},muzzle:[0,0.104,-0.64],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08},
-  {file:'rifle_m4',sight:{rear:[0,.198,0],front:[0,.198,-.11],relief:0.12,kind:'dot'},left:{pos:[-0.035,0.02,-0.21]},muzzle:[0,0.1,-0.51],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:-0.08},
+  {file:'shotgun',sight:{rear:[0,0.13,-0.02],front:[0,0.12,-0.6],relief:0.3,kind:'iron'},left:{pos:[-0.035,0.02,-0.27]},muzzle:[0,0.104,-0.64],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:0},
+  {file:'rifle_m4',sight:{rear:[0,.198,0],front:[0,.198,-.11],relief:0.12,kind:'dot'},left:{pos:[-0.035,0.02,-0.21]},muzzle:[0,0.1,-0.51],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:0},
   {file:'rpg',sight:{rear:[-0.0095,0.158,0.12],front:[-0.0095,0.162,-0.17],relief:0.1,kind:'iron'},left:{pos:[-0.045,0.0,-0.15]},muzzle:[0,0.1,-0.35],pos:[0.12,-0.15,-0.4],yaw:0.25,pitch:0.05,roll:-0.05},
  ]
 }
@@ -154,7 +155,10 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  camera.fov=2*Math.atan(h/2/f)*180/Math.PI;camera.aspect=w/h;camera.updateProjectionMatrix()
  guns.forEach(o=>o.obj.visible=o===gun)
  // Motion: breathe, recoil (kick 0..1), reload (load 1..0), swap (sw 0..1), aim sway.
- const p=1-sat(load),dip=load>0?smooth(p/.2)-smooth((p-.75)/.25):0
+ const p=1-sat(load),works=!!RIGS[g].bolt,dip=load>0?smooth(p/.14)-smooth(works?(p-.56)/.12:(p-.78)/.22):0
+ // Second half of a reload: the gun swings the other way up, for the right hand on the bolt.
+ const rack=load>0&&works?smooth((p-.56)/.14)-smooth((p-.86)/.14):0,pulse=(a,k)=>load>0&&p>a?Math.exp(-(p-a)*k)*Math.min(1,(p-a)*90):0
+ const seat=pulse(.515,28)+.7*pulse(.545,34),snap=pulse(.825,30)
  const b=Math.sin(time*.0021),c=Math.sin(time*.0013)
  const O=h>w?FP.portrait:FP.landscape
  const portrait=h>w
@@ -163,11 +167,11 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
   ? 0
   : 0
  const actionPose=Math.max(inspect,dip,shove)
- const latch=smooth((p-.74)/.055)-smooth((p-.795)/.065)
+ const act=smooth(Math.max(inspect,dip,shove,rack)),at=O.move.map((v,i)=>v+(O.act[i]-v)*act)
  holder.position.set(
-  O.move[0]+G.pos[0]+c*.0025+sx*.45-Math.sin(body.lean)*.028-inspect*(portrait?.10:.21)-shove*.13-dip*(portrait?-.008+.135*smooth((p-.48)/.22):.145),
-  O.move[1]+G.pos[1]+b*.003-idleDrop*(1-actionPose)+dip*(portrait?.19:.17)-sw*.38-sy*.4+body.bob-Math.abs(body.lean)*.012+inspect*(portrait?.215:.19)+shove*.12-latch*.013,
-  O.move[2]+G.pos[2]+kick*.042-shove*.14+dip*.043+inspect*(portrait?-.09:.03))
+  at[0]+G.pos[0]+c*.0025+sx*.45-Math.sin(body.lean)*.028-inspect*(portrait?.10:.21)-shove*.13-dip*(portrait?-.008:.145)-rack*(portrait?.055:.12),
+  at[1]+G.pos[1]+b*.003-idleDrop*(1-actionPose)+dip*(portrait?.19:.17)-sw*.38-sy*.4+body.bob-Math.abs(body.lean)*.012+inspect*(portrait?.215:.19)+shove*.12+seat*.014-snap*.01+rack*(portrait?.11:.09),
+  at[2]+G.pos[2]+kick*.042-shove*.14+dip*.043+snap*-.012+rack*.02+inspect*(portrait?-.09:.03))
  // The barrel points at a spot on the line of sight (FP.converge metres ahead), so on screen the
  // barrel, the laser and the crosshair line up. G.yaw/G.pitch only fine-tune when FP.converge is 0.
  let yawA=G.yaw,pitchA=G.pitch
@@ -180,8 +184,8 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
   const depth=P.x*Math.sin(yawA)+dz*Math.cos(yawA)
   pitchA=Math.atan2(-P.y,depth)-Math.asin(up*Math.cos(rz0)/Math.hypot(P.y,depth))
  }
- let rx=pitchA+kick*.07+dip*.22-sw*.52,ry=yawA+dip*.58+inspect*1.38+shove*.24
- let rz=rz0-dip*.26+inspect*.11,size=size0*(portrait?1-.22*inspect:1)
+ let rx=pitchA+kick*.07+dip*.22-sw*.52+rack*.3+seat*.05-snap*.04,ry=yawA+dip*.58-rack*.02+inspect*1.38+shove*.24
+ let rz=rz0-dip*.26+rack*.42+inspect*.11,size=size0*(portrait?1-.22*inspect:1)
  // Aiming down sights: the rear sight sits on the line of sight `relief` metres from the eye and
  // the sight line is levelled, so the front sight / red dot / scope lands on the crosshair.
  const dt=Math.min(100,Math.max(0,time-(adsTime||time)));adsTime=time
@@ -201,7 +205,7 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  holder.scale.setScalar(size)
  holder.updateMatrixWorld(true)
  // Forearms leave the wrists towards the nearest edge of the screen, in view space.
- gun.pose(load,kick,age,V(O.arm),V(O.armMag),V(O.armR))
+ gun.pose(load,kick,age,V(O.arm),V(O.armMag),V(O.armR),sw)
  if(FP.cam){camera.position.set(...FP.cam);camera.lookAt(holder.localToWorld(V(FP.at||[0,0,0])))}else{camera.position.set(0,0,0);camera.rotation.set(0,0,body.roll*(.45+.35*smooth(ads)))}
  renderer.render(scene,camera)
  const dx=h>w?-w*.0:0,dy=0
