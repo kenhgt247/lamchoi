@@ -4,7 +4,7 @@
 // Models: see models/CREDITS.md. Falls back to the procedural rig (rig.mjs) until loaded or on error.
 // View space: camera at the origin looking down -z, metres. Weapon space: muzzle towards -z, up +y.
 import * as THREE from './vendor/three.module.min.js'
-import {fit,RIGS} from './hands.mjs?v=c63'
+import {fit,RIGS} from './hands.mjs?v=c64'
 import {MeshoptDecoder} from './vendor/meshopt_decoder.module.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {muzzle as flashAt} from './fx.mjs?v=c58'
@@ -94,16 +94,29 @@ function cloneRig(src){
  a.forEach((o,i)=>{if(o.isSkinnedMesh)b[i].bind(new THREE.Skeleton(o.skeleton.bones.map(x=>twin.get(x)),o.skeleton.boneInverses),o.bindMatrix)})
  return out
 }
+// Something for the metal to reflect: a pale sky, a warm sun on the left, a dark ground.
+function surroundings(){
+ const world=new THREE.Scene(),pm=new THREE.PMREMGenerator(renderer)
+ const patch=(c,k,x,y,z,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);world.add(m)}
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(20,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,
+  vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec3 p;void main(){float h=p.y;vec3 sky=mix(vec3(.75,.78,.82),vec3(.3,.38,.5),smoothstep(0.,.9,h)),ground=mix(vec3(.2,.17,.14),vec3(.05,.045,.04),smoothstep(0.,-.6,h));gl_FragColor=vec4(mix(ground,sky,smoothstep(-.04,.05,h)),1.);}'}))
+ world.add(dome)
+ patch(0xffdcae,9,-9,9,3,5,5);patch(0xdfe9ff,2.2,8,7,-6,7,3);patch(0xffffff,1.6,-3,12,-6,10,2)
+ const rt=pm.fromScene(world,.03,.1,50);scene.environment=rt.texture;scene.environmentIntensity=.75
+ world.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});pm.dispose()
+}
 function setup(rigs,gs){
  const canvas=document.createElement('canvas')
  renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,premultipliedAlpha:true})
  renderer.outputColorSpace=THREE.SRGBColorSpace
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state==='ready')state='lost'})
- canvas.addEventListener('webglcontextrestored',()=>{if(state==='lost')state='ready';showCache=null})
+ canvas.addEventListener('webglcontextrestored',()=>{if(state==='lost'){state='ready';surroundings()};showCache=null})
  scene=new THREE.Scene()
+ surroundings()
  camera=new THREE.PerspectiveCamera(60,1,0.01,10)
- scene.add(new THREE.HemisphereLight(0xdfe6f2,0x2a2f3a,1.4))
- light=new THREE.DirectionalLight(0xfff1dc,2.2);light.position.set(-0.6,1.2,0.5);scene.add(light)
+ scene.add(new THREE.HemisphereLight(0xdfe6f2,0x2a2f3a,.75))
+ light=new THREE.DirectionalLight(0xffe6c4,3);light.position.set(-1,1.1,0.45);scene.add(light)
  const rim=new THREE.DirectionalLight(0x8fd0ee,.75);rim.position.set(0.8,0.2,-1);scene.add(rim)
  holder=new THREE.Group();scene.add(holder)
  // The shot lights up the gun and the hands for a moment.
@@ -116,7 +129,7 @@ function setup(rigs,gs){
   const o=g.scene
   o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;grade(m.material)}})
   // The AK steel is nearly black seen from behind: lift it so its edges read.
-  if(i===0)o.traverse(m=>{if(m.isMesh)for(const t of [m.material].flat()){if(t.color)t.color.multiplyScalar(1.7);if('metalness'in t)t.metalness*=.3}})
+  if(i===0)o.traverse(m=>{if(m.isMesh)for(const t of [m.material].flat()){if(t.color)t.color.multiplyScalar(1.7)}})
   if(i===1)o.traverse(m=>{
    // The two glass surfaces in the bundled VECTOR share the sight axis.
    if(m.isMesh&&[11,48].includes(m.geometry.attributes.position.count)){

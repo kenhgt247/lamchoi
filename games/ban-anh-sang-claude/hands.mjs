@@ -19,9 +19,9 @@ export const RIGS=[
  {file:'m4a1_rig',own:'Gun_m4a1',bolt:[.055,.145,.1]},
  {file:'arms_rifle',grip:[.054,-.012],left:[.006,.075,0]},
 ]
-export const LOOK={wrist:.87,roll:.25,reach:4.8,bend:.8,lum:0.034,cut:[.03,.16,.24],
- gear:{glove:[.034,.036,.042],skin:[.36,.2,.13],cuff:[.022,.027,.036],sleeve:[.034,.047,.07]},
- watch:{at:.034,size:.92,face:[-.45,.62,.64]}}
+export const LOOK={wrist:.87,roll:.25,reach:4.8,bend:.8,lum:0.034,cut:[.0,.6,.69],
+ gear:{glove:[.026,.027,.031],skin:[.43,.235,.15],cuff:[.036,.042,.031],sleeve:[.05,.058,.043],panel:[.42,.1,.018]},
+ watch:{at:.034,size:.79,face:[-.45,.62,.64]}}
 // Grenade throw, view space: [time, wrist position, wrist turn (x,y,z radians)] for each hand.
 export const THROW={armL:[-.45,-.75,.5],armR:[.55,-.7,.45],
  left:[[0,[-.12,-.42,-.36],[0,0,0]],[.2,[-.085,-.15,-.42],[0,0,0]],[.38,[-.085,-.145,-.42],[0,0,0]],[.54,[-.2,-.1,-.3],[.5,0,.3]],[.69,[-.02,.0,-.58],[-.5,0,0]],[.8,[.03,-.06,-.56],[-.9,0,0]],[1,[-.02,-.5,-.4],[-.6,0,0]]],
@@ -72,14 +72,31 @@ function dress(skin){
  const {bones,boneInverses}=skin.skeleton,where=n=>{const i=bones.findIndex(b=>b.name.replace(/\W/g,'')===n);return V().setFromMatrixPosition(boneInverses[i].clone().invert())}
  const arms=['L','R'].map(d=>{const w=where('IK_Hand_Cntrl_'+d),e=where('Forearm_'+d).sub(w);return [w,e,e.lengthSq()]})
  const side=bones.map(b=>/_R|R$/.test(b.name.replace(/[^A-Za-z_]/g,''))?1:0)
- const digit=bones.map(b=>/^Bone_/.test(b.name)?1:0)
- const pos=g.attributes.position,J=g.attributes.skinIndex,W=g.attributes.skinWeight,out=new Float32Array(pos.count),v=V()
+ const digit=bones.map(b=>/^Bone_/.test(b.name)&&!/0(04|08|12|16)$/.test(b.name)?1:0)
+ const pos=g.attributes.position,J=g.attributes.skinIndex,W=g.attributes.skinWeight,out=new Float32Array(pos.count),face=new Float32Array(pos.count*2),v=V(),back=skin.bindMatrix.clone().invert(),bare=[]
+ // Back of the hand: square to the plane of the wrist and the first and last knuckles.
+ const palms=['L','R'].map((d,n)=>{const w=where('IK_Hand_Cntrl_'+d),a=where('Bone_'+d+'005').sub(w),b=where('Bone_'+d+'017').sub(w),up=V().crossVectors(a,b).normalize().multiplyScalar(n?1:-1);return [w,up,b.clone().sub(a).normalize(),a.clone().add(b).multiplyScalar(.5),a.length()]})
  for(let i=0;i<pos.count;i++){
   v.fromBufferAttribute(pos,i).applyMatrix4(skin.bindMatrix)
   let r=0,finger=0;for(let k=0;k<4;k++)finger+=W.getComponent(i,k)*digit[J.getComponent(i,k)],r+=W.getComponent(i,k)*side[J.getComponent(i,k)]
-  const [w,e,l]=arms[r>.5?1:0];out[i]=finger>.3?-.2:v.sub(w).dot(e)/l
+  const [w,e,l]=arms[r>.5?1:0];const n=r>.5?1:0,[pw,up,across,mid,size]=palms[n],q=v.clone().sub(pw).sub(mid.clone().multiplyScalar(.5))
+  face[2*i]=finger>.45?-1:q.dot(up)/size;face[2*i+1]=q.dot(across)/size
+  const along=v.clone().sub(w).dot(e)/l
+  out[i]=finger>.3?-.2:along
+  if(finger<.3&&along>0&&along<LOOK.cut[1]+.04)bare.push([i,n,along])
  }
- g.setAttribute('aArm',new T.BufferAttribute(out,1))
+ // Rolled-up sleeve: the forearm was modelled as loose cloth. Slim it and iron the folds out: each ring
+ // of skin takes the average radius of its neighbourhood, with matching normals.
+ const N=g.attributes.normal,slot=(n,t)=>n*40+Math.min(39,Math.floor(t*40)),sum=new Float32Array(80),count=new Float32Array(80),axis=V(),q=V()
+ const ray=(i,n,t)=>{const [w,e]=arms[n];axis.copy(w).addScaledVector(e,t);return v.fromBufferAttribute(pos,i).applyMatrix4(skin.bindMatrix).sub(axis)}
+ for(const [i,n,t] of bare){const k=slot(n,t);sum[k]+=ray(i,n,t).length();count[k]++}
+ const radius=(n,t)=>{let a=0,b=0;for(let k=-6;k<=6;k++){const u=t*40+k;if(u<0||u>=40)continue;const c=n*40+Math.floor(u),z=1-Math.abs(k)/7;if(count[c]){a+=sum[c]/count[c]*z;b+=z}}return a/(b||1)}
+ for(const [i,n,t] of bare){
+  const k=ease((t-.02)/.08)*(1-ease((t-LOOK.cut[1])/.04)),r=ray(i,n,t),len=r.length()||1
+  r.divideScalar(len);q.fromBufferAttribute(N,i).transformDirection(skin.bindMatrix).lerp(r,.85*k).normalize().transformDirection(back);N.setXYZ(i,q.x,q.y,q.z)
+  r.multiplyScalar(len+(radius(n,t)*.77-len)*k*.85).add(axis).applyMatrix4(back);pos.setXYZ(i,r.x,r.y,r.z)
+ }
+ g.setAttribute('aFace',new T.BufferAttribute(face,2));g.setAttribute('aArm',new T.BufferAttribute(out,1))
 }
 // Hand grenade of our own design (millimetres in, metres out), standing on y, 62 mm across.
 function grenade(){
@@ -163,13 +180,20 @@ export function fit(root,index,base,gun){
     // the blue rim light shows as a patch in elbow creases).
     sleeve.onBeforeCompile=c=>{
      c.uniforms.uGear={value:Object.values(LOOK.gear).map(a=>new T.Color().setRGB(...a))}
-     c.vertexShader='attribute float aArm;varying float vArm;\n'+c.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvArm=aArm;')
-     c.fragmentShader='varying float vArm;uniform vec3 uGear[4];\n'+c.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-      {float fold=clamp(dot(diffuseColor.rgb,vec3(.3333))/${LOOK.lum},.6,1.55),e=fwidth(vArm)+.002;
-      float a=smoothstep(${LOOK.cut[0]}-e,${LOOK.cut[0]}+e,vArm),b=smoothstep(${LOOK.cut[1]}-e,${LOOK.cut[1]}+e,vArm),c=smoothstep(${LOOK.cut[2]}-e,${LOOK.cut[2]}+e,vArm);
-      vec3 bare=uGear[1]*mix(1.,fold,.25);
-      diffuseColor.rgb=mix(mix(mix(uGear[0]*fold,bare,a),uGear[2]*fold,b),uGear[3]*fold,c);
-      diffuseColor.rgb*=1.-.4*exp(-abs(vArm-${LOOK.cut[1]})*70.);}`)
+     c.vertexShader='attribute float aArm;attribute vec2 aFace;varying float vArm;varying vec2 vFace;\n'+c.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvArm=aArm;vFace=aFace;')
+     c.fragmentShader='varying float vArm;varying vec2 vFace;uniform vec3 uGear[5];float bareSkin;\n'+c.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      {float lum=clamp(dot(diffuseColor.rgb,vec3(.3333))/${LOOK.lum},.6,1.55),e=fwidth(vArm)+.002;
+      float a=smoothstep(${LOOK.cut[0].toFixed(3)}-e,${LOOK.cut[0].toFixed(3)}+e,vArm),b=smoothstep(${LOOK.cut[1].toFixed(3)}-e,${LOOK.cut[1].toFixed(3)}+e,vArm),c=smoothstep(${LOOK.cut[2].toFixed(3)}-e,${LOOK.cut[2].toFixed(3)}+e,vArm);
+      // Glove: a padded colour panel on the back of the hand, a seam round it, a strap at the wrist.
+      vec2 p=vFace-vec2(0.,.0);float w=fwidth(p.y)+.01,box=max(abs(p.y)-.42,max(-.30-vArm,vArm+.075)*3.2);
+      float up=smoothstep(.02,.1,p.x),panel=(1.-smoothstep(-w,w,box))*up,seam=(1.-smoothstep(.03,.06,abs(box)))*up;
+      float strap=smoothstep(-.045-e,-.045+e,vArm);
+      vec3 glove=mix(uGear[0]*lum,uGear[4]*mix(1.,lum,.8),panel)*(1.-.75*seam);glove=mix(glove,uGear[0]*.55*lum,strap);
+      bareSkin=a*(1.-b);
+      vec3 skin=uGear[1]*mix(1.,lum,.16)*(1.-.32*exp(-abs(vArm-${LOOK.cut[1].toFixed(3)})*22.))*(1.-.3*exp(-abs(vArm-${LOOK.cut[0].toFixed(3)})*60.));
+      diffuseColor.rgb=mix(mix(mix(glove,skin,a),uGear[2]*lum,b),uGear[3]*lum,c);}`)
+     .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,bareSkin*.85));')
+     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.62,bareSkin);')
      .replace('#include <opaque_fragment>','outgoingLight=max(outgoingLight,diffuseColor.rgb*.42);outgoingLight=mix(outgoingLight,diffuseColor.rgb*dot(outgoingLight,vec3(.33))/max(.02,dot(diffuseColor.rgb,vec3(.33))),.8);\n#include <opaque_fragment>')}}
    else if(o.material!==sleeve){o.material.map?.dispose();o.material.normalMap?.dispose();o.material=sleeve}
    skins.push(o);return
@@ -219,7 +243,7 @@ export function fit(root,index,base,gun){
    const to=right.start.clone()
    if(reach){const h=root.worldToLocal(obj.localToWorld(V(...R.bolt).add(V(0,0,.07*latch))));to.lerp(h,reach).add(V(.12,.1,.02).multiplyScalar(4*reach*(1-reach)))}
    const line=right.knuckles.clone().transformDirection(root.matrixWorld)
-   right.move(to,relaxed(line,armR.clone().lerp(V(.75,-.5,.45),reach).normalize(),LOOK.wrist+.5*reach),0,reach?new T.Quaternion().setFromEuler(new T.Euler(...(R.wrist||[0,0,0]).map(a=>a*reach))):null)
+   right.move(to,relaxed(line,armR.clone().lerp(V(.75,-.5,.45),reach).normalize(),LOOK.wrist+(index===2?.35:0)+.5*reach),0,reach?new T.Quaternion().setFromEuler(new T.Euler(...(R.wrist||[0,0,0]).map(a=>a*reach))):null)
    right.fingers(reach?.55*(4*reach*(1-reach))+.12*reach:0,Math.min(1,kick*1.4)*.25)
   }
   const cycle=ease((age-105)/126)-ease((age-250)/156)
