@@ -149,7 +149,7 @@ let en=localStorage.duelLang==='en',T=(v,e)=>en?e:v,sel=0,online=false,active=fa
 import {viewModel} from './rig.mjs?v=162'
 import * as vfx from './fx.mjs?v=c58'
 import * as music from './music.mjs?v=c1'
-import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming,resetPose} from './fpv.mjs?v=c64'
+import {draw as realGun,ready as realReady,load as realLoad,showcase,present as presentGun,unpresent,onReady,aiming,resetPose} from './fpv.mjs?v=c65'
 realLoad()
 import {fps} from './render.mjs'
 let mode='range',zoom=1,held=false,slot=0,swapAt=0,empty=0,cache='',yaw=0,pitch=0,orient=null,bot,parts=[],streak=0,expiry=0,lootAt=0,lastFrame=0,raf,drag=null,locked=0,tilt=0,evade=0
@@ -330,7 +330,7 @@ const showControls=$('guide').onclick
 $('guide').onclick=()=>{
  showControls()
  box.insertAdjacentHTML('beforeend','<details style="margin:10px 0;font-size:12px;opacity:.7"><summary>'+T('Tác giả mô hình 3D','3D model credits')+'</summary><a href="https://sketchfab.com/3d-models/fps-arms-9452ce4cddde4110a4fd73e555a8e412" target="_blank" rel="noopener" style="color:inherit">Fps arms, bumstrum (DJMaesen)</a> · <a href="https://sketchfab.com/3d-models/fps-ak-74m-animations-94be8385c402474cacd39bc096c6ca14" target="_blank" rel="noopener" style="color:inherit">FPS AK-74m</a>, <a href="https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d" target="_blank" rel="noopener" style="color:inherit">pistol</a>, <a href="https://sketchfab.com/3d-models/fps-animations-sniper-rifle-c15ae8393d824f5b929e3f69691cdd31" target="_blank" rel="noopener" style="color:inherit">sniper</a> &amp; <a href="https://sketchfab.com/3d-models/fps-arms-remington-shotgun-e68ef617fe8a48cca8610d016ffd5881" target="_blank" rel="noopener" style="color:inherit">Remington</a>, ccransh (870: tris09) · <a href="https://sketchfab.com/3d-models/m4a1-40d8ef818c7549a896371cbb1f64fec6" target="_blank" rel="noopener" style="color:inherit">M4A1, Firewarden</a> · <a href="https://sketchfab.com/3d-models/rpg-7-01c0fa7bb9e0439cac27264b3119a3fd" target="_blank" rel="noopener" style="color:inherit">RPG-7, Tactical_Gamer</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>, '+T('đã chỉnh sửa','modified')+'). CC0: LonesomeDucky, Rajil Jose Macatangay, Mateusz Sadek (Poly Haven). MIT: 3d-fps, Kwuang Tang.</details>')
- box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v3.6</small>')
+ box.insertAdjacentHTML('beforeend','<small style="opacity:.45">v3.6.1</small>')
  const button=document.createElement('button')
  const label=T('♫ Nghe thử trận đấu','♫ Preview battle audio')
  button.textContent=label
@@ -950,10 +950,10 @@ function blocked(why,left){
 }
 function screenName(){return active?'trận '+mode:!$('panel').hidden?'menu: '+(box.querySelector('h2')?.textContent||'').slice(0,24):'màn hình chính'}
 {let last=performance.now();setInterval(()=>{const n=performance.now(),gap=n-last-500;last=n
- if(gap>1200&&!document.hidden){const r={s:Math.round(gap/100)/10,w:screenName(),v:'3.6',t:new Date().toLocaleTimeString().slice(0,5),fps:diag.fps,g3:realReady()?'ok':'off'};diag.stall=r;try{localStorage.photonStall=JSON.stringify(r)}catch{}}},500)}
+ if(gap>1200&&!document.hidden){const r={s:Math.round(gap/100)/10,w:screenName(),v:'3.6.1',t:new Date().toLocaleTimeString().slice(0,5),fps:diag.fps,g3:realReady()?'ok':'off'};diag.stall=r;try{localStorage.photonStall=JSON.stringify(r)}catch{}}},500)}
 function stallText(){try{const r=diag.stall||JSON.parse(localStorage.photonStall||'null');return r?'Đơ gần nhất: '+r.s+'s · '+r.w+' · '+r.t+' · 3D '+r.g3+' · '+r.v:''}catch{return ''}}
 function diagText(){
- return (stallText()?stallText()+'<br>':'')+'v3.6 · fps '+diag.fps+' · 3D '+(realReady()?'ok':'off')+' · restarts '+diag.restarts+(diag.last?' · blocked '+diag.last:'')+(diag.errors.length?'<br>'+diag.errors.slice(-3).join('<br>'):'')
+ return (stallText()?stallText()+'<br>':'')+'v3.6.1 · fps '+diag.fps+' · 3D '+(realReady()?'ok':'off')+' · restarts '+diag.restarts+(diag.last?' · blocked '+diag.last:'')+(diag.errors.length?'<br>'+diag.errors.slice(-3).join('<br>'):'')
 }
 // Watchdog: if the game loop stopped while playing, start it again.
 setInterval(()=>{if(active&&!pauseAt&&!document.hidden&&diag.lastFrame&&performance.now()-diag.lastFrame>1500){diag.restarts++;cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}},1000)

@@ -21,7 +21,7 @@ export const RIGS=[
 ]
 export const LOOK={wrist:.87,roll:.25,reach:4.8,bend:.8,lum:0.034,cut:[.0,.6,.69],
  gear:{glove:[.026,.027,.031],skin:[.43,.235,.15],cuff:[.036,.042,.031],sleeve:[.05,.058,.043],panel:[.42,.1,.018]},
- watch:{at:.034,size:.79,face:[-.45,.62,.64]}}
+ watch:{at:.034,size:.79,turn:.85}}
 // Grenade throw, view space: [time, wrist position, wrist turn (x,y,z radians)] for each hand.
 export const THROW={armL:[-.45,-.75,.5],armR:[.55,-.7,.45],
  left:[[0,[-.12,-.42,-.36],[0,0,0]],[.2,[-.085,-.15,-.42],[0,0,0]],[.38,[-.085,-.145,-.42],[0,0,0]],[.54,[-.2,-.1,-.3],[.5,0,.3]],[.69,[-.02,.0,-.58],[-.5,0,0]],[.8,[.03,-.06,-.56],[-.9,0,0]],[1,[-.02,-.5,-.4],[-.6,0,0]]],
@@ -222,11 +222,19 @@ export function fit(root,index,base,gun){
   socket.add(mag);mag.position.copy(magAt);mag.quaternion.copy(magRot);mag.scale.copy(magSize)
  }
  const wrist=watch();obj.add(wrist)
+ const knuckleA=get('Bone_L005')||get('Bone_L.005'),knuckleB=get('Bone_L017')||get('Bone_L.017')
  const _m=new T.Matrix4()
- function wear(at,away){
-  // Dial on the back of the wrist: a fixed side of the gun, squared to the forearm.
-  const L=LOOK.watch,up=V(...L.face).applyQuaternion(obj.getWorldQuaternion(new T.Quaternion())),x=away.clone()
+ function wear(at,away,free=1){
+  // The dial sits on the back of the wrist, wherever the hand turns it: on a left hand under the
+  // fore-end that is outwards, to the left, so the player mostly sees the strap.
+  const L=LOOK.watch,x=away.clone(),w=point(left.hand)
+  const up=V().crossVectors(point(knuckleA).sub(w),point(knuckleB).sub(w)).negate()
   up.addScaledVector(x,-up.dot(x)).normalize()
+  up.applyAxisAngle(x,L.turn)
+  if(free<1){   // holding the gun: square to its left side
+   const side=V(-1,-.12,0).transformDirection(obj.matrixWorld);side.addScaledVector(x,-side.dot(x)).normalize()
+   up.multiplyScalar(free).addScaledVector(side,1-free).normalize()
+  }
   const z=V().crossVectors(x,up),p=at.wrist.clone().addScaledVector(away,L.at*at.k*2)
   _m.makeBasis(x,up,z).setPosition(p).premultiply(obj.matrixWorld.clone().invert())
   _m.decompose(wrist.position,wrist.quaternion,wrist.scale);wrist.scale.setScalar(L.size)
@@ -263,7 +271,7 @@ export function fit(root,index,base,gun){
     d=relaxed(line.applyAxisAngle(bore,turn),d,LOOK.wrist+.35*k)
    }
    if(late)to.add(V(-.12,-.34,.2).multiplyScalar(late))      // the support hand arrives last
-   wear(left.move(to,d,roll,null,spin),d);left.fingers(Math.max(loose,late*.7))
+   wear(left.move(to,d,roll,null,spin),d,k);left.fingers(Math.max(loose,late*.7))
   }
   if(bolt)bolt.position.copy(boltRest).z+=.067*Math.max(0,kick,latch)
   if(pump){

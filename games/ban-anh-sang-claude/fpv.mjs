@@ -4,7 +4,7 @@
 // Models: see models/CREDITS.md. Falls back to the procedural rig (rig.mjs) until loaded or on error.
 // View space: camera at the origin looking down -z, metres. Weapon space: muzzle towards -z, up +y.
 import * as THREE from './vendor/three.module.min.js'
-import {fit,RIGS} from './hands.mjs?v=c64'
+import {fit,RIGS} from './hands.mjs?v=c65'
 import {MeshoptDecoder} from './vendor/meshopt_decoder.module.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {muzzle as flashAt} from './fx.mjs?v=c58'
