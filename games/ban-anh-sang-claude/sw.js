@@ -1,5 +1,5 @@
 // Offline cache for Bắn Ánh Sáng. Bump VERSION when files change.
-const VERSION='bas-c61'
+const VERSION='bas-c62'
 const CORE=['/cadence.mjs','/','/aim.mjs','/arena.css','/duel.mjs','/feedback.mjs','/field.mjs','/fpv.mjs','/fx.mjs','/gun.mjs','/hands.mjs','/highlight.mjs','/icons/apple-touch-icon.png','/icons/favicon-32.png','/icons/icon-192.png','/icons/icon-512.png','/icons/icon.svg','/manifest.webmanifest','/models/arms_basecolor.webp','/models/arms_bolt.glb','/models/arms_normal.webp','/models/arms_pistol.glb','/models/arms_rifle.glb','/models/m4a1_rig.glb','/models/pistol.glb','/models/r870_rig.glb','/models/rifle_ak.glb','/models/rpg.glb','/models/smg.glb','/models/sniper.glb','/music.mjs','/recordings.mjs','/render.mjs','/rig.mjs','/rules.mjs','/surface.mjs','/swarm.mjs','/sway.mjs','/teams.mjs','/terrain.mjs','/turn.mjs','/vendor/BufferGeometryUtils.js','/vendor/GLTFLoader.js','/vendor/meshopt_decoder.module.js','/vendor/three.core.min.js','/vendor/three.module.min.js']
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))})
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))})

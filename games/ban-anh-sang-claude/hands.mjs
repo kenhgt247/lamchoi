@@ -19,7 +19,7 @@ export const RIGS=[
  {file:'m4a1_rig',own:'Gun_m4a1',bolt:[.055,.145,.1]},
  {file:'arms_rifle',grip:[.054,-.012],left:[.006,.075,0]},
 ]
-export const LOOK={reach:3.8,bend:.8,lum:0.034,cut:[.03,.16,.24],
+export const LOOK={reach:4.8,bend:.8,lum:0.034,cut:[.03,.16,.24],
  gear:{glove:[.034,.036,.042],skin:[.36,.2,.13],cuff:[.022,.027,.036],sleeve:[.034,.047,.07]},
  watch:{at:.034,size:.92,face:[-.45,.62,.64]}}
 // Grenade throw, view space: [time, wrist position, wrist turn (x,y,z radians)] for each hand.

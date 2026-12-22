@@ -4,7 +4,7 @@
 // Models: see models/CREDITS.md. Falls back to the procedural rig (rig.mjs) until loaded or on error.
 // View space: camera at the origin looking down -z, metres. Weapon space: muzzle towards -z, up +y.
 import * as THREE from './vendor/three.module.min.js'
-import {fit,RIGS} from './hands.mjs?v=c61'
+import {fit,RIGS} from './hands.mjs?v=c62'
 import {MeshoptDecoder} from './vendor/meshopt_decoder.module.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {muzzle as flashAt} from './fx.mjs?v=c58'
@@ -14,19 +14,20 @@ import {muzzle as flashAt} from './fx.mjs?v=c58'
 export const FP={
  // Screen shape: a tall phone sees much more above and below than a wide one (same horizontal
  // framing), so each orientation moves the gun (metres, view space).
- // move: carried at the hip, close to the eye. act: held further out to reload, inspect or push.
+ // move: shouldered beside the camera, sights just below it, so the stock runs back past the lens.
+ // act: held further out to reload, inspect or push.
  // arm / armR: direction the left / right forearm leaves the hand (armMag: left, while handling a
  // magazine).
- portrait:{move:[0,-0.1,-0.16],act:[0.03,-0.14,-0.2],size:.55,arm:[-.55,-.6,.6],armMag:[-.6,-.78,.1],armR:[.3,-.85,.45]},
- landscape:{move:[0.055,-0.04,-0.12],act:[0.13,-0.085,-0.21],size:.65,arm:[-.4,-.8,.3],armMag:[-.85,-.5,.3],armR:[.35,-.7,.6]},
+ portrait:{move:[-0.06,0.028,0.12],act:[0.03,-0.14,-0.2],size:.42,actSize:.55,arm:[-.55,-.6,.6],armMag:[-.6,-.78,.1],armR:[.3,-.85,.45]},
+ landscape:{move:[-0.05,0.042,0.12],act:[0.13,-0.085,-0.21],size:.5,actSize:.65,arm:[-.4,-.8,.3],armMag:[-.85,-.5,.3],armR:[.35,-.7,.6]},
  lensP:1.15,                       // portrait viewmodel lens (x screen width)
  converge:6,                       // metres: where the barrel crosses the line of sight
  tint:[0.86,0.88,0.95],              // cool night grade
  guns:[
   {file:'rifle_ak',sight:{rear:[0,0.147,-0.14],front:[0,0.158,-0.49],relief:0.14,drop:0.03,kind:'low'},left:{pos:[-0.035,0.02,-0.26]},muzzle:[0,0.1,-0.56],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:0},
-  {file:'smg',sight:{rear:[0,0.225,-0.07],front:[0,0.225,-0.19],relief:0.16,kind:'dot'},left:{pos:[-0.035,0.02,-0.2]},muzzle:[0,0.1,-0.44],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:0},
+  {file:'smg',sight:{rear:[0,0.225,-0.07],front:[0,0.225,-0.19],relief:0.16,kind:'dot'},left:{pos:[-0.035,0.02,-0.2]},muzzle:[0,0.1,-0.44],pos:[0.12,-0.18,-0.39],yaw:0.3,pitch:0.06,roll:0},
   {file:'sniper',sight:{rear:[0,0.133,-0.03],front:[0,0.133,-0.25],relief:0.09,kind:'scope'},left:{pos:[-0.035,0.02,-0.24]},muzzle:[0,0.1,-0.75],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:0},
-  {file:'pistol',sight:{rear:[0,0.079,0.04],front:[0,0.083,-0.15],relief:0.2,kind:'iron'},muzzle:[0,0.072,-0.17],pos:[0.08,-0.1,-0.26],yaw:0.18,pitch:0.08,roll:-0.05},
+  {file:'pistol',sight:{rear:[0,0.079,0.04],front:[0,0.083,-0.15],relief:0.2,kind:'iron'},muzzle:[0,0.072,-0.17],pos:[0.1,-0.12,-0.43],yaw:0.18,pitch:0.08,roll:-0.05},
   {file:'shotgun',sight:{rear:[0,0.13,-0.02],front:[0,0.12,-0.6],relief:0.3,kind:'iron'},left:{pos:[-0.035,0.02,-0.27]},muzzle:[0,0.104,-0.64],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:0},
   {file:'rifle_m4',sight:{rear:[0,.198,0],front:[0,.198,-.11],relief:0.12,kind:'dot'},left:{pos:[-0.035,0.02,-0.21]},muzzle:[0,0.1,-0.51],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:0},
   {file:'rpg',sight:{rear:[-0.0095,0.158,0.12],front:[-0.0095,0.162,-0.17],relief:0.1,kind:'iron'},left:{pos:[-0.045,0.0,-0.15]},muzzle:[0,0.1,-0.35],pos:[0.12,-0.15,-0.4],yaw:0.25,pitch:0.05,roll:-0.05},
@@ -161,7 +162,8 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
  renderer.setViewport(0,0,W,H);showCache=null;if(renderer.domElement.parentNode)renderer.domElement.remove()
  // Viewmodel lens: a tall phone gets a longer lens so arms are not stretched by a 100°+ vertical view.
- const f=(h>w?w*(FP.lensP||.78):Math.min(h*1.01,w*.78))*(1+ads*((G.sight?.lens||1)-1))
+ const far=(h>w?FP.portrait:FP.landscape).lens||1
+ const f=(h>w?w*(FP.lensP||.78):Math.min(h*1.01,w*.78))*(1+ads*((G.sight?.lens||1)-1))*(1+(far-1)*(1-smooth(ads)))
  camera.fov=2*Math.atan(h/2/f)*180/Math.PI;camera.aspect=w/h;camera.updateProjectionMatrix()
  guns.forEach(o=>o.obj.visible=o===gun)
  // Grenade: the gun drops out of view, both hands do the throw, the gun comes back up.
@@ -184,13 +186,13 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  const actionPose=Math.max(inspect,dip,shove)
  const act=smooth(Math.max(inspect,dip,shove,rack)),at=O.move.map((v,i)=>v+(O.act[i]-v)*act)
  holder.position.set(
-  at[0]+G.pos[0]+c*.0025+sx*.45-Math.sin(body.lean)*.028-inspect*(portrait?.10:.21)-shove*.13-dip*(portrait?-.008:.145)-rack*(portrait?.055:.12),
-  at[1]+G.pos[1]+b*.003-idleDrop*(1-actionPose)+dip*(portrait?.19:.17)-sw*.38-sy*.4+body.bob-Math.abs(body.lean)*.012+inspect*(portrait?.215:.19)+shove*.12+seat*.014-snap*.01+rack*(portrait?.11:.09),
-  at[2]+G.pos[2]+kick*.042-shove*.14+dip*.043+snap*-.012+rack*.02+inspect*(portrait?-.09:.03))
+  at[0]+G.pos[0]+c*.0015+sx*.26-Math.sin(body.lean)*.016-inspect*(portrait?.10:.21)-shove*.13-dip*(portrait?-.008:.145)-rack*(portrait?.055:.12),
+  at[1]+G.pos[1]+b*.0018-idleDrop*(1-actionPose)+dip*(portrait?.19:.17)-sw*.38-sy*.24+body.bob*.6-Math.abs(body.lean)*.007+inspect*(portrait?.215:.19)+shove*.12+seat*.014-snap*.01+rack*(portrait?.11:.09),
+  at[2]+G.pos[2]+kick*.026-shove*.14+dip*.043+snap*-.012+rack*.02+inspect*(portrait?-.09:.03))
  // The barrel points at a spot on the line of sight (FP.converge metres ahead), so on screen the
  // barrel, the laser and the crosshair line up. G.yaw/G.pitch only fine-tune when FP.converge is 0.
  let yawA=G.yaw,pitchA=G.pitch
- const rz0=G.roll+c*.009-body.roll*(1-smooth(ads)),size0=O.size||1
+ const rz0=G.roll+c*.009-body.roll*(1-smooth(ads)),size0=O.size+(O.actSize-O.size)*act
  if(FP.converge){
   // Solve in YXZ order, including the rolled bore offset above the grip.
   const P=holder.position,dz=FP.converge+P.z,up=G.muzzle[1]*size0

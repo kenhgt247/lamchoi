@@ -1,7 +1,8 @@
 import {rush} from './swarm.mjs?v=c52'
 import {focalWidth,project,wrap} from './aim.mjs?v=120'
-// Approximate a flat plane with the camera at standing height. No depth sensor.
-const eye=1.45, deg=180/Math.PI
+// Approximate a flat plane with the camera at chest height, where the phone is held. No depth sensor.
+export const eye=1.3
+const deg=180/Math.PI
 const clamp=v=>Math.max(0,Math.min(1,v))
 export const floorPoint=(a,d,yaw,pitch,w,h,z)=>project(a,-Math.atan2(eye,d)*deg,yaw,pitch,w,h,z)
 // Store slow time as lost travel, so a leg hit never teleports a walker backwards.

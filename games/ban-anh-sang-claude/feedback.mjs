@@ -174,7 +174,7 @@ export function play(ac,cue,g=0,pan=0,silenced=false,fast=false){
  source.start()
  }catch{}
 }
-export const colors=['#67faff','#ffbc51','#d5a1ff','#9dffb0','#ff7a5c']
+export const colors=['#67faff','#ffbc51','#d5a1ff','#9dffb0','#ff7a5c','#ffd27a','#ff9b3d']
 export function recoil(g,age){
  g=kind(g)
  const u=Math.max(0,age)/[39,26,55][g]
@@ -212,7 +212,7 @@ export function effects(c,w,h,d,origin,zoom){
  while(shots.length&&d-shots[0].t>620)shots.shift()
  while(hits.length&&d-hits[0].t>530)hits.shift()
  for(const s of shots){
- const u=Math.max(0,(d-s.t)/1000),col=colors[s.g]
+ const u=Math.max(0,(d-s.t)/1000),col=colors[s.g]||colors[0]
  if(!s.muzzle)s.muzzle=origin.slice()
  if(zoom===1&&u>.055&&u<.48){
  const [mx,my]=s.muzzle
