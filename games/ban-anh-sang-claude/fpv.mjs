@@ -4,7 +4,7 @@
 // Models: see models/CREDITS.md. Falls back to the procedural rig (rig.mjs) until loaded or on error.
 // View space: camera at the origin looking down -z, metres. Weapon space: muzzle towards -z, up +y.
 import * as THREE from './vendor/three.module.min.js'
-import {fit,RIGS} from './hands.mjs?v=c62'
+import {fit,RIGS} from './hands.mjs?v=c63'
 import {MeshoptDecoder} from './vendor/meshopt_decoder.module.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {muzzle as flashAt} from './fx.mjs?v=c58'
@@ -18,7 +18,7 @@ export const FP={
  // act: held further out to reload, inspect or push.
  // arm / armR: direction the left / right forearm leaves the hand (armMag: left, while handling a
  // magazine).
- portrait:{move:[-0.06,0.028,0.12],act:[0.03,-0.14,-0.2],size:.42,actSize:.55,arm:[-.55,-.6,.6],armMag:[-.6,-.78,.1],armR:[.3,-.85,.45]},
+ portrait:{move:[-0.04,-0.051,0.08],act:[0.03,-0.14,-0.2],size:.55,actSize:.55,arm:[.2,-.55,.8],armMag:[-.42,-.6,.68],armR:[.2,-.6,.75]},
  landscape:{move:[-0.05,0.042,0.12],act:[0.13,-0.085,-0.21],size:.5,actSize:.65,arm:[-.4,-.8,.3],armMag:[-.85,-.5,.3],armR:[.35,-.7,.6]},
  lensP:1.15,                       // portrait viewmodel lens (x screen width)
  converge:6,                       // metres: where the barrel crosses the line of sight
@@ -29,13 +29,13 @@ export const FP={
   {file:'sniper',sight:{rear:[0,0.133,-0.03],front:[0,0.133,-0.25],relief:0.09,kind:'scope'},left:{pos:[-0.035,0.02,-0.24]},muzzle:[0,0.1,-0.75],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:0},
   {file:'pistol',sight:{rear:[0,0.079,0.04],front:[0,0.083,-0.15],relief:0.2,kind:'iron'},muzzle:[0,0.072,-0.17],pos:[0.1,-0.12,-0.43],yaw:0.18,pitch:0.08,roll:-0.05},
   {file:'shotgun',sight:{rear:[0,0.13,-0.02],front:[0,0.12,-0.6],relief:0.3,kind:'iron'},left:{pos:[-0.035,0.02,-0.27]},muzzle:[0,0.104,-0.64],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:0},
-  {file:'rifle_m4',sight:{rear:[0,.198,0],front:[0,.198,-.11],relief:0.12,kind:'dot'},left:{pos:[-0.035,0.02,-0.21]},muzzle:[0,0.1,-0.51],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:0},
+  {file:'rifle_m4',sight:{rear:[0,.1756,-.016],front:[0,.1756,-.085],relief:0.125,kind:'dot'},left:{pos:[-0.035,0.02,-0.21]},muzzle:[0,0.1,-0.51],pos:[0.11,-0.15,-0.32],yaw:0.3,pitch:0.06,roll:0},
   {file:'rpg',sight:{rear:[-0.0095,0.158,0.12],front:[-0.0095,0.162,-0.17],relief:0.1,kind:'iron'},left:{pos:[-0.045,0.0,-0.15]},muzzle:[0,0.1,-0.35],pos:[0.12,-0.15,-0.4],yaw:0.25,pitch:0.05,roll:-0.05},
  ]
 }
 
 const base=new URL('./models/',import.meta.url)
-let state='idle',renderer,scene,camera,guns=[],holder,light
+let state='idle',renderer,scene,camera,guns=[],holder,light,flare
 const V=(a)=>new THREE.Vector3(...a)
 
 export function ready(){return state==='ready'}
@@ -106,6 +106,8 @@ function setup(rigs,gs){
  light=new THREE.DirectionalLight(0xfff1dc,2.2);light.position.set(-0.6,1.2,0.5);scene.add(light)
  const rim=new THREE.DirectionalLight(0x8fd0ee,.75);rim.position.set(0.8,0.2,-1);scene.add(rim)
  holder=new THREE.Group();scene.add(holder)
+ // The shot lights up the gun and the hands for a moment.
+ flare=new THREE.PointLight(0xffb45e,0,1.6,1.6);scene.add(flare)
  // Copies first: fitting changes the rig.
  const taken=new Set(),pairs=RIGS.map(({file})=>{const src=rigs.get(file).scene,again=taken.has(file);taken.add(file);return again?cloneRig(src):src})
  guns=gs.map((g,i)=>{
@@ -113,6 +115,8 @@ function setup(rigs,gs){
   if(!g){const v=fit(hands,i,FP.guns[i]);holder.add(v.obj);return v}
   const o=g.scene
   o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;grade(m.material)}})
+  // The AK steel is nearly black seen from behind: lift it so its edges read.
+  if(i===0)o.traverse(m=>{if(m.isMesh)for(const t of [m.material].flat()){if(t.color)t.color.multiplyScalar(1.7);if('metalness'in t)t.metalness*=.3}})
   if(i===1)o.traverse(m=>{
    // The two glass surfaces in the bundled VECTOR share the sight axis.
    if(m.isMesh&&[11,48].includes(m.geometry.attributes.position.count)){
@@ -224,7 +228,8 @@ function drawReal(ctx,w,h,g,kick,load,sw,time,zoom,ax,ay,sx,sy,inspect,shove,low
  // Forearms leave the wrists towards the nearest edge of the screen, in view space.
  gun.pose(load,kick,age,V(O.arm),V(O.armMag),V(O.armR),sw)
  if(FP.cam){camera.position.set(...FP.cam);camera.lookAt(holder.localToWorld(V(FP.at||[0,0,0])))}else{camera.position.set(0,0,0);camera.rotation.set(0,0,body.roll*(.45+.35*smooth(ads)))}
- renderer.render(scene,camera)
+ flare.position.copy(holder.localToWorld(V(G.muzzle).add(new THREE.Vector3(-.05,.09,.1))));flare.intensity=load||sw?0:1.1*sat(kick)**1.5
+ renderer.render(scene,camera);flare.intensity=0
  const dx=h>w?-w*.0:0,dy=0
  ctx.drawImage(renderer.domElement,dx,dy,w,h)
  const mz=holder.localToWorld(V(G.muzzle)).project(camera)

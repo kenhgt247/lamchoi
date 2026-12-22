@@ -19,7 +19,7 @@ export const RIGS=[
  {file:'m4a1_rig',own:'Gun_m4a1',bolt:[.055,.145,.1]},
  {file:'arms_rifle',grip:[.054,-.012],left:[.006,.075,0]},
 ]
-export const LOOK={reach:4.8,bend:.8,lum:0.034,cut:[.03,.16,.24],
+export const LOOK={wrist:.87,roll:.25,reach:4.8,bend:.8,lum:0.034,cut:[.03,.16,.24],
  gear:{glove:[.034,.036,.042],skin:[.36,.2,.13],cuff:[.022,.027,.036],sleeve:[.034,.047,.07]},
  watch:{at:.034,size:.92,face:[-.45,.62,.64]}}
 // Grenade throw, view space: [time, wrist position, wrist turn (x,y,z radians)] for each hand.
@@ -50,6 +50,13 @@ function watch(){
  b.box(0xf2efe4,4,dial+6,4,14,1,2,0,[0,-.78]);b.box(0xf6a340,-3,dial+7,3,11,1,2,0,[0,.62])
  b.tube(0x878990,0,dial-1,-26,4,6)
  return b.build()
+}
+// Keep a wrist within what a real one does: `away` (hand to elbow) may not leave the line of the hand
+// by more than `most` radians.
+function relaxed(points,away,most){
+ const line=points.clone().negate(),a=line.angleTo(away)
+ if(a<=most)return away
+ return line.applyAxisAngle(V().crossVectors(line,away).normalize(),most).normalize()
 }
 // Open-hand rotation of every finger joint, read from the skin's own rest pose.
 function openPose(skin){
@@ -129,7 +136,9 @@ function limb(get,side,root,open){
   if(roll)hand.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(V(0,0,1),roll))
   return {wrist,k}
  }
- return {hand,start,move,reset,fingers}
+ // Which way the closed hand points (wrist to knuckles), in the rig's own space.
+ const knuckles=V();{let n=0;hand.traverse(o=>{if(/^Bone_[LR]\.?0(05|09|13|17)$/.test(o.name)){knuckles.add(local(o));n++}});knuckles.divideScalar(n||1).sub(start).normalize()}
+ return {hand,start,move,reset,fingers,knuckles}
 }
 // gun: {obj,mag} for our own model, or null when the rig brings one. Returns the finished view model.
 export function fit(root,index,base,gun){
@@ -142,7 +151,7 @@ export function fit(root,index,base,gun){
  else{const m=point(tip);root.position.set(-m.x,base.muzzle[1]-m.y,.04-point(get('GripR')).z)}
  obj.add(root)
  for(const n of ['SpareMagazine','OpticMount','Suppressor','Foregrip',...(index===5?['RearIronSight']:[])])get(n)?.removeFromParent()
- if(index===5)model.parent.updateMatrixWorld(true),obj.add(optic())
+ if(index===5){model.parent.updateMatrixWorld(true);const o=optic(),k=.62;o.scale.setScalar(k);o.position.set(0,.139*(1-k),-.043*(1-k));obj.add(o)}   // compact sight
  const seen=new Set(),skins=[]
  root.traverse(o=>{
   if(!o.isMesh)return
@@ -209,14 +218,28 @@ export function fit(root,index,base,gun){
   {
    const to=right.start.clone()
    if(reach){const h=root.worldToLocal(obj.localToWorld(V(...R.bolt).add(V(0,0,.07*latch))));to.lerp(h,reach).add(V(.12,.1,.02).multiplyScalar(4*reach*(1-reach)))}
-   right.move(to,armR.clone().lerp(V(.75,-.5,.45),reach).normalize(),0,reach?new T.Quaternion().setFromEuler(new T.Euler(...(R.wrist||[0,0,0]).map(a=>a*reach))):null)
+   const line=right.knuckles.clone().transformDirection(root.matrixWorld)
+   right.move(to,relaxed(line,armR.clone().lerp(V(.75,-.5,.45),reach).normalize(),LOOK.wrist+.5*reach),0,reach?new T.Quaternion().setFromEuler(new T.Euler(...(R.wrist||[0,0,0]).map(a=>a*reach))):null)
    right.fingers(reach?.55*(4*reach*(1-reach))+.12*reach:0,Math.min(1,kick*1.4)*.25)
   }
   const cycle=ease((age-105)/126)-ease((age-250)/156)
   const go=(to,k=0,roll=0,loose=0)=>{
-   const d=armL.clone().lerp(armMag,k).normalize(),late=sat(sw*1.6)
-   if(late)to=to.clone().add(V(-.12,-.34,.2).multiplyScalar(late))      // the support hand arrives last
-   wear(left.move(to,d,roll),d);left.fingers(Math.max(loose,late*.7))
+   let d=armL.clone().lerp(armMag,k).normalize(),spin=null
+   const late=sat(sw*1.6)
+   to=to.clone()
+   if(index!==3){
+    // The hand turns round the fore-end to meet the forearm, as a real grip does, before the wrist bends.
+    const line=left.knuckles.clone().transformDirection(root.matrixWorld),bore=V(0,0,1).transformDirection(obj.matrixWorld)
+    let best=9,turn=0
+    for(let a=-LOOK.roll;a<=LOOK.roll+.01;a+=.05){const b=line.clone().applyAxisAngle(bore,a).negate().angleTo(d)+Math.abs(a)*.25;if(b<best){best=b;turn=a}}
+    turn*=1-k
+    const c=root.worldToLocal(obj.localToWorld(V(0,G.muzzle[1]-.015,0)));c.z=to.z
+    to.sub(c).applyAxisAngle(V(0,0,1),turn).add(c)
+    spin=new T.Quaternion().setFromAxisAngle(bore,turn)
+    d=relaxed(line.applyAxisAngle(bore,turn),d,LOOK.wrist+.35*k)
+   }
+   if(late)to.add(V(-.12,-.34,.2).multiplyScalar(late))      // the support hand arrives last
+   wear(left.move(to,d,roll,null,spin),d);left.fingers(Math.max(loose,late*.7))
   }
   if(bolt)bolt.position.copy(boltRest).z+=.067*Math.max(0,kick,latch)
   if(pump){
