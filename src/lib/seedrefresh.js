@@ -10,9 +10,11 @@ import { storeSlug } from './slugs.js';
 import { now } from './util.js';
 
 // Đổi tên này mỗi khi sửa file game làm sẵn và muốn đẩy bản mới lên
-export const SEED_REV = 'scores-1';
+export const SEED_REV = 'tet-thiep-1';
+// Lần này chỉ cập nhật các game dưới đây (null = tất cả)
+const ONLY = ['hung-li-xi', 'goi-banh-chung', 'rut-que-dau-nam'];
 const KEY = 'seed_rev:' + SEED_REV;
-const ALL = [['tet', TET_GAMES], ['hoc', HOC_GAMES], ['viet', VIET_GAMES], ['thethao', THETHAO_GAMES]].flatMap(([dir, games]) => games.map((g) => ({ dir, slug: g.slug })));
+const ALL = [['tet', TET_GAMES], ['hoc', HOC_GAMES], ['viet', VIET_GAMES], ['thethao', THETHAO_GAMES]].flatMap(([dir, games]) => games.map((g) => ({ dir, slug: g.slug }))).filter((g) => !ONLY || ONLY.includes(g.slug));
 const DIR = new Map(ALL.map((g) => [g.slug, g.dir]));
 
 async function doneSet(env) {
@@ -42,9 +44,12 @@ export async function seedRefresh(env, request, userId, budget = 4) {
       const cur = p.files_ver || 0;
       const ver = nextVersion(p.files_ver);
       await storeFiles(env.SITES, storeSlug(p), [{ path: 'index.html', data }], ver);
+      // Ảnh bìa đi kèm bản mới
+      const img = await env.ASSETS.fetch(new Request(new URL(`/seed/${DIR.get(p.slug)}/${p.slug}.webp`, request.url)));
       const r = await env.DB.prepare('UPDATE projects SET files_ver = ?, prev_ver = ?, size_bytes = ?, deployed_at = ?, updated_at = ? WHERE id = ? AND files_ver IS ?')
         .bind(ver, cur, data.length, now(), now(), p.id, p.files_ver ?? null).run();
       if (!r.meta?.changes) { await deleteVersion(env.SITES, storeSlug(p), ver).catch(() => {}); continue; }
+      if (img.ok) { await env.SITES.put(`c/${p.id}`, await img.arrayBuffer(), { httpMetadata: { contentType: 'image/webp' } }); await env.DB.prepare('UPDATE projects SET cover_key = ? WHERE id = ?').bind(`c/${p.id}`, p.id).run(); }
       forgetStatus(p.slug);
       if (p.prev_ver != null && p.prev_ver !== cur && p.prev_ver !== ver) await deleteVersion(env.SITES, storeSlug(p), p.prev_ver).catch(() => {});
       updated++;

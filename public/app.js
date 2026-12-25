@@ -302,7 +302,7 @@
       f.src = runBtn.dataset.run;
       f.title = document.title;
       f.setAttribute('sandbox', runBtn.dataset.sandbox || 'allow-scripts');
-      f.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-write');
+      f.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-write; web-share');
       // Giữ ảnh bìa + "Đang tải…" phủ lên trên cho tới khi dự án tải xong (thay vì màn hình đen / trắng)
       const loading = $('.stage-loading', poster);
       runBtn.hidden = true;

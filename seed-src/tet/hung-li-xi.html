@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hứng Lì Xì</title>
+<meta name="description" content="Có người gửi lì xì và lời chúc Tết cho bạn. Mở ra xem rồi hứng lộc cùng chú dê Đinh Mùi.">
+<meta property="og:title" content="Bạn có một bao lì xì Tết Đinh Mùi 2027">
+<meta property="og:description" content="Có người gửi lì xì và lời chúc Tết cho bạn. Mở ra xem rồi hứng lộc cùng chú dê Đinh Mùi.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://lamchoi.com/seed/tet/og-hung-li-xi.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#5c0f16">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Charm:wght@700&display=swap">
+<style>
+/*@share.css*/
+html,body{overflow:hidden;touch-action:none}
+body{background:linear-gradient(#2a0d3a,#8c1d3f 48%,#e8643c 82%,#ffb04f);user-select:none;-webkit-user-select:none}
+.tet-lop{touch-action:pan-y}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.nen .lang{position:fixed;left:0;right:0;bottom:0;height:34vh;--l1:#6d1836;--l2:#350a20}
+.nen .lang svg{width:100%;height:100%;display:block}
+.nen .trang{position:fixed;left:9%;top:13%;width:84px;height:84px;border-radius:50%;background:#ffe9b0;box-shadow:0 0 70px 18px #ffd98a55}
+.nen .dao{position:fixed;right:-6px;top:-8px;width:min(52vw,330px)}
+.hud{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;z-index:2;pointer-events:none}
+.hud>div{background:#3c0614b8;border-radius:99px;padding:4px 14px 4px 6px;display:flex;align-items:center;gap:7px;height:44px;font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.hud svg{height:30px;width:auto;display:block}
+.hud .mang{padding:4px 10px;gap:3px}.hud .mang svg{height:21px;transition:.2s}.hud .mang .mat{opacity:.22;filter:grayscale(1)}
+.hud .loa{pointer-events:auto;margin-left:auto;background:#3c0614b8}
+.man{position:fixed;inset:0;z-index:5;display:flex;overflow:auto;padding:70px 20px 24px;text-align:center;background:linear-gradient(#3c061400,#3c0614c4 45%)}
+.man>div{margin:auto;max-width:430px;width:100%}
+.man h1{font-family:var(--tieude);font-weight:700;font-size:clamp(46px,14vw,68px);line-height:1.15;margin:0;color:var(--vang);text-shadow:0 4px 0 #5c0f16}
+.man .de{width:min(40vw,24vh);margin:0 auto 4px}.man .de svg{display:block}
+.man p{font-size:18px;line-height:1.4;margin:6px 0 14px;font-weight:600}
+.luat{display:flex;justify-content:center;gap:6px;margin:0 0 18px}
+.luat div{flex:1;max-width:92px;background:#3c0614a8;border-radius:14px;padding:8px 4px 6px;font-weight:700;font-size:15px;line-height:1.2}
+.luat svg{height:42px;display:block;margin:0 auto 4px}
+.so{font-size:76px;font-weight:800;line-height:1;color:var(--vang)}
+.nutcot{display:grid;gap:13px;max-width:320px;margin:0 auto}
+@media(max-height:560px){.man .de{display:none}.man{padding-top:58px}}
+</style>
+</head>
+<body>
+<div class="nen" aria-hidden="true"><div class="trang"></div><div class="lang" id="lang"></div><div class="dao" id="dao"></div></div>
+<canvas id="c"></canvas>
+<div class="hud" id="hud"><div><span id="i1"></span><b id="sc">0</b></div><div class="mang" id="hp" aria-label="Mạng"></div></div>
+<div class="man" id="dau"><div>
+  <div class="de" id="de1"></div>
+  <h1>Hứng Lì Xì</h1>
+  <p>Kéo chú dê qua lại để hứng lộc. Để rơi 3 bao lì xì đỏ là hết lượt.</p>
+  <div class="luat" id="luat"></div>
+  <button class="nut" id="go" type="button">Hứng lộc thôi</button>
+</div></div>
+<div class="man" id="cuoi" hidden><div>
+  <p id="kh" style="margin-bottom:0"></p>
+  <div class="so" id="kq">0</div>
+  <p id="msg"></p>
+  <div class="nutcot"><button class="nut" id="gui" type="button">Gửi lì xì kèm lời chúc</button><button class="nut phu" id="lai" type="button">Chơi lại</button></div>
+  <span id="lam"></span>
+</div></div>
+<script>
+/*@art.js*/
+/*@share.js*/
+(() => {
+  const $ = (i) => document.getElementById(i), c = $('c'), x = c.getContext('2d');
+  $('lang').innerHTML = ART.lang; $('dao').innerHTML = ART.dao; $('de1').innerHTML = ART.de; $('i1').innerHTML = ART.lixi; $('lam').innerHTML = Tet.LAM;
+  $('hp').innerHTML = ART.tim.repeat(3); $('hud').append(Tet.loa()); Tet.hoa(9);
+  $('luat').innerHTML = [['lixi', '+1'], ['quat', '+2'], ['vang', '+5'], ['phao', 'Né ra!']].map(([k, t]) => `<div>${ART[k]}${t}</div>`).join('');
+  let W, H, D, U, S = {}, run = false, t0 = 0, P, best = +Tet.nho.get('lixi-best') || 0;
+  // Vẽ sẵn hình SVG ra ảnh đúng cỡ màn hình để game chạy mượt trên máy yếu
+  const TI = { lixi: 80 / 104, vang: 80 / 104, quat: 90 / 96, phao: 80 / 110, de: 220 / 260 }, CAO = { lixi: 1.25, vang: 1.4, quat: 1.05, phao: 1.35, de: 3.5 };
+  const IMG = {}; for (const k in TI) { const [w, h] = [Math.round(TI[k] * 600), 600]; IMG[k] = new Image(); IMG[k].onload = () => ve1(k); IMG[k].src = 'data:image/svg+xml,' + encodeURIComponent(ART[k].replace('<svg ', `<svg width="${w}" height="${h}" `)); }
+  function ve1(k) { if (!IMG[k].complete || !IMG[k].naturalWidth || !U) return; const h = CAO[k] * U, w = h * TI[k], o = document.createElement('canvas'); o.width = Math.ceil(w * D); o.height = Math.ceil(h * D); o.getContext('2d').drawImage(IMG[k], 0, 0, o.width, o.height); S[k] = { o, w, h }; }
+  function co() { D = Math.min(2, devicePixelRatio || 1); const cu = P && P.x / W; W = innerWidth; H = innerHeight; c.width = W * D; c.height = H * D; U = Math.max(30, Math.min(W / 8.5, H / 13, 62)); if (P) P.x = P.tx = cu * W; for (const k in TI) ve1(k); }
+  addEventListener('resize', co); co();
+  const bien = () => { const r = Math.min(W / 2, U * 6.5); return [W / 2 - r, W / 2 + r]; }; // màn hình rộng thì lộc vẫn rơi ở giữa, chơi công bằng như điện thoại
+  const dat = () => H - U * 3.6 - Math.min(40, H * .04);
+  function moi() { P = { x: W / 2, tx: W / 2, d: 0, hp: 3, it: [], hat: [], chu: [], sp: 300, lien: 0, rung: 0, nhay: 0, t: 0 }; hud(); }
+  function hud() { $('sc').textContent = P.d; [...$('hp').children].forEach((e, i) => e.classList.toggle('mat', i >= P.hp)); }
+  function tha() {
+    const r = Math.random(), k = r < .18 ? 'phao' : r < .31 ? 'quat' : r < .35 ? 'vang' : 'lixi', [a, b] = bien();
+    P.it.push({ k, x: a + U + Math.random() * (b - a - 2 * U), y: -U, v: (.36 + Math.random() * .16) * (1 + Math.min(1.5, P.d / 70)) * (k === 'vang' ? 1.25 : 1), r: Math.random() * 6 });
+  }
+  function toe(px, py, mau, n = 12) { for (let i = 0; i < n; i++) { const g = Math.random() * 6.3, v = 60 + Math.random() * 190; P.hat.push({ x: px, y: py, vx: Math.cos(g) * v, vy: Math.sin(g) * v - 90, s: .5 + Math.random() * .3, m: mau[i % mau.length], c: 3 + Math.random() * 4 }); } }
+  const chu = (t, px, py, m) => P.chu.push({ t, x: px, y: py, s: .9, m });
+  function hinh(k, px, py, g = 0, sx = 1, sy = 1) { const s = S[k]; if (!s) return; x.save(); x.translate(px, py); x.rotate(g); x.scale(sx, sy); x.drawImage(s.o, -s.w / 2, -s.h / 2, s.w, s.h); x.restore(); }
+  function khung(t) {
+    if (!run) return;
+    const dt = Math.min(.04, (t - (t0 || t)) / 1000); t0 = t; P.t += dt;
+    if ((P.sp -= dt * 1000) <= 0) { tha(); P.sp = Math.max(330, 920 - P.d * 7); }
+    const cu = P.x; P.x += (P.tx - P.x) * Math.min(1, dt * 18); const ng = Math.max(-.16, Math.min(.16, (P.x - cu) / U * .5));
+    P.rung = Math.max(0, P.rung - dt); P.nhay = Math.max(0, P.nhay - dt * 5);
+    x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, W, H);
+    if (P.rung) x.translate(Math.sin(t / 14) * P.rung * 26, 0);
+    const gy = dat() + U * .45; // miệng rổ
+    for (const i of P.it) {
+      i.y += i.v * H * dt; hinh(i.k, i.x, i.y, Math.sin(t / 320 + i.r) * .22);
+      if (i.y > gy - U * .5 && i.y < gy + U * .75 && Math.abs(i.x - P.x) < U * 1.45) {
+        i.het = 1; P.nhay = 1;
+        if (i.k === 'phao') { P.hp--; P.lien = 0; P.rung = .45; toe(i.x, i.y, ['#ffe25a', '#ff7b2e', '#fff', '#555'], 26); chu('Bùm!', i.x, i.y - U, '#fff'); Tet.note(90, .4, .25, 0, 'sawtooth'); Tet.note(60, .5, .25, .03, 'square'); }
+        else {
+          const n = { lixi: 1, quat: 2, vang: 5 }[i.k]; P.d += n; P.lien++;
+          toe(i.x, gy, i.k === 'quat' ? ['#ff9417', '#ffc46b'] : i.k === 'vang' ? ['#ffd166', '#fff3d6'] : ['#ff5d5d', '#ffd166'], i.k === 'vang' ? 24 : 9);
+          chu('+' + n, i.x, gy - U * .6, i.k === 'vang' ? '#ffe25a' : '#fff');
+          const NOT = [523, 587, 698, 784, 880]; if (i.k === 'vang') Tet.vui(); else Tet.note(NOT[P.lien % 5] * (i.k === 'quat' ? 1.5 : 1), .28, .11);
+          if (P.lien % 15 === 0) { if (P.hp < 3) { P.hp++; chu('Thêm 1 mạng!', P.x, gy - U * 1.8, '#ffb3c4'); } else { P.d += 3; chu('15 liền: +3', P.x, gy - U * 1.8, '#ffe25a'); } Tet.vui(); }
+        }
+        hud();
+      } else if (i.y > H + U) { i.het = 1; if (i.k === 'lixi') { P.hp--; P.lien = 0; chu('Rơi mất rồi!', i.x, H - U, '#ffd6d6'); Tet.note(220, .3, .12); Tet.note(165, .4, .12, .12); hud(); } }
+    }
+    P.it = P.it.filter((i) => !i.het);
+    const n = Math.sin(P.nhay * Math.PI) * .07; hinh('de', P.x, dat() + U * 1.75 + Math.sin(t / 260) * U * .04, ng, 1 + n, 1 - n);
+    for (const h of P.hat) { h.s -= dt; h.vy += 520 * dt; h.x += h.vx * dt; h.y += h.vy * dt; x.globalAlpha = Math.max(0, h.s * 2); x.fillStyle = h.m; x.beginPath(); x.arc(h.x, h.y, h.c, 0, 7); x.fill(); }
+    P.hat = P.hat.filter((h) => h.s > 0);
+    x.textAlign = 'center'; x.lineJoin = 'round'; x.font = `800 ${U * .66}px "Baloo 2",system-ui,sans-serif`;
+    for (const h of P.chu) { h.s -= dt; h.y -= 60 * dt; x.globalAlpha = Math.max(0, Math.min(1, h.s * 2)); x.lineWidth = 6; x.strokeStyle = '#4a0b16'; const px = Math.max(U * 2, Math.min(W - U * 2, h.x)); x.strokeText(h.t, px, h.y); x.fillStyle = h.m; x.fillText(h.t, px, h.y); }
+    P.chu = P.chu.filter((h) => h.s > 0); x.globalAlpha = 1;
+    if (P.hp <= 0) return het();
+    requestAnimationFrame(khung);
+  }
+  function het() {
+    run = false; const d = P.d, ky = d > best; if (ky) { best = d; Tet.nho.set('lixi-best', best); }
+    x.setTransform(D, 0, 0, D, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, W, H); hinh('de', P.x, dat() + U * 1.75);
+    Tet.diem(d, 'points'); Tet.dan([784, 698, 587, 523], .12);
+    const n = Tet.nhan;
+    $('kh').textContent = 'Điểm lộc của bạn'; $('kq').textContent = d;
+    $('msg').textContent = n && n.d ? (d > n.d ? `Bạn đã vượt ${n.tu} (${n.d} điểm). Gửi lại để khoe đi!` : `${n.tu} đang giữ ${n.d} điểm. Thử lại nhé!`) : ky && d ? 'Kỷ lục mới của bạn. Năm nay lộc đầy nhà!' : `Kỷ lục: ${best}. ${d >= 50 ? 'Năm nay phát tài to!' : d >= 20 ? 'Lộc đầy rổ rồi!' : 'Lộc còn nhiều lắm, hứng tiếp nào!'}`;
+    setTimeout(() => ($('cuoi').hidden = false), 450);
+  }
+  function bat() { Tet.choi(); moi(); $('dau').hidden = $('cuoi').hidden = true; run = true; t0 = 0; Tet.dan([523, 698, 880]); requestAnimationFrame(khung); }
+  const keo = (e) => { if (P) { const [a, b] = bien(); P.tx = Math.max(a + U * .8, Math.min(b - U * .8, e.clientX)); } };
+  addEventListener('pointermove', keo); addEventListener('pointerdown', keo);
+  addEventListener('keydown', (e) => { if (!P || !run) return; const g = { ArrowLeft: -1, ArrowRight: 1, a: -1, d: 1 }[e.key]; if (g) { const [a, b] = bien(); P.tx = Math.max(a + U * .8, Math.min(b - U * .8, P.tx + g * U * 1.1)); e.preventDefault(); } });
+  document.addEventListener('visibilitychange', () => { t0 = 0; });
+  $('go').onclick = $('lai').onclick = bat;
+  $('gui').onclick = () => Tet.gui({ d: P.d });
+  Tet.chay({ slug: 'hung-li-xi', nutChoi: 'Hứng lộc ngay', batDau: bat, do: (n) => n.d ? `${n.tu} hứng được ${n.d} điểm lộc. Bạn vượt được không?` : '' });
+})();
+</script>
+</body>
+</html>

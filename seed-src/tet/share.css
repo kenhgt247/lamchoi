@@ -1,0 +1,54 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--son:#9e1b1e;--dam:#5c0f16;--vang:#ffd166;--kem:#fff3d6;--nau:#5a2413;--tieude:"Charm","Dancing Script",Georgia,serif}
+html,body{margin:0;height:100%}
+body{font-family:"Baloo 2","Nunito",system-ui,-apple-system,sans-serif;color:var(--kem);background:var(--dam)}
+button,input{font:inherit}
+[hidden]{display:none!important}
+.nut{border:0;border-radius:16px;padding:11px 22px;min-height:48px;font-weight:800;font-size:18px;line-height:1.2;color:var(--nau);background:var(--vang);box-shadow:0 4px 0 #c8871b;cursor:pointer}
+.nut:active{transform:translateY(3px);box-shadow:0 1px 0 #c8871b}
+.nut.phu{background:#fff3d6;box-shadow:0 4px 0 #cbb68c}
+.nut.vien{background:none;box-shadow:inset 0 0 0 2px currentColor;color:inherit}
+:focus-visible{outline:3px solid #7fd4ff;outline-offset:2px}
+.loa{width:44px;height:44px;border:0;border-radius:50%;background:#0004;color:var(--kem);cursor:pointer;padding:11px;flex:none}
+.loa svg{display:block;width:100%;height:100%}
+/* Thiệp + hộp gửi lời chúc */
+.tet-lop{position:fixed;inset:0;z-index:50;display:flex;overflow:auto;padding:16px;background:rgba(60,6,14,.86);animation:tet-hien .25s}
+.tet-lop>*{margin:auto}
+@keyframes tet-hien{from{opacity:0}}
+.tet-thiep{position:relative;width:min(400px,100%);background:var(--kem);color:var(--nau);border-radius:22px;padding:26px 24px 22px;text-align:center;box-shadow:0 0 0 6px var(--son),0 0 0 9px var(--vang),0 24px 60px #000a;animation:tet-bung .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes tet-bung{from{transform:translateY(60px) scale(.7);opacity:0}}
+.tet-thiep .dao{position:absolute;right:-8px;top:-14px;width:150px;pointer-events:none}
+.tet-thiep .cho{text-align:left;font-weight:700;font-size:18px;margin:26px 0 8px;overflow-wrap:anywhere;padding-right:80px}
+.tet-thiep .loi{font-family:var(--tieude);font-weight:700;font-size:25px;line-height:1.4;color:var(--son);margin:0 0 8px}
+.tet-thiep .ky{text-align:right;font-weight:700;font-size:18px;margin:0;overflow-wrap:anywhere}
+.tet-thiep .do{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:#ffe1a6;font-weight:600;line-height:1.35}
+.tet-thiep .hang{display:grid;gap:12px;margin-top:18px}
+.tet-bao{border:0;background:none;color:inherit;cursor:pointer;text-align:center;padding:10px;max-width:360px}
+.tet-bao .hinh{width:min(46vw,190px);margin:0 auto 18px;animation:tet-lac 1.6s infinite ease-in-out;filter:drop-shadow(0 14px 22px #0008)}
+.tet-bao .hinh svg{display:block}
+.tet-bao b{display:block;font-size:24px;line-height:1.25;overflow-wrap:anywhere}
+.tet-bao span{display:inline-block;margin-top:14px}
+@keyframes tet-lac{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-7deg)}80%{transform:rotate(7deg)}90%{transform:rotate(-4deg)}}
+.tet-gui{width:min(420px,100%);background:var(--kem);color:var(--nau);border-radius:22px;padding:18px;box-shadow:0 24px 60px #000a;animation:tet-bung .35s}
+.tet-gui h2{margin:0;font-size:22px;line-height:1.2}
+.tet-gui .dau{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.tet-gui .dong{width:44px;height:44px;border:0;border-radius:50%;background:#0001;color:inherit;font-size:20px;cursor:pointer;flex:none}
+.tet-gui .doi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tet-gui label{font-size:14px;font-weight:700}
+.tet-gui input{display:block;width:100%;height:46px;font-size:16px;padding:0 12px;border:2px solid #d9b98a;border-radius:12px;background:#fff;color:var(--nau);margin-top:2px}
+.tet-gui .nhom{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.tet-gui .nhom button{border:2px solid #d9b98a;background:none;color:inherit;border-radius:99px;padding:6px 13px;min-height:40px;font-weight:700;font-size:15px;cursor:pointer}
+.tet-gui .nhom button[aria-pressed=true]{background:var(--son);border-color:var(--son);color:#fff}
+.tet-gui .xem{background:var(--son);color:var(--kem);border-radius:16px;padding:14px 16px;text-align:center}
+.tet-gui .xem p{font-family:var(--tieude);font-weight:700;font-size:21px;line-height:1.4;margin:0 0 6px;min-height:4.2em;display:grid;place-items:center}
+.tet-gui .xem button{border:0;background:#0003;color:inherit;border-radius:99px;padding:6px 16px;min-height:40px;font-weight:700;font-size:15px;cursor:pointer}
+.tet-gui .hang{display:grid;gap:12px;margin-top:14px}
+.tet-gui .hai{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tet-gui .nut.phu{background:#ffe1a6}
+.tet-gui .hai .nut{font-size:16px;padding:10px}
+.tet-gui .bao{min-height:1.4em;margin:10px 0 0;text-align:center;font-weight:700;color:#24692e;font-size:15px;line-height:1.35}
+.tet-lam{display:inline-block;color:inherit;opacity:.85;font-size:15px;font-weight:600;padding:8px}
+.tet-hoa{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.tet-hoa i{position:absolute;top:-30px;width:14px;height:12px;border-radius:80% 10% 80% 30%;background:#ffa9bf;animation:tet-roi linear infinite}
+@keyframes tet-roi{to{transform:translate(70px,108vh) rotate(560deg)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.tet-hoa{display:none}}
