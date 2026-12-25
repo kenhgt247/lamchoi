@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gói Bánh Chưng Cùng Bà</title>
+<meta name="description" content="Có người gửi lời chúc Tết cho bạn. Mở ra xem rồi cùng bà gói bánh chưng: nhớ đúng thứ tự bà làm nhé.">
+<meta property="og:title" content="Bạn có một lời chúc Tết và một nồi bánh chưng">
+<meta property="og:description" content="Có người gửi lời chúc Tết cho bạn. Mở ra xem rồi cùng bà gói bánh chưng: nhớ đúng thứ tự bà làm nhé.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://lamchoi.com/seed/tet/og-goi-banh-chung.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#5c0f16">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Charm:wght@700&display=swap">
+<style>
+/*@share.css*/
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 78% 24%,#b8501f,#5e2014 46%,#2d0f10)}
+body{min-height:100%;overflow-x:hidden}
+.app{position:relative;z-index:1;max-width:480px;min-height:100%;margin:0 auto;padding:10px 14px 16px;display:flex;flex-direction:column;gap:8px}
+.dau{display:flex;align-items:center;gap:10px}
+.dau h1{font-family:var(--tieude);font-size:clamp(23px,6.6vw,29px);line-height:1.2;margin:0;color:var(--vang);flex:1}
+.bep{display:flex;align-items:flex-end;gap:4px}
+.bep .ba{width:min(30vw,17vh,132px);flex:none;transform-origin:50% 100%}
+.bep .ba.noi{animation:gat .5s 3}
+.bep svg,.khay svg,.o svg{display:block;width:100%;height:auto}
+@keyframes gat{50%{transform:rotate(3deg) translateY(-3px)}}
+.say{position:relative;flex:1;background:var(--kem);color:var(--nau);border-radius:18px;padding:12px 14px;font-weight:700;font-size:17px;line-height:1.35;min-height:76px;display:flex;align-items:center;margin-bottom:18px}
+.say::before{content:"";position:absolute;left:-11px;bottom:16px;border:7px solid transparent;border-right-color:var(--kem);border-left:0;border-right-width:13px}
+.khay{position:relative;grid-template:100%/100%;justify-items:center;pointer-events:none;height:min(24vh,176px);display:grid;place-items:center;background:#0002;border-radius:22px}
+.khay .kh{height:100%;min-height:0;aspect-ratio:220/170;position:relative;transition:.25s}
+.khay .kh>svg{height:100%}
+.khay .nl{position:absolute;width:29%;left:50%;top:38%;animation:roi .3s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes roi{from{translate:0 -90px;opacity:0;scale:1.5}}
+.khay .xong{position:absolute;height:84%;aspect-ratio:1;animation:tet-bung .45s}
+.dem{position:absolute;left:12px;top:8px;font-weight:700;font-size:15px;line-height:1.3}
+.dem b{display:block;font-size:32px;line-height:1;color:var(--vang)}
+.dem.p{left:auto;right:12px;text-align:right}
+.cham{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;min-height:12px}
+.cham i{width:12px;height:12px;border-radius:50%;background:#fff3;transition:.15s}.cham i.on{background:var(--vang)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.o{border:3px solid #ffffff2e;border-radius:18px;background:#ffffff14;color:var(--kem);padding:6px 6px 4px;font-weight:700;font-size:16px;line-height:1.25;cursor:pointer;display:flex;flex-direction:column;align-items:center;transition:.1s;touch-action:manipulation}
+.o svg{width:min(76%,11.5vh)}
+.o:disabled{cursor:default}
+.o.lit{background:var(--vang);border-color:#fff;color:var(--nau);transform:scale(1.06);box-shadow:0 0 26px #ffd16699}
+.o.sai{background:#e63946;border-color:#fff}
+.duoi{display:grid;gap:12px;margin-top:4px;text-align:center}
+.duoi .hai{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duoi .hai .nut{padding:10px 8px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="dau" id="dauu"><h1>Gói Bánh Chưng Cùng Bà</h1></div>
+  <div class="bep"><div class="ba" id="ba"></div><div class="say" id="say" role="status">Bà gói mẫu, cháu nhớ thứ tự rồi làm lại y như vậy nhé!</div></div>
+  <div class="khay"><div class="kh" id="kh"></div><div class="dem">Đã gói<b id="lv">0</b>cái</div><div class="dem p">Kỷ lục<b id="best">0</b>cái</div></div>
+  <div class="cham" id="cham" aria-hidden="true"></div>
+  <div class="pad" id="pad"></div>
+  <div class="duoi" id="duoi"><button class="nut" id="go" type="button">Bắt đầu gói</button></div>
+</div>
+<script>
+/*@art.js*/
+/*@share.js*/
+(() => {
+  const $ = (i) => document.getElementById(i), ngu = (ms) => new Promise((r) => setTimeout(r, ms));
+  const NL = [['la', 'Lá dong'], ['gao', 'Gạo nếp'], ['dau', 'Đậu xanh'], ['thit', 'Thịt lợn'], ['tieu', 'Muối tiêu'], ['lat', 'Lạt tre']], NOT = [392, 440, 523, 587, 659, 784];
+  $('ba').innerHTML = ART.ba; $('dauu').append(Tet.loa()); Tet.hoa(7);
+  const khuon = () => ($('kh').innerHTML = ART.khuon); khuon();
+  let day = [], vt = 0, ban = true, nho = 1, luot = 0, best = +Tet.nho.get('banh-chung-best') || 0; $('best').textContent = best;
+  const o = NL.map(([k, t], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'o'; b.disabled = true; b.innerHTML = ART[k] + `<span>${t}</span>`; b.onclick = () => bam(i); $('pad').append(b); return b; });
+  const khoa = (v) => { ban = v; o.forEach((b) => (b.disabled = v)); };
+  const noi = (t) => { $('say').textContent = t; const b = $('ba'); b.classList.remove('noi'); void b.offsetWidth; b.classList.add('noi'); };
+  const cham = (n) => { $('cham').innerHTML = day.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join(''); };
+  function bo(i) { const d = document.createElement('div'), n = $('kh').children.length; d.className = 'nl'; d.style.cssText = `margin-left:${-14.500 + ((n * 37) % 34 - 17)}%;margin-top:${(n * 23) % 14 - 7}%;rotate:${(n * 41) % 50 - 25}deg`; d.innerHTML = ART[NL[i][0]]; $('kh').append(d); while ($('kh').children.length > 7) $('kh').children[1].remove(); }
+  async function sang(i, ms) { o[i].classList.add('lit'); Tet.note(NOT[i], .5, .14); bo(i); await ngu(ms); o[i].classList.remove('lit'); }
+  async function mau() {
+    const l = luot; khoa(true); nut(false); khuon(); cham(0); noi(day.length === 1 ? 'Xem bà làm mẫu này…' : `Cái bánh thứ ${day.length}, bà thêm một bước nhé…`); await ngu(750);
+    for (let i = 0; i < day.length; i++) { if (l !== luot) return; cham(i + 1); await sang(day[i], Math.max(260, 520 - day.length * 18)); await ngu(150); }
+    await ngu(250); if (l !== luot) return; khuon(); cham(0); vt = 0; noi('Đến lượt cháu! Bấm đúng thứ tự bà vừa làm.'); khoa(false); nut(true);
+  }
+  function nut(v) { $('duoi').innerHTML = ''; if (!v || !nho) return; const b = document.createElement('button'); b.className = 'nut vien'; b.type = 'button'; b.textContent = 'Nhờ bà làm lại (1 lần)'; b.onclick = () => { if (ban) return; nho = 0; mau(); }; $('duoi').append(b); }
+  function tiep() { let n; do n = Math.floor(Math.random() * 6); while (day.length > 1 && n === day.at(-1) && n === day.at(-2)); day.push(n); mau(); }
+  async function bam(i) {
+    if (ban) return;
+    if (i !== day[vt]) return sai(i);
+    vt++; cham(vt); sang(i, 170);
+    if (vt < day.length) return;
+    khoa(true); nut(false); const l = luot; await ngu(330); if (l !== luot) return;
+    $('kh').innerHTML = `<div class="xong" style="left:18%;top:8%">${ART.banh}</div>`; $('lv').textContent = day.length; Tet.vui();
+    noi(['Vuông vắn quá, giỏi lắm!', 'Khéo tay y như bà hồi trẻ!', 'Đúng rồi cháu ơi!', 'Bánh đẹp thế này đem biếu được rồi!'][day.length % 4]); await ngu(1150); if (l === luot) tiep();
+  }
+  function sai(i) {
+    khoa(true); luot++; const d = day.length - 1, dung = o[day[vt]]; o[i].classList.add('sai'); dung.classList.add('lit'); Tet.note(196, .3, .16); Tet.note(147, .5, .16, .15);
+    if (d > best) { best = d; Tet.nho.set('banh-chung-best', d); $('best').textContent = d; }
+    Tet.diem(d, 'level'); const n = Tet.nhan;
+    noi(`Phải là ${NL[day[vt]][1].toLowerCase()} cơ. Cháu gói được ${d} cái rồi. ` + (n && n.d ? (d > n.d ? `Hơn cả ${n.tu} đấy!` : `${n.tu} gói được ${n.d} cái, thử lại nào!`) : d >= 8 ? 'Khéo tay lắm!' : 'Gói lại với bà nhé!'));
+    setTimeout(() => { o[i].classList.remove('sai'); dung.classList.remove('lit'); }, 1300);
+    $('duoi').innerHTML = `<div class="hai"><button class="nut phu" type="button">Gói lại</button><button class="nut" type="button">Gửi lời chúc</button></div>${Tet.LAM}`;
+    const [a, b] = $('duoi').querySelectorAll('button'); a.onclick = bat; b.onclick = () => Tet.gui({ d }); $('duoi').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  function bat() { Tet.choi(); luot++; day = []; nho = 1; $('lv').textContent = 0; o.forEach((b) => b.classList.remove('sai', 'lit')); tiep(); }
+  $('go').onclick = bat;
+  Tet.chay({ slug: 'goi-banh-chung', nutChoi: 'Vào gói bánh với bà', batDau: bat, do: (n) => n.d ? `${n.tu} gói được ${n.d} cái bánh. Bạn gói được mấy cái?` : '' });
+})();
+</script>
+</body>
+</html>

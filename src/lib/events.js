@@ -3,7 +3,7 @@
 import { getCookie } from './util.js';
 
 // Chỉ nhận đúng các sự kiện này
-export const EVENTS = ['visit', 'play', 'submit_start', 'submit_ok', 'submit_fail', 'signup', 'share', 'paste_preview', 'next_game', 'cta_make', 'app_install', 'app_open'];
+export const EVENTS = ['visit', 'play', 'submit_start', 'submit_ok', 'submit_fail', 'signup', 'share', 'paste_preview', 'next_game', 'cta_make', 'app_install', 'app_open', 'tet_open'];
 // Trình duyệt chỉ được tự gửi các sự kiện này; còn lại do máy chủ ghi (không giả mạo được)
 const CLIENT_EVENTS = new Set(['visit', 'submit_start', 'share', 'paste_preview', 'next_game', 'cta_make', 'app_install', 'app_open']);
 const KEEP_DAYS = 90;

@@ -220,7 +220,7 @@ async function filesFromRequest(request, p, env = null, user = null) {
 }
 
 /** Khóa người chơi: <IP băm>:<mã phiên>. Không lưu IP thật. */
-async function playerKey(request) {
+export async function playerKey(request) {
   const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || '-';
   const ua = request.headers.get('user-agent') || '';
   const h = (await sha256(ip + '|' + ua.slice(0, 120))).slice(0, 12);

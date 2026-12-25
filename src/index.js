@@ -22,6 +22,7 @@ import { THETHAO_GAMES } from './data/seed-thethao.js';
 import { seedRefreshPending } from './lib/seedrefresh.js';
 import { handleApi } from './api.js';
 import { playRoom, pruneRooms } from './lib/rooms.js';
+import { tetEvent } from './lib/tet.js';
 import { scores, pruneScores } from './lib/game-scores.js';
 import { handleForumApi } from './forum-api.js';
 import { handleOnBaiPage, handleOnBaiApi, onbaiHomeSection } from './onbai.js';
@@ -287,6 +288,8 @@ export default {
       if (url.pathname === '/api/room' && request.method === 'POST') return playRoom(request, env, slug);
       // Bảng xếp hạng tuần cho game: GET/POST /api/scores
       if (url.pathname === '/api/scores') return scores(request, env, slug, url);
+      // Game Tết: đếm lượt mở thiệp, lượt chơi, lượt gửi
+      if (url.pathname === '/api/tet' && request.method === 'POST') return tetEvent(request, env, ctx, slug);
       return serveSite(request, env, slug);
     }
 
@@ -294,7 +297,7 @@ export default {
     if (host.startsWith('www.')) return redirect(url.href.replace('://www.', '://'), 301);
 
     // 3) File tĩnh (CSS, JS, ảnh, demo)
-    if (/\.(css|js|svg|png|webp|ico|txt|webmanifest|html)$/.test(url.pathname)) {
+    if (/\.(css|js|svg|png|jpg|webp|ico|txt|webmanifest|html)$/.test(url.pathname)) {
       const res = await env.ASSETS.fetch(request);
       if (res.status !== 404) {
         // Có ?v= thì lưu lâu (đổi phiên bản là tải mới), không có thì lưu 1 giờ

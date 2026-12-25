@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rút Quẻ Đầu Năm</title>
+<meta name="description" content="Có người tặng bạn một quẻ vui đầu năm Đinh Mùi. Mở ra xem năm nay lộc gì nhé.">
+<meta property="og:title" content="Bạn được tặng một quẻ đầu năm 2027">
+<meta property="og:description" content="Có người tặng bạn một quẻ vui đầu năm Đinh Mùi. Mở ra xem năm nay lộc gì nhé.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://lamchoi.com/seed/tet/og-rut-que-dau-nam.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#5c0f16">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Charm:wght@700&display=swap">
+<style>
+/*@share.css*/
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 50% 38%,#c22a22,#7d1119 45%,#36060f)}
+body{min-height:100%;overflow-x:hidden}
+.app{position:relative;z-index:1;max-width:460px;min-height:100%;margin:0 auto;padding:12px 18px 22px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.goc{position:fixed;top:0;width:min(17vw,84px);z-index:0;transform-origin:50% 0;animation:dua 5s infinite ease-in-out}.goc.t{left:3%}.goc.p{right:3%;animation-delay:-2s;top:-22px}
+.goc svg{display:block}@keyframes dua{0%,100%{rotate:-4deg}50%{rotate:4deg}}
+.app .loa{position:absolute;right:12px;bottom:auto;top:12px;z-index:3}
+h1{font-family:var(--tieude);font-size:clamp(38px,11.5vw,52px);line-height:1.2;margin:14px 54px 0;color:var(--vang);text-wrap:balance}
+@media(max-width:640px){.goc.p{display:none}}
+.app>p{margin:0;font-size:17px;font-weight:600;line-height:1.35;max-width:320px}
+.ten{width:min(300px,100%);height:52px;font-size:18px;font-weight:700;text-align:center;border:2px solid var(--vang);border-radius:16px;background:#0003;color:var(--kem)}
+.ten::placeholder{color:#fff3d6b0}
+.ong{border:0;background:none;padding:0;cursor:pointer;width:min(58vw,38vh,250px);display:block}
+.ong svg{display:block;width:100%;overflow:visible}
+.ong .than{transform-origin:110px 250px}
+.ong.lac .than{animation:lac .16s 9 alternate ease-in-out}
+@keyframes lac{from{transform:rotate(-9deg)}to{transform:rotate(9deg) translateY(-6px)}}
+.ong .rut{transition:transform .55s cubic-bezier(.2,1.2,.4,1)}
+.ong.ra .rut{transform:translateY(-50px)}
+.que{width:100%;background:var(--kem);color:var(--nau);border-radius:8px;padding:22px 20px 20px;position:relative;margin:16px 0 14px;animation:mo .6s cubic-bezier(.3,1,.4,1)}
+.que::before,.que::after{content:"";position:absolute;left:-9px;right:-9px;height:20px;border-radius:10px;background:linear-gradient(#ffe08f,#c8871b);box-shadow:0 4px 8px #0005}
+.que::before{top:-12px}.que::after{bottom:-12px}
+@keyframes mo{from{clip-path:inset(-20px -20px 88% -20px);transform:translateY(-14px)}to{clip-path:inset(-20px)}}
+.que .so{font-weight:800;font-size:17px;color:var(--son)}
+.que .hang{display:inline-block;background:var(--son);color:#fff;border-radius:99px;padding:3px 16px;font-weight:800;font-size:19px;margin:4px 0 2px}
+.que h2{font-size:23px;line-height:1.25;margin:6px 0 4px;overflow-wrap:anywhere}
+.que blockquote{font-family:var(--tieude);font-weight:700;font-size:clamp(17px,4.9vw,23px);line-height:1.6;text-wrap:balance;margin:0 0 12px;color:var(--son)}
+.que dl{margin:0;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:17px;line-height:1.35;border-top:2px dashed #d9b98a;padding-top:12px}
+.que dt{font-weight:800}.que dd{margin:0}
+.nutcot{display:grid;gap:13px;width:min(320px,100%)}
+</style>
+</head>
+<body>
+<div class="goc t" id="g1" aria-hidden="true"></div><div class="goc p" id="g2" aria-hidden="true"></div>
+<div class="app" id="app">
+  <h1>Rút Quẻ Đầu Năm</h1>
+  <p id="moi">Điền tên, nghĩ điều bạn mong rồi lắc ống xem năm Đinh Mùi 2027 có lộc gì.</p>
+  <input class="ten" id="nm" maxlength="24" placeholder="Tên của bạn" aria-label="Tên của bạn" autocomplete="given-name">
+  <button class="ong" id="ong" type="button" aria-label="Lắc ống quẻ"></button>
+  <div class="que" id="que" hidden></div>
+  <div class="nutcot" id="n1"><button class="nut" id="go" type="button">Lắc ống quẻ</button></div>
+  <div class="nutcot" id="n2" hidden><button class="nut" id="gui" type="button">Tặng quẻ cho người thân</button><button class="nut phu" id="lai" type="button">Rút cho người khác</button></div>
+  <p style="font-size:15px;opacity:.85">Quẻ vui đầu năm, chỉ để giải trí.</p>
+  <span id="lam"></span>
+</div>
+<script>
+/*@art.js*/
+/*@share.js*/
+(() => {
+  const $ = (i) => document.getElementById(i);
+  // Thơ lục bát do Làm Chơi viết
+  const THO = ['Xuân về lộc nở đầy cành/Việc làm gặp thuận, học hành gặp may', 'Đường xa đã có bạn hiền/Việc khó rồi cũng gỡ liền trong tay', 'Cây siêng tưới nước đơm bông/Người siêng góp nhặt thì không lo nghèo', 'Nhà vui nhờ tiếng cười giòn/Cơm ba bữa ấm, cháu con sum vầy', 'Sáng trăng thuyền lướt êm xuôi/Đi đâu cũng gặp nụ cười đón đưa', 'Quất vàng trĩu quả trước sân/Của tuy đến chậm mà dần dần nhiều', 'Hoa đào nở thắm bên thềm/Người xưa tin cũ lại thêm tươi cười', 'Bánh chưng xanh, câu đối hồng/Một năm vun vén, mười công được mười', 'Dê vàng thong thả lên non/Đường tuy có dốc, chân còn dẻo dai', 'Đầu năm gieo một nụ cười/Cuối năm gặt được mười mươi niềm lành', 'Mưa xuân thấm đất vườn nhà/Hạt gieo năm trước nay đà trổ bông', 'Nước trong nhờ biết lặng yên/Lòng mình thư thả, bạc tiền khắc theo'];
+  const HANG = ['Đại Cát', 'Thượng Cát', 'Trung Cát', 'Tiểu Cát'];
+  const MUC = [['Công việc', ['Làm đâu được đó', 'Có người giúp đúng lúc', 'Sếp khen, khách quý', 'Việc mới hợp ý', 'Chậm mà chắc, cuối năm vui']], ['Tiền bạc', ['Vào đều như nước', 'Có khoản vui bất ngờ', 'Để dành được kha khá', 'Tiêu đúng chỗ, lộc về nhà']], ['Tình cảm', ['Ngọt như mứt gừng', 'Gặp người hợp ý', 'Trong nhà êm ấm', 'Người cũ hỏi thăm, chuyện cũ hoá vui']], ['Niềm vui', ['Một chuyến đi đáng nhớ', 'Mâm cơm đông đủ cả nhà', 'Gặp lại bạn cũ', 'Học được một điều mới']], ['Màu may mắn', ['Đỏ', 'Vàng', 'Xanh lá', 'Hồng đào', 'Cam quất']]];
+  // Cùng một tên thì cả năm ra cùng một quẻ
+  function gieo(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619); return () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const que = (dx, dy, g, cl = '') => `<g class="${cl}"><g transform="rotate(${g} 110 250)"><rect x="${104 + dx}" y="${26 + dy}" width="13" height="180" rx="5" fill="#f3d9a4" stroke="#c99a4e" stroke-width="2"/><rect x="${104 + dx}" y="${26 + dy}" width="13" height="26" rx="5" fill="#c1121f"/></g></g>`;
+  $('ong').innerHTML = ART.svg('220 290', `<ellipse cx="110" cy="276" rx="70" ry="10" fill="#0005"/><g class="than">${que(-22, 16, -12)}${que(-10, 6, -7)}${que(20, 12, 11)}${que(8, 0, 6)}${que(-30, 28, -4)}${que(28, 26, 3)}${que(0, 4, 0, 'rut')}<path d="M50 118H170L160 262Q110 280 60 262Z" fill="#a8622a"/><path d="M50 118H86L88 270Q72 268 60 262ZM134 118H170L160 262Q148 268 132 270Z" fill="#8a4c1d"/><ellipse cx="110" cy="118" rx="60" ry="11" fill="none" stroke="#ffd166" stroke-width="7"/><path d="M57 246Q110 264 163 246" stroke="#ffd166" stroke-width="7" fill="none"/><circle cx="110" cy="188" r="35" fill="#c1121f" stroke="#ffd166" stroke-width="5"/>${ART.flower(110, 188, 24, '#ffd166', '#fff3d6')}</g>`);
+  $('g1').innerHTML = $('g2').innerHTML = ART.den; $('app').append(Tet.loa()); $('lam').innerHTML = Tet.LAM; Tet.hoa(9);
+  if (Tet.nhan) $('nm').value = Tet.nhan.den; else $('nm').value = Tet.nho.get('tet-ten');
+  let ban = false;
+  function lac() {
+    if (ban) return; ban = true; Tet.choi(); const o = $('ong'); o.hidden = false; $('que').hidden = true; $('n2').hidden = true; $('go').disabled = true;
+    o.classList.remove('ra', 'lac'); void o.offsetWidth; o.classList.add('lac');
+    for (let i = 0; i < 16; i++) Tet.note(900 + Math.random() * 900, .06, .09, i * .085, 'square');
+    if (navigator.vibrate) try { navigator.vibrate([40, 40, 40, 40, 40, 40, 80]); } catch (e) {}
+    setTimeout(() => { o.classList.add('ra'); Tet.note(784, .6, .14); }, 1450); setTimeout(hien, 2300);
+  }
+  function hien() {
+    const ten = Tet.sach($('nm').value), r = ten ? gieo(ten.toLowerCase() + '|dinh-mui-2027') : Math.random, lay = (a) => a[Math.floor(r() * a.length)], el = $('que');
+    const so = 1 + Math.floor(r() * 99), hg = lay(HANG), [c1, c2] = lay(THO).split('/');
+    el.innerHTML = `<div class="so">Quẻ số ${so}</div><div class="hang">${hg}</div><h2></h2><blockquote>${c1},<br>${c2}.</blockquote><dl>${MUC.map(([k, v]) => `<dt>${k}</dt><dd>${lay(v)}</dd>`).join('')}<dt>Số may mắn</dt><dd>${1 + Math.floor(r() * 9)}</dd></dl>`;
+    el.querySelector('h2').textContent = ten ? `Năm Đinh Mùi của ${ten}` : 'Năm Đinh Mùi 2027';
+    $('ong').hidden = $('n1').hidden = $('nm').hidden = $('moi').hidden = true; el.hidden = $('n2').hidden = false; $('go').disabled = false; ban = false; Tet.vui(); scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  $('go').onclick = $('ong').onclick = lac; $('nm').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.target.blur(); lac(); } });
+  $('lai').onclick = () => { $('ong').hidden = $('n1').hidden = $('nm').hidden = $('moi').hidden = false; $('que').hidden = $('n2').hidden = true; $('ong').classList.remove('ra', 'lac'); $('nm').value = ''; $('nm').focus(); };
+  $('gui').onclick = () => Tet.gui({});
+  Tet.chay({ slug: 'rut-que-dau-nam', nutChoi: 'Rút quẻ của mình', batDau: () => { if ($('nm').value) lac(); else $('nm').focus(); }, do: (n) => `${n.tu} còn tặng bạn một quẻ vui đầu năm nữa.` });
+})();
+</script>
+</body>
+</html>
